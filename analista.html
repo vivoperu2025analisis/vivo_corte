@@ -156,7 +156,7 @@ select { font-family:'Exo 2',sans-serif; font-size:13px; font-weight:600; paddin
     <div class="estado" id="e-gen"></div>
     <ol class="pasos">
       <li><b>Tabla de códigos</b>: DNI (8 dígitos) → user_vw para revisión interna. <b>No se publica</b>.</li>
-      <li><b>datos.js</b>: zonas, POS, códigos <code>user_vw</code>, metas y modelos. Cada POS trae <code>nomPro</code> (primer apellido + primer nombre del promotor, tomado de t_user); los <b>nombres de pila</b> solo aparecen en POS con 2 o más promotores. Las filas con <b>Cobertura Temporal = "No considerar"</b> (cualquier forma de escribirlo) no se incluyen. No lleva DNI ni id_ur.</li>
+      <li><b>datos.js</b>: zonas, POS, códigos <code>user_vw</code>, modelos y, por cada promotor del POS, su nombre corto (<code>nomPro</code>: primer apellido + primer nombre, de t_user) y su meta (<code>tgPro</code>: HC_Tg de su fila). Las filas con <b>Cobertura Temporal = "No considerar"</b> (cualquier forma de escribirlo) no se incluyen. No lleva DNI ni id_ur.</li>
       <li>En GitHub: <b>Add file → Upload files</b> y subí <code>datos.js</code> con el mismo nombre para reemplazar el anterior.</li>
     </ol>
   </div>
@@ -355,7 +355,11 @@ function armarBloquesDe(filas) {
     b.tg = Math.max(b.tg, f.tg);
     b.filas++; if (f.noCons) b.filasNC++;
     if (f.temporal) b.temporales.add(f.temporal);
-    if (f.dni && !b.pros.some(p => p.dni === f.dni)) b.pros.push({ dni: f.dni, nombre: f.nombre, apellido: f.apellido, ingreso: f.ingreso });
+    if (f.dni) {                                                   // la meta (HC_Tg) es de cada promotor en el POS
+      const ex = b.pros.find(p => p.dni === f.dni);
+      if (ex) ex.tg = Math.max(ex.tg, f.tg);
+      else b.pros.push({ dni: f.dni, nombre: f.nombre, apellido: f.apellido, ingreso: f.ingreso, tg: f.tg });
+    }
   });
   return [...m.values()].sort((a, b) => a.zone.localeCompare(b.zone, 'es', { numeric: true }) || a.acc.localeCompare(b.acc) || a.pos.localeCompare(b.pos, 'es'));
 }
@@ -554,11 +558,12 @@ function generarDatosJs() {
       o.nom = noms;
     }
     o.nomPro = b.pros.map(p => nombreCorto(p));       // primer apellido + primer nombre (según t_user)
+    o.tgPro = b.pros.map(p => p.tg);                 // meta (HC_Tg) de cada promotor en este POS, mismo orden que pro
     o.tg = b.tg;
     return o;
   });
   const contenido =
-    `/* Generado por analista.html el ${generado} (hora Lima) desde la pestaña "Nueva Cobertura". No editar a mano. Sin DNI. Con primer apellido y primer nombre del promotor (nomPro). */\n` +
+    `/* Generado por analista.html el ${generado} (hora Lima) desde la pestaña "Nueva Cobertura". No editar a mano. Sin DNI. Con primer apellido y primer nombre (nomPro) y meta de cada promotor (tgPro). */\n` +
     `window.DATOS_VIVO = {\n "generado": ${JSON.stringify(generado)},\n "filas": [\n${filas.map(f => '  ' + JSON.stringify(f)).join(',\n')}\n ],\n` +
     ` "modelos": ${JSON.stringify(MODELOS || {}, null, 1)}\n};\n`;
   descargar(contenido, 'datos.js', 'text/javascript;charset=utf-8');
