@@ -339,7 +339,7 @@ select:disabled { opacity: .75; cursor: not-allowed; }
 
 /* URL de tu Google Apps Script (aplicación web) que escribe en la pestaña BD.
    Pegala aquí después de implementar el script (ver Code.gs). */
-const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbz8UhnkdfKPhTXJQNCAIA69DIjlEfJ0l2_3uBOf45ivm1chkV5-rvTIjv5dgEq7s9C0lg/exec';
+const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbyVJhYCUKUMND8-e4Nb9jHLVm3N4Oq_qycINlVIElVRy27ghAllkp2L0qX3t52W6OOvNA/exec';
 
 /* Reglas de corte: el supervisor SIEMPRE carga Corte 3; el promotor elige 1 o 2. */
 const CORTE_SUPERVISOR = 'Corte 3';
@@ -349,9 +349,10 @@ const CORTES_PROMOTOR = ['Corte 1', 'Corte 2'];
    página se calculan con esta zona, NO con la del dispositivo ni con UTC. */
 const TZ = 'America/Lima';
 
-/* Si es true, la meta del día (tg_day) se escribe solo en la PRIMERA fila de cada
-   POS. Así, al sumar tg_day en una tabla dinámica, la meta no se multiplica por
-   la cantidad de modelos. Poné false para repetirla en todas las filas. */
+/* Metas: "tg" es la meta del POS que viene de la cobertura (HC_Tg) y "tg_day" es la meta diaria:
+   tg ÷ días del mes de la fecha del reporte, siempre redondeada hacia ARRIBA al entero.
+   Si TG_SOLO_PRIMERA_FILA es true, ambas se escriben solo en la PRIMERA fila de cada POS; así, al sumar
+   en una tabla dinámica, la meta no se multiplica por la cantidad de modelos. Poné false para repetirlas en todas las filas. */
 const TG_SOLO_PRIMERA_FILA = true;
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -748,10 +749,14 @@ $('confirm-modal').addEventListener('click', function (e) { if (e.target === thi
    ────────────────────────────────────────────────────────────────────────
    Una fila por (POS, modelo) con SO o SK. Columnas de BD:
    fecha | corte | user_vw_sup | user_vw_pro | zone | account_vv | account_int |
-   pos_vv | group_model | so | sk | tg_day
+   pos_vv | group_model | so | sk | tg | tg_day
    ════════════════════════════════════════════════════════════════════════ */
+/* Días del mes de una fecha AAAA-MM-DD (febrero y años bisiestos incluidos). */
+const diasDelMes = iso => { const [y, m] = iso.split('-').map(Number); return new Date(y, m, 0).getDate(); };
+
 function armarFilas() {
   const fecha = $('fecha').value, corte = $('corte').value;
+  const dias = diasDelMes(fecha);
   const rows = [];
   sesion.bloques.forEach((b, i) => {
     let primera = true;
@@ -766,7 +771,8 @@ function armarFilas() {
           user_vw_sup: b.sup, user_vw_pro: c.cod,
           zone: b.zone, account_vv: b.acc, account_int: b.accInt, pos_vv: b.pos,
           group_model: m, so, sk: stock,
-          tg_day: (TG_SOLO_PRIMERA_FILA && !primera) ? '' : b.tg
+          tg: (TG_SOLO_PRIMERA_FILA && !primera) ? '' : (Number(b.tg) || 0),
+          tg_day: (TG_SOLO_PRIMERA_FILA && !primera) ? '' : Math.ceil((Number(b.tg) || 0) / dias)
         });
         primera = false;
       });
