@@ -351,7 +351,8 @@ const TZ = 'America/Lima';
 
 /* Metas: "tg" es la meta del POS que viene de la cobertura (HC_Tg) y "tg_day" es la meta diaria:
    tg ÷ días del mes de la fecha del reporte, siempre redondeada hacia ARRIBA al entero.
-   Si TG_SOLO_PRIMERA_FILA es true, ambas se escriben solo en la PRIMERA fila de cada POS; así, al sumar
+   La meta es de cada PROMOTOR en cada POS (tgPro de datos.js; si el datos.js es viejo, la meta del POS).
+   Si TG_SOLO_PRIMERA_FILA es true, ambas se escriben solo en la PRIMERA fila de cada promotor y POS; así, al sumar
    en una tabla dinámica, la meta no se multiplica por la cantidad de modelos. Poné false para repetirlas en todas las filas. */
 const TG_SOLO_PRIMERA_FILA = true;
 
@@ -360,7 +361,7 @@ const TG_SOLO_PRIMERA_FILA = true;
    ────────────────────────────────────────────────────────────────────────
      window.DATOS_VIVO = {
        generado: "2026-11-26 20:45",
-       filas:   [ {sup, zone, acc, accInt, pos, pro:[códigos], nomPro:["Apellido Nombre", ...], tg}, ... ],   // 1 fila = 1 POS
+       filas:   [ {sup, zone, acc, accInt, pos, pro:[códigos], nomPro:["Apellido Nombre", ...], tgPro:[meta de cada promotor], tg}, ... ],   // 1 fila = 1 POS
        modelos: { "CLARO": ["VIVO Y39 ...", ...] }
      }
    pro = [] significa POS Open (sin promotor). nomPro va en el mismo orden que pro y SOLO se muestra
@@ -416,7 +417,7 @@ function iniciar() {
   /* Cada fila es un POS con una LISTA de promotores (se acepta también el formato viejo: pro = texto, "0" = Open). */
   FILAS = DATOS.filas.map(f => {
     const pro = Array.isArray(f.pro) ? f.pro : (f.pro && f.pro !== '0' ? [f.pro] : []);
-    return { ...f, pro: pro.map(String), nomPro: Array.isArray(f.nomPro) ? f.nomPro : [] };
+    return { ...f, pro: pro.map(String), nomPro: Array.isArray(f.nomPro) ? f.nomPro : [], tgPro: Array.isArray(f.tgPro) ? f.tgPro : [] };
   });
   MODELOS_POR_CUENTA = DATOS.modelos || {};
   FILAS.forEach(f => {
@@ -456,11 +457,11 @@ function ingresar() {
        · Cualquier otro caso → una sola columna y NO se muestra ningún nombre:
          el único promotor del POS, el propio promotor que ingresó, o "0" si el POS está Open. */
   const bloques = filas.map(f => {
-    const promos = f.pro.map((cod, i) => ({ cod, nom: f.nomPro[i] || '' }));
+    const promos = f.pro.map((cod, i) => ({ cod, nom: f.nomPro[i] || '', tg: Number.isFinite(Number(f.tgPro[i])) && f.tgPro[i] !== undefined && f.tgPro[i] !== null ? Number(f.tgPro[i]) : (Number(f.tg) || 0) }));
     let cols, multi = false;
     if (rol === 'sup') {
       if (promos.length >= 2) { cols = promos; multi = true; }
-      else cols = promos.length ? promos : [{ cod: '0', nom: '' }];
+      else cols = promos.length ? promos : [{ cod: '0', nom: '', tg: Number(f.tg) || 0 }];
     } else cols = [promos.find(p => llave(p.cod) === k)];
     return { ...f, cols, multi };
   });
@@ -759,22 +760,24 @@ function armarFilas() {
   const dias = diasDelMes(fecha);
   const rows = [];
   sesion.bloques.forEach((b, i) => {
-    let primera = true;
+    const primeraDe = {};   // por promotor: ¿ya se escribió su primera fila de este POS?
     modelosDe(b).forEach((m, mi) => {
       const d = currentData[i][mi], sk = parseInt(d.sk) || 0;
-      /* Una fila por promotor y modelo con SO. El stock es del POS: va una sola vez, en la fila del primer promotor. */
+      /* Una fila por promotor y modelo con SO. El stock es del POS: va una sola vez, en la fila del primer promotor.
+         La meta (tg y tg_day) es de cada promotor y POS: va en la primera fila escrita de cada promotor. */
       b.cols.forEach((c, pj) => {
         const so = parseInt(d.so[pj]) || 0, stock = pj === 0 ? sk : 0;
         if (!so && !stock) return;
+        const poner = !TG_SOLO_PRIMERA_FILA || !primeraDe[pj];
         rows.push({
           fecha, corte,
           user_vw_sup: b.sup, user_vw_pro: c.cod,
           zone: b.zone, account_vv: b.acc, account_int: b.accInt, pos_vv: b.pos,
           group_model: m, so, sk: stock,
-          tg: (TG_SOLO_PRIMERA_FILA && !primera) ? '' : (Number(b.tg) || 0),
-          tg_day: (TG_SOLO_PRIMERA_FILA && !primera) ? '' : Math.ceil((Number(b.tg) || 0) / dias)
+          tg: poner ? c.tg : '',
+          tg_day: poner ? Math.ceil(c.tg / dias) : ''
         });
-        primera = false;
+        primeraDe[pj] = true;
       });
     });
   });
