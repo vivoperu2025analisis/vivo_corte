@@ -201,6 +201,7 @@ td.cell-qty { text-align: right; color: var(--muted); font-weight: 600; font-siz
 .id-grid.two { grid-template-columns: 1fr 1fr; }
 .hint { font-size: 11.5px; color: var(--muted); min-height: 14px; }
 .pos-promos.open { color: var(--warn); font-weight: 700; }
+.th-pro { display: block; margin-top: 3px; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink2); }
 select:disabled { opacity: .75; cursor: not-allowed; }
 @media (max-width: 480px) { .id-grid.two { grid-template-columns: 1fr; } .login-row { flex-direction: column; } }
 </style>
@@ -338,7 +339,7 @@ select:disabled { opacity: .75; cursor: not-allowed; }
 
 /* URL de tu Google Apps Script (aplicación web) que escribe en la pestaña BD.
    Pegala aquí después de implementar el script (ver Code.gs). */
-const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwK-pi9ZfB46jAMSc0rJxT8WlLjkAnWP2iqZdbSvRfHUIT6uHC-_jCwqAFDznkg6VSZ_A/exec';
+const SHEETS_URL = 'PEGAR_AQUI_LA_URL_DE_APPS_SCRIPT';
 
 /* Reglas de corte: el supervisor SIEMPRE carga Corte 3; el promotor elige 1 o 2. */
 const CORTE_SUPERVISOR = 'Corte 3';
@@ -358,10 +359,11 @@ const TG_SOLO_PRIMERA_FILA = true;
    ────────────────────────────────────────────────────────────────────────
      window.DATOS_VIVO = {
        generado: "2026-11-26 20:45",
-       filas:   [ {sup, zone, acc, accInt, pos, pro, tg}, ... ],   // 1 fila = 1 POS + 1 promotor
+       filas:   [ {sup, zone, acc, accInt, pos, pro:[códigos], nomPro:["Apellido Nombre", ...], tg}, ... ],   // 1 fila = 1 POS
        modelos: { "CLARO": ["VIVO Y39 ...", ...] }
      }
-   pro = "0" significa POS Open (sin promotor).
+   pro = [] significa POS Open (sin promotor). nomPro va en el mismo orden que pro y SOLO se muestra
+   cuando el POS tiene 2 o más promotores. (También se entiende el formato viejo: pro = "código" / "0".)
    ════════════════════════════════════════════════════════════════════════ */
 const DATOS = window.DATOS_VIVO || null;
 let FILAS = [];
@@ -410,11 +412,15 @@ function iniciar() {
     $('btn-login').disabled = true; $('user-input').disabled = true;
     return;
   }
-  FILAS = DATOS.filas;
+  /* Cada fila es un POS con una LISTA de promotores (se acepta también el formato viejo: pro = texto, "0" = Open). */
+  FILAS = DATOS.filas.map(f => {
+    const pro = Array.isArray(f.pro) ? f.pro : (f.pro && f.pro !== '0' ? [f.pro] : []);
+    return { ...f, pro: pro.map(String), nomPro: Array.isArray(f.nomPro) ? f.nomPro : [] };
+  });
   MODELOS_POR_CUENTA = DATOS.modelos || {};
   FILAS.forEach(f => {
     SUPERVISORES.set(llave(f.sup), f.sup);
-    if (f.pro && f.pro !== '0') PROMOTORES.set(llave(f.pro), f.pro);
+    f.pro.forEach(c => { if (!/^sin\s*c/i.test(c)) PROMOTORES.set(llave(c), c); });
   });
   badge.textContent = `Datos actualizados: ${DATOS.generado || '—'}`;
 }
@@ -438,21 +444,26 @@ function ingresar() {
     filas = FILAS.filter(f => llave(f.sup) === k);
   } else if (PROMOTORES.has(k)) {
     rol = 'pro'; user = PROMOTORES.get(k);
-    filas = FILAS.filter(f => f.pro !== '0' && llave(f.pro) === k);
+    filas = FILAS.filter(f => f.pro.some(c => llave(c) === k));
   } else {
     msg.textContent = 'No encontré ese usuario en la cobertura. Revisá que esté bien escrito.'; msg.className = 'login-msg err';
     return;
   }
 
-  /* Un bloque = un POS (y un promotor) a reportar. */
-  let bloques = filas.map(f => ({ ...f }));
-  if (rol === 'sup') {
-    /* El supervisor ve el user_vw_pro solo si el POS aparece 2 o más veces en su cobertura. */
-    const veces = {};
-    bloques.forEach(b => { const c = [b.zone, b.acc, b.pos].join('|'); veces[c] = (veces[c] || 0) + 1; });
-    bloques.forEach(b => { b.mostrarPro = veces[[b.zone, b.acc, b.pos].join('|')] >= 2; });
-  }
-  bloques.sort((a, b) => a.acc.localeCompare(b.acc) || a.pos.localeCompare(b.pos, 'es') || a.pro.localeCompare(b.pro, 'es', { numeric: true }));
+  /* Un bloque = un POS. Sus "cols" son las columnas de SO (una por persona que reporta):
+       · Supervisor y POS con 2+ promotores → una columna por promotor, con su primer apellido y nombre (multi = true).
+       · Cualquier otro caso → una sola columna y NO se muestra ningún nombre:
+         el único promotor del POS, el propio promotor que ingresó, o "0" si el POS está Open. */
+  const bloques = filas.map(f => {
+    const promos = f.pro.map((cod, i) => ({ cod, nom: f.nomPro[i] || '' }));
+    let cols, multi = false;
+    if (rol === 'sup') {
+      if (promos.length >= 2) { cols = promos; multi = true; }
+      else cols = promos.length ? promos : [{ cod: '0', nom: '' }];
+    } else cols = [promos.find(p => llave(p.cod) === k)];
+    return { ...f, cols, multi };
+  });
+  bloques.sort((a, b) => a.acc.localeCompare(b.acc) || a.pos.localeCompare(b.pos, 'es'));
 
   sesion = { user, rol, bloques };
   guardarUsuario(user);
@@ -461,10 +472,9 @@ function ingresar() {
 
 function mostrarSesion() {
   const zonas = [...new Set(sesion.bloques.map(b => b.zone))].join(', ');
-  const nPos = new Set(sesion.bloques.map(b => [b.zone, b.acc, b.pos].join('|'))).size;
+  const nPos = sesion.bloques.length;
   $('chip-user').textContent = sesion.user;
-  const extra = sesion.bloques.length > nPos ? ` · ${sesion.bloques.length} registros (hay POS con 2 o más promotores)` : '';
-  $('chip-meta').textContent = `${sesion.rol === 'sup' ? 'Supervisor' : 'Promotor'} · ${zonas} · ${nPos} POS${extra}`;
+  $('chip-meta').textContent = `${sesion.rol === 'sup' ? 'Supervisor' : 'Promotor'} · ${zonas} · ${nPos} POS`;
 
   /* Fecha: hoy en Perú, y no se permiten fechas futuras. */
   const hoy = hoyLima();
@@ -523,7 +533,7 @@ function dibujarBloques() {
   currentData = {};
   sesion.bloques.forEach((b, i) => {
     currentData[i] = {};
-    modelosDe(b).forEach((m, mi) => { currentData[i][mi] = { so: '', sk: '' }; });
+    modelosDe(b).forEach((m, mi) => { currentData[i][mi] = { so: b.cols.map(() => ''), sk: '' }; });   // so: un valor por columna de promotor
   });
 
   /* Agrupar por cuenta: { CLARO: [{b, i}, ...] } */
@@ -560,30 +570,31 @@ function dibujarBloques() {
   updateProgress(); updateResumen();
 }
 
-/* Tarjeta de UN bloque (POS + promotor) con su tabla de modelos. */
+/* Tarjeta de UN POS con su tabla de modelos.
+   Si el supervisor tiene un POS con 2+ promotores, el MISMO POS trae una columna de SO por promotor
+   (con su primer apellido y nombre) y una sola columna de Stock. Si no, no se muestra ningún nombre. */
 function buildCard(b, idx) {
   const card = document.createElement('div');
   card.className = 'pos-card';
   card.id = `pos-card-${idx}`;
-  const modelos = modelosDe(b);
+  const modelos = modelosDe(b), n = b.cols.length;
 
-  /* Etiqueta del promotor: solo para el supervisor y solo si el POS tiene 2+ filas.
-     user_vw_pro = 0 significa que ese lugar está Open (sin promotor). */
-  let etiqueta = '';
-  if (b.mostrarPro) etiqueta = b.pro === '0'
-    ? '<span class="pos-promos open">● Open</span>'
-    : `<span class="pos-promos">👤 ${esc(b.pro)}</span>`;
+  const etiqueta = b.multi ? `<span class="pos-promos">${b.cols.map(c => '👤 ' + esc(c.nom || c.cod)).join(' · ')}</span>` : '';
+
+  const thSo = b.cols.map((c, pj) => `<th class="col-so">${b.multi ? `SO — UV<span class="th-pro">${pj + 1}. ${esc(c.nom || c.cod)}</span>` : 'SO — Unidades vendidas'}</th>`).join('');
+  const thSk = `<th class="col-stock">Stock — SK${b.multi ? '<span class="th-pro">del POS</span>' : ''}</th>`;
+  const wModelo = n === 1 ? 52 : n === 2 ? 34 : 26;
 
   const rows = modelos.map((m, mi) => `
     <tr>
       <td><span class="model-name">${esc(m)}</span></td>
-      <td class="cell-so">
-        <input type="number" inputmode="numeric" min="0" step="1" class="num-input so-input" id="so-${idx}-${mi}" placeholder="0"
-          oninput="handleInput(${idx},${mi},'so',this.value)" onkeydown="navTable(event,${idx},${mi},'so')">
-      </td>
+      ${b.cols.map((c, pj) => `<td class="cell-so">
+        <input type="number" inputmode="numeric" min="0" step="1" class="num-input so-input" id="so-${idx}-${mi}-${pj}" placeholder="0"
+          oninput="handleInput(${idx},${mi},'so',this.value,${pj})" onkeydown="navTable(event,${idx},${mi},'so',${pj})">
+      </td>`).join('')}
       <td class="cell-stock">
         <input type="number" inputmode="numeric" min="0" step="1" class="num-input stock-input" id="sk-${idx}-${mi}" placeholder="0"
-          oninput="handleInput(${idx},${mi},'sk',this.value)" onkeydown="navTable(event,${idx},${mi},'sk')">
+          oninput="handleInput(${idx},${mi},'sk',this.value,0)" onkeydown="navTable(event,${idx},${mi},'sk',0)">
       </td>
     </tr>`).join('');
 
@@ -598,15 +609,14 @@ function buildCard(b, idx) {
       ${modelos.length ? '' : '<div class="sin-modelos">⚠ Esta cuenta no tiene modelos cargados. Avisá al analista.</div>'}
       <table class="models-table" ${modelos.length ? '' : 'style="display:none"'}>
         <thead><tr>
-          <th style="width:52%">Modelo</th>
-          <th class="col-so">SO — Unidades vendidas</th>
-          <th class="col-stock">Stock — SK</th>
+          <th style="width:${wModelo}%">Modelo</th>
+          ${thSo}${thSk}
         </tr></thead>
         <tbody>
           ${rows}
           <tr class="totals-row">
             <td style="font-size:10px;letter-spacing:.08em">TOTAL POS</td>
-            <td class="tot-so" id="tot-so-${idx}">0</td>
+            ${b.cols.map((c, pj) => `<td class="tot-so" id="tot-so-${idx}-${pj}">0</td>`).join('')}
             <td class="tot-stock" id="tot-sk-${idx}">0</td>
           </tr>
         </tbody>
@@ -620,21 +630,24 @@ function togglePos(idx) { $(`pos-card-${idx}`).classList.toggle('open'); }
 /* ════════════════════════════════════════════════════════════════════════
    PARTE 7 — CAPTURA DE DATOS Y CÁLCULOS
    ════════════════════════════════════════════════════════════════════════ */
-function handleInput(bi, mi, tipo, val) {
+function handleInput(bi, mi, tipo, val, pj = 0) {
   const v = val === '' ? '' : Math.max(0, parseInt(val) || 0);
-  currentData[bi][mi][tipo] = v;
-  if (val !== '' && String(v) !== val) $(`${tipo}-${bi}-${mi}`).value = v;
+  if (tipo === 'so') currentData[bi][mi].so[pj] = v; else currentData[bi][mi].sk = v;
+  const id = tipo === 'so' ? `so-${bi}-${mi}-${pj}` : `sk-${bi}-${mi}`;
+  if (val !== '' && String(v) !== val) $(id).value = v;
   updateTotals(bi); updateStatus(bi); updateProgress(); updateResumen();
 }
 
 function updateTotals(bi) {
-  let so = 0, sk = 0;
-  Object.values(currentData[bi]).forEach(d => { so += parseInt(d.so) || 0; sk += parseInt(d.sk) || 0; });
-  $(`tot-so-${bi}`).textContent = so;
+  const cols = sesion.bloques[bi].cols.length, so = Array(cols).fill(0);
+  let sk = 0;
+  Object.values(currentData[bi]).forEach(d => { d.so.forEach((x, pj) => { so[pj] += parseInt(x) || 0; }); sk += parseInt(d.sk) || 0; });
+  so.forEach((t, pj) => { $(`tot-so-${bi}-${pj}`).textContent = t; });
   $(`tot-sk-${bi}`).textContent = sk;
 }
 
-const filledCount = bi => Object.values(currentData[bi]).filter(d => d.so !== '' || d.sk !== '').length;
+const modeloConDato = d => d.so.some(x => x !== '') || d.sk !== '';
+const filledCount = bi => Object.values(currentData[bi]).filter(modeloConDato).length;
 
 function updateStatus(bi) {
   const total = Object.keys(currentData[bi]).length, n = filledCount(bi);
@@ -652,15 +665,14 @@ function calcularTotales() {
   for (let i = 0; i < total; i++) {
     let has = false;
     Object.values(currentData[i]).forEach(d => {
-      const so = parseInt(d.so) || 0, sk = parseInt(d.sk) || 0;
+      const so = d.so.reduce((s, x) => s + (parseInt(x) || 0), 0), sk = parseInt(d.sk) || 0;
       totalSo += so; totalSk += sk; if (so || sk) has = true;
     });
     if (has) posDone++;
   }
   return { totalSo, totalSk, posDone, total };
 }
-/* "POS" si cada POS aparece una vez; "registros" si algún POS tiene 2+ promotores. */
-const unidadRegistro = () => new Set(sesion.bloques.map(b => [b.zone, b.acc, b.pos].join('|'))).size === sesion.bloques.length ? 'POS' : 'registros';
+const unidadRegistro = () => 'POS';
 const hayDatos = () => sesion && listaDibujada && calcularTotales().posDone > 0;
 
 function updateProgress() {
@@ -680,13 +692,13 @@ function updateResumen() {
   $('res-stock').textContent = totalSk.toLocaleString('es-PE');
 }
 
-/* Enter/Tab: SO → SK → SO del siguiente modelo. */
-function navTable(e, bi, mi, tipo) {
+/* Enter/Tab: SO (promotor 1) → SO (promotor 2) → SK → SO del siguiente modelo. */
+function navTable(e, bi, mi, tipo, pj = 0) {
   if (e.key !== 'Enter' && e.key !== 'Tab') return;
   e.preventDefault();
-  const n = Object.keys(currentData[bi]).length;
-  if (tipo === 'so') $(`sk-${bi}-${mi}`)?.focus();
-  else if (mi + 1 < n) $(`so-${bi}-${mi + 1}`)?.focus();
+  const cols = sesion.bloques[bi].cols.length, n = Object.keys(currentData[bi]).length;
+  if (tipo === 'so') { if (pj + 1 < cols) $(`so-${bi}-${mi}-${pj + 1}`)?.focus(); else $(`sk-${bi}-${mi}`)?.focus(); }
+  else if (mi + 1 < n) $(`so-${bi}-${mi + 1}-0`)?.focus();
 }
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -744,17 +756,20 @@ function armarFilas() {
   sesion.bloques.forEach((b, i) => {
     let primera = true;
     modelosDe(b).forEach((m, mi) => {
-      const so = parseInt(currentData[i][mi].so) || 0;
-      const sk = parseInt(currentData[i][mi].sk) || 0;
-      if (!so && !sk) return;
-      rows.push({
-        fecha, corte,
-        user_vw_sup: b.sup, user_vw_pro: b.pro,
-        zone: b.zone, account_vv: b.acc, account_int: b.accInt, pos_vv: b.pos,
-        group_model: m, so, sk,
-        tg_day: (TG_SOLO_PRIMERA_FILA && !primera) ? '' : b.tg
+      const d = currentData[i][mi], sk = parseInt(d.sk) || 0;
+      /* Una fila por promotor y modelo con SO. El stock es del POS: va una sola vez, en la fila del primer promotor. */
+      b.cols.forEach((c, pj) => {
+        const so = parseInt(d.so[pj]) || 0, stock = pj === 0 ? sk : 0;
+        if (!so && !stock) return;
+        rows.push({
+          fecha, corte,
+          user_vw_sup: b.sup, user_vw_pro: c.cod,
+          zone: b.zone, account_vv: b.acc, account_int: b.accInt, pos_vv: b.pos,
+          group_model: m, so, sk: stock,
+          tg_day: (TG_SOLO_PRIMERA_FILA && !primera) ? '' : b.tg
+        });
+        primera = false;
       });
-      primera = false;
     });
   });
   return rows;
@@ -798,11 +813,11 @@ function showSuccess(rows) {
     const lineas = [];
     let so = 0, sk = 0;
     modelosDe(b).forEach((m, mi) => {
-      const s = parseInt(currentData[i][mi].so) || 0, k = parseInt(currentData[i][mi].sk) || 0;
-      so += s; sk += k;
-      if (s || k) lineas.push(`    ${m}: SO ${s} | SK ${k}`);
+      const d = currentData[i][mi], s = d.so.map(x => parseInt(x) || 0), k = parseInt(d.sk) || 0;
+      so += s.reduce((a, c) => a + c, 0); sk += k;
+      if (s.some(Boolean) || k) lineas.push(`    ${m}: SO ${b.multi ? b.cols.map((c, pj) => `${c.nom || c.cod} ${s[pj]}`).join(' + ') : s[0]} | SK ${k}`);
     });
-    if (lineas.length) detalle += `\n▸ ${b.acc} · ${b.pos}${b.mostrarPro ? ` (${b.pro === '0' ? 'Open' : b.pro})` : ''}\n${lineas.join('\n')}\n  → Total POS: SO ${so} | SK ${sk}`;
+    if (lineas.length) detalle += `\n▸ ${b.acc} · ${b.pos}\n${lineas.join('\n')}\n  → Total POS: SO ${so} | SK ${sk}`;
   });
   const txt =
 `━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -839,9 +854,9 @@ function clearAll() {
   if (!confirm('¿Limpiar todos los valores ingresados?')) return;
   sesion.bloques.forEach((b, i) => {
     modelosDe(b).forEach((m, mi) => {
-      currentData[i][mi] = { so: '', sk: '' };
-      const a = $(`so-${i}-${mi}`), c = $(`sk-${i}-${mi}`);
-      if (a) a.value = ''; if (c) c.value = '';
+      currentData[i][mi] = { so: b.cols.map(() => ''), sk: '' };
+      b.cols.forEach((c, pj) => { const a = $(`so-${i}-${mi}-${pj}`); if (a) a.value = ''; });
+      const c = $(`sk-${i}-${mi}`); if (c) c.value = '';
     });
     updateTotals(i); updateStatus(i);
   });
