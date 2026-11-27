@@ -445,6 +445,7 @@ function descargarPlantillaModelos() {
   XLSX.writeFile(wb, 'plantilla_reporte_de_corte_md.xlsx');
 }
 
+
 /* ═════ PESTAÑA BD: vista previa y validaciones ═════ */
 const fmtN = x => String(+(+x).toFixed(2));
 const fmtP = x => isFinite(x) ? (x * 100).toFixed(1) + '%' : '—';
@@ -543,6 +544,13 @@ function nombreCorto(p) {
   }
   return (tcase(p.apellido) + ' ' + tcase(p.nombre)).trim();
 }
+/* "Apellido, Nombre" del supervisor, según su fila en t_user */
+function nombreSup(nom) {
+  const t = T_USER.get(infoSup(nom).dni);
+  if (!t || !t.nombre) return '';
+  const [ape, n] = t.nombre.includes(',') ? t.nombre.split(',') : [t.nombre, ''];
+  return [tcase(ape), tcase(n)].filter(Boolean).join(', ');
+}
 function generarDatosJs() {
   if (!COB) return;
   const bloques = armarBloquesDe(COB.filter(f => !f.noCons));     // sin las filas "No considerar"
@@ -552,6 +560,7 @@ function generarDatosJs() {
   const filas = bloques.map(b => {
     const codigos = b.pros.map((p, i) => codigoPro(p.dni) || (nSin++, 'SIN CÓDIGO' + (b.pros.length > 1 ? ' ' + (i + 1) : '')));
     const o = { sup: codigoSup(b.sup) || 'SIN CÓDIGO ' + b.sup, zone: b.zone, acc: b.acc, accInt: b.accInt, pos: b.pos, pro: codigos };
+    const ns = nombreSup(b.sup); if (ns) o.nomSup = ns;
     if (b.pros.length >= 2) {
       let noms = b.pros.map(p => nombrePila(p.nombre));
       if (new Set(noms).size < noms.length) noms = b.pros.map(p => String(p.nombre).trim().split(/\s+/).map(nombrePila).join(' '));
@@ -584,6 +593,7 @@ function descargarCodigos() {
   XLSX.writeFile(wb, 'tabla_codigos.xlsx');
   setEstado('e-gen', '✓ tabla_codigos.xlsx descargada (uso interno, no se publica).', 'ok');
 }
+
 
 /* ═════════════════════════ PESTAÑA ANÁLISIS (Activos / Cesados + filtros) ═════════════════════════ */
 let EXPORT = [];
@@ -819,6 +829,7 @@ function irTab(t) {
   window.scrollTo(0, 0);
 }
 actualizarVistaPrevia();
+
 </script>
 </body>
 </html>
