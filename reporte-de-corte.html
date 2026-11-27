@@ -361,7 +361,7 @@ const TG_SOLO_PRIMERA_FILA = true;
    ────────────────────────────────────────────────────────────────────────
      window.DATOS_VIVO = {
        generado: "2026-11-26 20:45",
-       filas:   [ {sup, zone, acc, accInt, pos, pro:[códigos], nomPro:["Apellido Nombre", ...], tgPro:[meta de cada promotor], tg}, ... ],   // 1 fila = 1 POS
+       filas:   [ {sup, nomSup:"Apellido, Nombre", zone, acc, accInt, pos, pro:[códigos], nomPro:["Apellido Nombre", ...], tgPro:[meta de cada promotor], tg}, ... ],   // 1 fila = 1 POS
        modelos: { "CLARO": ["VIVO Y39 ...", ...] }
      }
    pro = [] significa POS Open (sin promotor). nomPro va en el mismo orden que pro y SOLO se muestra
@@ -417,7 +417,7 @@ function iniciar() {
   /* Cada fila es un POS con una LISTA de promotores (se acepta también el formato viejo: pro = texto, "0" = Open). */
   FILAS = DATOS.filas.map(f => {
     const pro = Array.isArray(f.pro) ? f.pro : (f.pro && f.pro !== '0' ? [f.pro] : []);
-    return { ...f, pro: pro.map(String), nomPro: Array.isArray(f.nomPro) ? f.nomPro : [], tgPro: Array.isArray(f.tgPro) ? f.tgPro : [] };
+    return { ...f, pro: pro.map(String), nomPro: Array.isArray(f.nomPro) ? f.nomPro : [], tgPro: Array.isArray(f.tgPro) ? f.tgPro : [], nomSup: f.nomSup || '' };
   });
   MODELOS_POR_CUENTA = DATOS.modelos || {};
   FILAS.forEach(f => {
@@ -815,6 +815,19 @@ function confirmAndSend() {
 /* ════════════════════════════════════════════════════════════════════════
    PARTE 10 — PANTALLA DE ÉXITO
    ════════════════════════════════════════════════════════════════════════ */
+/* "Apellido, Nombre" de quien reporta: el supervisor (nomSup) o el promotor (nomPro); si no hay nombre, su código */
+function quienReporta() {
+  const k = llave(sesion.user);
+  if (sesion.rol === 'sup') {
+    const f = sesion.bloques.find(b => b.nomSup);
+    return f ? f.nomSup : sesion.user;
+  }
+  for (const b of sesion.bloques) {
+    const i = b.pro.findIndex(c => llave(c) === k);
+    if (i >= 0 && b.nomPro[i]) { const [a, ...r] = b.nomPro[i].split(' '); return r.length ? `${a}, ${r.join(' ')}` : a; }
+  }
+  return sesion.user;
+}
 function showSuccess(rows) {
   const { totalSo, totalSk, posDone, total } = calcularTotales();
   let detalle = '';
@@ -830,8 +843,9 @@ function showSuccess(rows) {
   });
   const txt =
 `━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-REPORTE VIVO — ${sesion.user}
+REPORTE VIVO — ${quienReporta()}
 Fecha: ${$('fecha').value} | ${$('corte').value}
+Zona: ${[...new Set(sesion.bloques.map(b => b.zone))].join(', ')}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 TOTALES
   Total SO: ${totalSo} uds. | Total SK: ${totalSk} uds.
