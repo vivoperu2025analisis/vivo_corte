@@ -5,58 +5,52 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Panel del Analista — VIVO</title>
 <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-<!-- SheetJS: librería para LEER archivos Excel (.xlsx) directamente en el navegador. -->
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
 <style>
-:root {
-  --bg: #f4f6ff; --bg2: #eaeefc; --surface: #ffffff; --border: #d4daff;
-  --ink: #0d1540; --ink2: #2d3a6e; --muted: #7a85b8;
-  --accent: #1e46e6; --ok: #1a6b3a; --ok-bg: #e8f5ed; --warn: #b87800; --warn-bg: #fef3d0; --err: #c0281a;
-}
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body { background: var(--bg); color: var(--ink); font-family: 'Exo 2', sans-serif; padding-bottom: 80px; }
-.topbar { background: #000; color: #fff; padding: 12px 40px; font-weight: 800; font-size: 15px; letter-spacing: .04em; display: flex; justify-content: space-between; }
-.topbar small { font-weight: 500; color: rgba(255,255,255,.45); font-size: 12px; }
-.hero { background: #000; color: #fff; padding: 36px 40px 44px; }
-.hero h1 { font-weight: 800; font-size: clamp(24px, 3.5vw, 36px); margin-bottom: 8px; }
-.hero h1 span { color: #4d6ef0; }
-.hero p { color: rgba(255,255,255,.5); font-size: 14px; max-width: 720px; line-height: 1.6; }
-.main { max-width: 1040px; margin: 0 auto; padding: 28px 24px 0; }
-.label { font-weight: 700; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 28px 0 14px; display: flex; align-items: center; gap: 10px; }
-.label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 10px; }
-.card h3 { font-size: 15px; font-weight: 700; }
-.card p { font-size: 13px; color: var(--ink2); line-height: 1.6; }
-code { background: var(--bg2); padding: 1px 6px; border-radius: 4px; font-size: 12px; color: var(--ink2); }
-.btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
-button { font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 13px; padding: 10px 16px; border-radius: 8px; cursor: pointer; border: 1.5px solid var(--accent); background: var(--accent); color: #fff; transition: .2s; }
-button:hover { background: #1535c0; }
-button:disabled { opacity: .4; cursor: not-allowed; }
-button.big { padding: 15px 26px; font-size: 15px; border-radius: 10px; }
-.estado { font-size: 12.5px; font-weight: 600; color: var(--muted); min-height: 18px; line-height: 1.5; }
-.estado.ok { color: var(--ok); } .estado.err { color: var(--err); }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 16px; }
-.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
-.stat b { display: block; font-size: 26px; font-weight: 800; color: var(--accent); line-height: 1; margin-bottom: 4px; }
-.stat span { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.avisos { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
-.aviso { font-size: 13px; line-height: 1.5; padding: 10px 14px; border-radius: 8px; border-left: 3px solid; }
-.aviso.warn { background: var(--warn-bg); border-color: var(--warn); color: #6b4700; }
-.aviso.ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
-.tablas { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; align-items: start; }
-.tbl { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-.tbl h4 { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 12px 16px; background: var(--bg2); border-bottom: 1px solid var(--border); }
-.tbl .scroll { max-height: 340px; overflow: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-td, th { padding: 8px 14px; border-bottom: 1px solid var(--border); text-align: left; }
-th { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); position: sticky; top: 0; background: var(--surface); }
-td.n, th.n { text-align: right; }
-tr:last-child td { border-bottom: none; }
-.pasos { font-size: 13px; color: var(--ink2); line-height: 1.8; padding-left: 20px; }
-@media (max-width: 760px) { .grid2, .tablas { grid-template-columns: 1fr; } .hero, .topbar { padding-left: 18px; padding-right: 18px; } .main { padding: 20px 14px 0; } }
+:root { --bg:#f4f6ff; --bg2:#eaeefc; --surface:#fff; --border:#d4daff; --ink:#0d1540; --ink2:#2d3a6e; --muted:#7a85b8; --accent:#1e46e6; --ok:#1a6b3a; --ok-bg:#e8f5ed; --warn:#b87800; --warn-bg:#fef3d0; --err:#c0281a; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--ink); font-family:'Exo 2',sans-serif; padding-bottom:80px; }
+.topbar { background:#000; color:#fff; padding:12px 40px; font-weight:800; font-size:15px; letter-spacing:.04em; display:flex; justify-content:space-between; }
+.topbar small { font-weight:500; color:rgba(255,255,255,.45); font-size:12px; }
+.hero { background:#000; color:#fff; padding:36px 40px 44px; }
+.hero h1 { font-weight:800; font-size:clamp(24px,3.5vw,36px); margin-bottom:8px; }
+.hero h1 span { color:#4d6ef0; }
+.hero p { color:rgba(255,255,255,.5); font-size:14px; max-width:760px; line-height:1.6; }
+.main { max-width:1040px; margin:0 auto; padding:28px 24px 0; }
+.label { font-weight:700; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:28px 0 14px; display:flex; align-items:center; gap:10px; }
+.label::after { content:''; flex:1; height:1px; background:var(--border); }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:22px; display:flex; flex-direction:column; gap:10px; }
+.card h3 { font-size:15px; font-weight:700; }
+.card p { font-size:13px; color:var(--ink2); line-height:1.6; }
+code { background:var(--bg2); padding:1px 6px; border-radius:4px; font-size:12px; color:var(--ink2); }
+.btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+button { font-family:'Exo 2',sans-serif; font-weight:700; font-size:13px; padding:10px 16px; border-radius:8px; cursor:pointer; border:1.5px solid var(--accent); background:var(--accent); color:#fff; transition:.2s; }
+button:hover { background:#1535c0; }
+button:disabled { opacity:.4; cursor:not-allowed; }
+button.sec { background:#fff; color:var(--accent); } button.sec:hover { background:var(--bg2); }
+button.big { padding:15px 26px; font-size:15px; border-radius:10px; }
+.estado { font-size:12.5px; font-weight:600; color:var(--muted); min-height:18px; line-height:1.5; }
+.estado.ok { color:var(--ok); } .estado.err { color:var(--err); }
+.stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:12px; margin-bottom:16px; }
+.stat { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px; }
+.stat b { display:block; font-size:26px; font-weight:800; color:var(--accent); line-height:1; margin-bottom:4px; }
+.stat span { font-size:10px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+.avisos { display:flex; flex-direction:column; gap:8px; margin-bottom:16px; }
+.aviso { font-size:13px; line-height:1.5; padding:10px 14px; border-radius:8px; border-left:3px solid; }
+.aviso.warn { background:var(--warn-bg); border-color:var(--warn); color:#6b4700; }
+.aviso.ok { background:var(--ok-bg); border-color:var(--ok); color:var(--ok); }
+.tablas { display:grid; grid-template-columns:1.5fr 1fr; gap:16px; align-items:start; }
+.tbl { background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+.tbl h4 { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); padding:12px 16px; background:var(--bg2); border-bottom:1px solid var(--border); }
+.tbl .scroll { max-height:340px; overflow:auto; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+td, th { padding:8px 14px; border-bottom:1px solid var(--border); text-align:left; }
+th { font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); position:sticky; top:0; background:var(--surface); }
+td.n, th.n { text-align:right; }
+tr:last-child td { border-bottom:none; }
+.pasos { font-size:13px; color:var(--ink2); line-height:1.8; padding-left:20px; }
+@media (max-width:760px) { .grid2,.tablas { grid-template-columns:1fr; } .hero,.topbar { padding-left:18px; padding-right:18px; } .main { padding:20px 14px 0; } }
 </style>
 </head>
 <body>
@@ -64,51 +58,47 @@ tr:last-child td { border-bottom: none; }
 <div class="topbar"><div>VIVO — Panel del analista</div><small>Uso interno · no subir este archivo al repositorio</small></div>
 <div class="hero">
   <h1>Carga de <span>cobertura y modelos</span></h1>
-  <p>Subí los dos Excel, revisá la vista previa y generá <code style="background:rgba(255,255,255,.12);color:#fff">datos.js</code>. Ese archivo es el único dato que necesita el formulario de ventas.</p>
+  <p>Subí el libro <b>Cobertura_Promotores</b> tal cual (se lee la pestaña <code style="background:rgba(255,255,255,.12);color:#fff">Nueva Cobertura</code>), los modelos por cuenta y genera <code style="background:rgba(255,255,255,.12);color:#fff">datos.js</code>.</p>
 </div>
 
 <div class="main">
 
-  <div class="label">Paso 0 — Plantilla</div>
-  <div class="card">
-    <h3>📋 Plantilla para pegar la información</h3>
-    <p>Descargá la plantilla, pegá tus datos y volvé a subirla. Trae 3 pestañas:
-       <code>plantilla</code> (la cobertura: pegá aquí lo que sale de tu tabla dinámica),
-       <code>model</code> (los modelos por cuenta) e <code>Instrucciones</code>.
-       Una sola subida lee las dos primeras pestañas.</p>
-    <div class="btns">
-      <button onclick="descargarPlantilla()">⬇ Descargar plantilla</button>
-      <button onclick="document.getElementById('f-todo').click()">⬆ Cargar plantilla completa</button>
-    </div>
-    <input type="file" id="f-todo" accept=".xlsx,.xlsm,.xls" hidden onchange="cargarPlantillaCompleta(this)">
-  </div>
-
-  <div class="label">Paso 1 — O cargar cada Excel por separado</div>
+  <div class="label">Paso 1 — Cobertura</div>
   <div class="grid2">
-
     <div class="card">
-      <h3>📍 Cobertura CV</h3>
-      <p>Libro <b>Cobertura_Promotores</b>. Se lee la hoja <code>plantilla</code> (o la primera hoja si no existe) y SOLO estas columnas:
-         <code>user_vw_sup</code> <code>zone</code> <code>account_vv</code> <code>account_int</code> <code>pos_vv</code> <code>user_vw_pro</code> <code>tg_</code>.
-         Un <code>user_vw_pro</code> igual a <code>0</code> significa POS <b>Open</b>.</p>
+      <h3>📍 Libro Cobertura_Promotores</h3>
+      <p>Se lee la pestaña <code>Nueva Cobertura</code> directamente (sin tabla dinámica). Columnas usadas:
+         <code>Supervisor</code> <code>Zone</code> <code>Account_vv</code> <code>Account_int</code> <code>POS_vv</code> <code>Status_coverage</code> <code>DNI</code> <code>First_Name</code> <code>HC_Tg</code> <code>Fecha de entrada vv</code>.
+         Las filas <i>Open</i> se ignoran si el POS ya tiene promotor; las filas de supervisor no cuentan como POS.</p>
       <div class="btns"><button onclick="document.getElementById('f-cv').click()">⬆ Cargar cobertura</button></div>
       <input type="file" id="f-cv" accept=".xlsx,.xlsm,.xls" hidden onchange="cargarCobertura(this)">
       <div class="estado" id="e-cv"></div>
     </div>
-
     <div class="card">
-      <h3>📱 Modelos por cuenta</h3>
-      <p>Libro <b>corte</b>. Se lee la hoja <code>model</code> (o la primera hoja) con las columnas
-         <code>account_vv</code> y <code>group_model</code>. Una fila por modelo y cuenta.</p>
-      <div class="btns"><button onclick="document.getElementById('f-modelos').click()">⬆ Cargar modelos</button></div>
-      <input type="file" id="f-modelos" accept=".xlsx,.xlsm,.xls,.csv" hidden onchange="cargarModelos(this)">
-      <div class="estado" id="e-modelos"></div>
+      <h3>🔑 Códigos de usuario (user_vw)</h3>
+      <p>El Excel trae DNI y nombres, pero el formulario entra con códigos (<code>Supervisor 362</code>, <code>1401</code>…).
+         Se toman de la pestaña <code>user_vw</code> del mismo libro (<code>tipo</code> | <code>llave</code> | <code>user_vw</code>).
+         Si todavía no la tenés, cargá el <b>datos.js anterior</b> y los códigos se heredan por coincidencia de POS.</p>
+      <div class="btns"><button class="sec" onclick="document.getElementById('f-old').click()">⬆ Cargar datos.js anterior</button></div>
+      <input type="file" id="f-old" accept=".js,.txt" hidden onchange="cargarAnterior(this)">
+      <div class="estado" id="e-old"></div>
     </div>
+  </div>
 
+  <div class="label">Paso 2 — Modelos por cuenta</div>
+  <div class="card">
+    <h3>📱 Modelos por cuenta</h3>
+    <p>Libro <b>corte</b> / plantilla. Hoja <code>model</code> (o la primera hoja) con <code>account_vv</code> y <code>group_model</code>. Una fila por modelo y cuenta.</p>
+    <div class="btns">
+      <button onclick="document.getElementById('f-modelos').click()">⬆ Cargar modelos</button>
+      <button class="sec" onclick="descargarPlantillaModelos()">⬇ Plantilla de modelos</button>
+    </div>
+    <input type="file" id="f-modelos" accept=".xlsx,.xlsm,.xls,.csv" hidden onchange="cargarModelos(this)">
+    <div class="estado" id="e-modelos"></div>
   </div>
 
   <div id="preview" style="display:none">
-    <div class="label">Paso 2 — Revisar</div>
+    <div class="label">Paso 3 — Revisar</div>
     <div class="stats" id="stats"></div>
     <div class="avisos" id="avisos"></div>
     <div class="tablas">
@@ -117,94 +107,68 @@ tr:last-child td { border-bottom: none; }
     </div>
   </div>
 
-  <div class="label">Paso 3 — Generar y publicar</div>
+  <div class="label">Paso 4 — Generar y publicar</div>
   <div class="card">
-    <div class="btns"><button class="big" id="btn-gen" onclick="generarDatosJs()" disabled>⬇ Generar datos.js</button></div>
+    <div class="btns">
+      <button class="big" id="btn-gen" onclick="generarDatosJs()" disabled>⬇ Generar datos.js</button>
+      <button class="big sec" id="btn-codes" onclick="descargarCodigos()" disabled>⬇ Tabla user_vw</button>
+    </div>
     <div class="estado" id="e-gen"></div>
     <ol class="pasos">
-      <li>Descargá <code>datos.js</code>. Contiene zonas, POS, códigos <code>user_vw</code>, metas y modelos. <b>No</b> lleva DNI, nombres, <code>id_ur</code> ni fechas.</li>
+      <li><b>Tabla user_vw</b>: descarga DNI/supervisor → código (con los vacíos por completar). Pegala como pestaña <code>user_vw</code> en tu libro para no depender del datos.js anterior la próxima vez. Es solo para vos: <b>no se publica</b>.</li>
+      <li><b>datos.js</b>: contiene zonas, POS, códigos <code>user_vw</code>, metas y modelos. Los <b>nombres de pila</b> solo aparecen en POS con 2 o más promotores activos. No lleva DNI, apellidos ni id_ur.</li>
       <li>En GitHub: <b>Add file → Upload files</b> y subí <code>datos.js</code> con el mismo nombre para reemplazar el anterior.</li>
-      <li>Los supervisores y promotores ven los cambios al recargar la página (Ctrl+F5 si no cambia).</li>
     </ol>
   </div>
 
 </div>
 
 <script>
-/* ════════════════════════════════════════════════════════════════════════
-   PARTE 1 — ESTADO: lo que se leyó de cada Excel
-   ════════════════════════════════════════════════════════════════════════ */
-let FILAS = null;    // [{sup, zone, acc, accInt, pos, pro, tg}]  ← una fila por POS y promotor
-let MODELOS = null;  // { "CLARO": ["VIVO Y39 ...", ...] }
-let AVISOS_LECTURA = [];
+/* ═════ ESTADO ═════ */
+let COB = null;        // filas crudas ya normalizadas de "Nueva Cobertura"
+let BLOQUES = null;    // un bloque por (zona, cuenta, POS)
+let MODELOS = null;
+let CODIGOS = { pro: new Map(), sup: new Map() };   // DNI -> código | nombre supervisor -> código
+let HEREDADOS = { pro: new Map(), sup: new Map() }; // los que salieron del datos.js anterior
+let OLD = null;        // datos.js anterior (objeto)
+let SIN_CODIGO = { pro: [], sup: [] };
+const TZ = 'America/Lima';
 
-/* ════════════════════════════════════════════════════════════════════════
-   PARTE 2 — FUNCIONES AUXILIARES
-   ════════════════════════════════════════════════════════════════════════ */
-
-/* Normaliza texto para comparar encabezados: minúsculas, sin tildes, sin espacios
-   ni guiones bajos ("User_VW_Sup", "user vw sup" y "uservwsup" quedan iguales). */
-function norm(s) {
-  return String(s ?? '').trim().toLowerCase()
-    .normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/[\s_]+/g, '');
-}
-
-/* Busca en una fila el valor de una columna aceptando varios nombres posibles. */
-function getCol(row, aliases) {
-  const buscar = aliases.map(norm);
-  for (const k of Object.keys(row)) if (buscar.includes(norm(k))) return String(row[k] ?? '').trim();
+/* ═════ AUXILIARES ═════ */
+function norm(s) { return String(s ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[\s_]+/g, ''); }
+function getRaw(row, aliases) { const b = aliases.map(norm); for (const k of Object.keys(row)) if (b.includes(norm(k))) return row[k]; return ''; }
+function getCol(row, aliases) { const v = getRaw(row, aliases); return v instanceof Date ? '' : String(v ?? '').trim(); }
+const llave = s => String(s ?? '').toLowerCase().replace(/\s+/g, '');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function setEstado(id, msg, tipo) { const el = document.getElementById(id); el.textContent = msg; el.className = 'estado' + (tipo ? ' ' + tipo : ''); }
+const hoyLima = () => new Date().toLocaleDateString('sv-SE', { timeZone: TZ });
+const normDni = v => { const d = String(v ?? '').replace(/\D/g, ''); return d && !/^0+$/.test(d) ? d.padStart(8, '0') : ''; };
+const nombrePila = s => { const w = String(s || '').trim().split(/\s+/)[0] || ''; return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
+function aISO(v) {                      // fecha de Excel (Date o serie) -> AAAA-MM-DD
+  if (v instanceof Date && !isNaN(v)) return new Date(v.getTime() + 12 * 3600e3).toISOString().slice(0, 10);
+  if (typeof v === 'number' && v > 20000) { const p = XLSX.SSF.parse_date_code(v); return p ? `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}` : ''; }
   return '';
 }
 
-/* Clave para comparar códigos de usuario: sin espacios y en minúscula.
-   Así "Supervisor 124" y "Supervisor124" se consideran el mismo código. */
-const llave = s => String(s ?? '').toLowerCase().replace(/\s+/g, '');
-
-function setEstado(id, msg, tipo) {
-  const el = document.getElementById(id);
-  el.textContent = msg;
-  el.className = 'estado' + (tipo ? ' ' + tipo : '');
-}
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
-/* ════════════════════════════════════════════════════════════════════════
-   PARTE 3 — LECTURA DE EXCEL
-   ════════════════════════════════════════════════════════════════════════ */
-
-/* Lee un archivo y devuelve las filas ({columna: valor}) de la hoja pedida.
-   - nombreHoja: hoja preferida (ej. "plantilla"); si no existe usa la primera.
-   - columnasClave: columnas que identifican la fila de ENCABEZADOS. Así funciona
-     aunque el encabezado no esté en la fila 1 (en "plantilla" está en la fila 3,
-     debajo del filtro de la tabla dinámica). */
-function leerExcel(file, nombreHoja, columnasClave) {
+/* ═════ LECTURA DE EXCEL ═════
+   estricta=true: si la hoja no existe devuelve null (en vez de usar la primera). */
+function leerExcel(file, nombreHoja, columnasClave, estricta) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('No se pudo leer el archivo.'));
     reader.onload = e => {
       try {
         const data = new Uint8Array(e.target.result);
-        /* 1) Solo los nombres de hojas (rápido). */
         const nombres = XLSX.read(data, { type: 'array', bookSheets: true }).SheetNames;
-        const hoja = nombres.find(n => norm(n) === norm(nombreHoja)) || nombres[0];
-        /* 2) Leer únicamente esa hoja. */
-        const wb = XLSX.read(data, { type: 'array', sheets: hoja });
-        const ws = wb.Sheets[hoja];
-        /* 3) Fila de encabezados: la primera que contenga TODAS las columnas clave. */
-        const matriz = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', blankrows: false });
-        const claves = columnasClave.map(grupo => grupo.map(norm));
-        const idx = matriz.findIndex(fila => {
-          const celdas = fila.map(norm);
-          return claves.every(grupo => grupo.some(a => celdas.includes(a)));
-        });
+        const hoja = nombres.find(n => norm(n) === norm(nombreHoja)) || (estricta ? null : nombres[0]);
+        if (!hoja) return resolve(null);
+        const wb = XLSX.read(data, { type: 'array', sheets: hoja, cellDates: true });
+        const matriz = XLSX.utils.sheet_to_json(wb.Sheets[hoja], { header: 1, defval: '', blankrows: false });
+        const claves = columnasClave.map(g => g.map(norm));
+        const idx = matriz.findIndex(f => { const c = f.map(norm); return claves.every(g => g.some(a => c.includes(a))); });
         if (idx < 0) throw new Error(`No encontré las columnas ${columnasClave.map(g => g[0]).join(', ')} en la hoja "${hoja}".`);
-        /* 4) Convertir a objetos usando esa fila como encabezado. */
         const enc = matriz[idx].map(h => String(h).trim());
-        const filas = matriz.slice(idx + 1).map(fila => {
-          const o = {};
-          enc.forEach((h, i) => { if (h) o[h] = fila[i] ?? ''; });
-          return o;
-        });
+        const filas = matriz.slice(idx + 1).map(f => { const o = {}; enc.forEach((h, i) => { if (h) o[h] = f[i] ?? ''; }); return o; });
         resolve({ filas, hoja });
       } catch (err) { reject(err); }
     };
@@ -212,249 +176,246 @@ function leerExcel(file, nombreHoja, columnasClave) {
   });
 }
 
-/* ── COBERTURA CV ──────────────────────────────────────────────────────
-   Una fila = un POS con un promotor (user_vw_pro). Un POS con 2 promotores
-   aparece en 2 filas. user_vw_pro = 0 → POS Open (sin promotor). */
+/* ═════ COBERTURA: pestaña "Nueva Cobertura" ═════ */
 async function cargarCobertura(input) {
-  const file = input.files[0];
-  if (!file) return;
+  const file = input.files[0]; if (!file) return;
   setEstado('e-cv', 'Leyendo…', '');
   try {
-    AVISOS_LECTURA = [];
-    const { filas, hoja } = await leerExcel(file, 'plantilla',
-      [['user_vw_sup'], ['zone', 'zona'], ['account_vv'], ['pos_vv'], ['user_vw_pro']]);
-
-    const nuevo = [];
-    const vistos = new Set();
-    let omitidas = 0, repetidas = 0;
-
-    filas.forEach(f => {
-      const sup = getCol(f, ['user_vw_sup']);
-      const zone = getCol(f, ['zone', 'zona']);
-      const acc = getCol(f, ['account_vv']).toUpperCase();
-      const accInt = getCol(f, ['account_int']).toUpperCase();
-      const pos = getCol(f, ['pos_vv']);
-      let pro = getCol(f, ['user_vw_pro']);
-      const tg = parseFloat(String(getCol(f, ['tg_', 'tg'])).replace(',', '.'));
-
-      /* Filas incompletas (ej. el "Total general" de la tabla dinámica) se omiten. */
+    const r = await leerExcel(file, 'Nueva Cobertura', [['Supervisor'], ['Zone', 'Zona'], ['Account_vv'], ['POS_vv'], ['Status_coverage']]);
+    const filas = [];
+    let omitidas = 0, sups = 0;
+    r.filas.forEach(f => {
+      const sup = getCol(f, ['Supervisor']), zone = getCol(f, ['Zone', 'Zona']);
+      const acc = getCol(f, ['Account_vv']).toUpperCase(), accInt = getCol(f, ['Account_int']).toUpperCase();
+      const pos = getCol(f, ['POS_vv']), status = getCol(f, ['Status_coverage']).toLowerCase();
       if (!sup || !zone || !acc || !pos) { omitidas++; return; }
-      if (!pro || /^0+(\.0+)?$/.test(pro)) pro = '0';       // vacío o 0 = POS Open
-
-      const clave = [zone, acc, pos, llave(pro)].join('|');
-      if (vistos.has(clave)) { repetidas++; return; }
-      vistos.add(clave);
-      nuevo.push({ sup, zone, acc, accInt, pos, pro, tg: isNaN(tg) ? 0 : tg });
+      if (status === 'supervisor') { sups++; return; }        // filas de supervisor: no son POS
+      const dni = normDni(getRaw(f, ['DNI']));
+      const tg = parseFloat(String(getRaw(f, ['HC_Tg'])).replace(',', '.'));
+      filas.push({ sup, zone, acc, accInt: accInt || acc, pos, dni: status === 'open' ? '' : dni,
+                   nombre: getCol(f, ['First_Name']), tg: isNaN(tg) ? 0 : tg, ingreso: aISO(getRaw(f, ['Fecha de entrada vv'])) });
     });
-
-    if (!nuevo.length) throw new Error('No se encontraron filas válidas.');
-    nuevo.sort((a, b) => a.zone.localeCompare(b.zone, 'es', { numeric: true }) || a.acc.localeCompare(b.acc) || a.pos.localeCompare(b.pos, 'es'));
-    FILAS = nuevo;
-    setEstado('e-cv', `✓ ${file.name} (hoja ${hoja}): ${nuevo.length} filas` +
-      (omitidas ? ` · ${omitidas} filas incompletas omitidas` : '') +
-      (repetidas ? ` · ${repetidas} repetidas omitidas` : ''), 'ok');
-  } catch (err) {
-    FILAS = null;
-    setEstado('e-cv', '✕ ' + err.message, 'err');
-  }
+    if (!filas.length) throw new Error('No se encontraron filas válidas.');
+    COB = filas; armarBloques();
+    setEstado('e-cv', `✓ ${file.name} (hoja ${r.hoja}): ${filas.length} filas de POS · ${sups} de supervisor y ${omitidas} vacías omitidas`, 'ok');
+    // pestaña opcional user_vw (mismo archivo)
+    const u = await leerExcel(file, 'user_vw', [['tipo'], ['llave'], ['user_vw', 'codigo']], true).catch(() => null);
+    CODIGOS = { pro: new Map(), sup: new Map() };
+    if (u) u.filas.forEach(f => {
+      const t = norm(getCol(f, ['tipo'])), k = getCol(f, ['llave']), c = getCol(f, ['user_vw', 'codigo']);
+      if (!k || !c) return;
+      if (t.startsWith('p')) CODIGOS.pro.set(normDni(k), c); else if (t.startsWith('s')) CODIGOS.sup.set(llave(k), c);
+    });
+    if (u) setEstado('e-cv', document.getElementById('e-cv').textContent + ` · pestaña user_vw: ${CODIGOS.pro.size} promotores y ${CODIGOS.sup.size} supervisores`, 'ok');
+    aplicarHerencia();
+  } catch (err) { COB = null; BLOQUES = null; setEstado('e-cv', '✕ ' + err.message, 'err'); }
   input.value = '';
   actualizarVistaPrevia();
 }
 
-/* ── MODELOS POR CUENTA ────────────────────────────────────────────────
-   Hoja "model": account_vv | group_model. */
+/* Un bloque = un POS (zona + cuenta + POS). Promotores = DNI distintos con fila Coberturado.
+   Si hay promotor, las filas Open de ese POS se descartan. Sin promotor = POS Open. */
+function armarBloques() {
+  const m = new Map();
+  COB.forEach(f => {
+    const k = [f.zone, f.acc, f.pos].join('|');
+    if (!m.has(k)) m.set(k, { sup: f.sup, zone: f.zone, acc: f.acc, accInt: f.accInt, pos: f.pos, tg: 0, pros: [], supsExtra: new Set() });
+    const b = m.get(k);
+    if (f.sup !== b.sup) b.supsExtra.add(f.sup);
+    b.tg = Math.max(b.tg, f.tg);              // la meta es del POS: si dos promotores la repiten, no se suma
+    if (f.dni && !b.pros.some(p => p.dni === f.dni)) b.pros.push({ dni: f.dni, nombre: f.nombre, ingreso: f.ingreso });
+  });
+  BLOQUES = [...m.values()].sort((a, b) => a.zone.localeCompare(b.zone, 'es', { numeric: true }) || a.acc.localeCompare(b.acc) || a.pos.localeCompare(b.pos, 'es'));
+}
+
+/* ═════ CÓDIGOS HEREDADOS DEL datos.js ANTERIOR ═════
+   Supervisor: misma zona -> mismo código.
+   Promotor: cada código viejo "vota" por los DNI que hoy cubren sus mismos POS; se asigna el
+   ganador claro y se repite descartando los DNI ya asignados. */
+async function cargarAnterior(input) {
+  const file = input.files[0]; if (!file) return;
+  try {
+    const txt = await file.text();
+    const w = {}; new Function('window', txt)(w);
+    if (!w.DATOS_VIVO || !Array.isArray(w.DATOS_VIVO.filas)) throw new Error('El archivo no tiene window.DATOS_VIVO.');
+    OLD = w.DATOS_VIVO;
+    setEstado('e-old', `✓ ${file.name}: ${OLD.filas.length} registros (${OLD.generado || 's/f'})`, 'ok');
+  } catch (err) { OLD = null; setEstado('e-old', '✕ ' + err.message, 'err'); }
+  input.value = '';
+  aplicarHerencia(); actualizarVistaPrevia();
+}
+function aplicarHerencia() {
+  HEREDADOS = { pro: new Map(), sup: new Map() };
+  if (!OLD || !BLOQUES) return;
+  const oldPorPos = new Map(), supZona = {};
+  OLD.filas.forEach(f => {
+    const k = [f.zone, f.acc, f.pos].join('|');
+    const pros = (Array.isArray(f.pro) ? f.pro : [f.pro]).map(String).filter(p => p && p !== '0');
+    if (!oldPorPos.has(k)) oldPorPos.set(k, new Set());
+    pros.forEach(p => oldPorPos.get(k).add(p));
+    (supZona[f.zone] = supZona[f.zone] || new Set()).add(f.sup);
+  });
+  // supervisores
+  const nombresZona = {};
+  BLOQUES.forEach(b => { (nombresZona[b.zone] = nombresZona[b.zone] || new Set()).add(b.sup); });
+  Object.keys(nombresZona).forEach(z => {
+    if (nombresZona[z].size === 1 && supZona[z] && supZona[z].size === 1) HEREDADOS.sup.set(llave([...nombresZona[z]][0]), [...supZona[z]][0]);
+  });
+  // promotores
+  const votos = new Map();
+  BLOQUES.forEach(b => {
+    const cods = oldPorPos.get([b.zone, b.acc, b.pos].join('|')); if (!cods) return;
+    cods.forEach(c => b.pros.forEach(p => {
+      if (!votos.has(c)) votos.set(c, new Map());
+      votos.get(c).set(p.dni, (votos.get(c).get(p.dni) || 0) + 1);
+    }));
+  });
+  const usados = new Set(), pend = new Set(votos.keys());
+  let cambio = true;
+  while (cambio) {
+    cambio = false;
+    [...pend].sort((a, b) => Math.max(...votos.get(b).values()) - Math.max(...votos.get(a).values())).forEach(c => {
+      const cand = [...votos.get(c)].filter(([d]) => !usados.has(d)).sort((a, b) => b[1] - a[1]);
+      if (cand.length && (cand.length === 1 || cand[0][1] > cand[1][1])) { HEREDADOS.pro.set(cand[0][0], c); usados.add(cand[0][0]); pend.delete(c); cambio = true; }
+    });
+  }
+}
+const codigoPro = dni => CODIGOS.pro.get(dni) || HEREDADOS.pro.get(dni) || '';
+const codigoSup = nom => CODIGOS.sup.get(llave(nom)) || HEREDADOS.sup.get(llave(nom)) || '';
+
+/* ═════ MODELOS ═════ */
 async function cargarModelos(input) {
-  const file = input.files[0];
-  if (!file) return;
+  const file = input.files[0]; if (!file) return;
   setEstado('e-modelos', 'Leyendo…', '');
   try {
     const { filas, hoja } = await leerExcel(file, 'model', [['account_vv', 'cuenta'], ['group_model', 'modelo']]);
-    const nuevo = {};
-    let repetidos = 0;
+    const nuevo = {}; let rep = 0;
     filas.forEach(f => {
-      const cuenta = getCol(f, ['account_vv', 'cuenta']).toUpperCase();
-      const nombre = getCol(f, ['group_model', 'modelo']);
-      if (!cuenta || !nombre) return;
-      const lista = (nuevo[cuenta] = nuevo[cuenta] || []);
-      if (lista.includes(nombre)) { repetidos++; return; }
-      lista.push(nombre);
+      const c = getCol(f, ['account_vv', 'cuenta']).toUpperCase(), n = getCol(f, ['group_model', 'modelo']);
+      if (!c || !n) return;
+      const l = (nuevo[c] = nuevo[c] || []);
+      if (l.includes(n)) { rep++; return; } l.push(n);
     });
     const total = Object.values(nuevo).reduce((s, l) => s + l.length, 0);
-    if (!total) throw new Error('No se encontraron modelos. La hoja "model" necesita al menos una fila con account_vv y group_model.');
+    if (!total) throw new Error('No se encontraron modelos (account_vv + group_model).');
     MODELOS = nuevo;
-    setEstado('e-modelos', `✓ ${file.name} (hoja ${hoja}): ${total} modelos en ${Object.keys(nuevo).length} cuentas` +
-      (repetidos ? ` · ${repetidos} repetidos omitidos` : ''), 'ok');
-  } catch (err) {
-    MODELOS = null;
-    setEstado('e-modelos', '✕ ' + err.message, 'err');
-  }
+    setEstado('e-modelos', `✓ ${file.name} (hoja ${hoja}): ${total} modelos en ${Object.keys(nuevo).length} cuentas` + (rep ? ` · ${rep} repetidos omitidos` : ''), 'ok');
+  } catch (err) { MODELOS = null; setEstado('e-modelos', '✕ ' + err.message, 'err'); }
   input.value = '';
   actualizarVistaPrevia();
 }
-
-/* ════════════════════════════════════════════════════════════════════════
-   PLANTILLA: descargar y cargar las dos pestañas de una sola vez
-   ════════════════════════════════════════════════════════════════════════ */
-
-/* Columnas de la pestaña "plantilla": las mismas de tu tabla dinámica.
-   Solo las 7 marcadas como obligatorias se leen; las demás pueden quedar vacías. */
-const COLS_PLANTILLA = ['user_vw_sup', 'zone', 'name_ruta', 'id_acc', 'account_vv', 'account_int',
-                        'departamento', 'city', 'channel', 'id_vv', 'pos_vv', 'user_vw_pro', 'tg_'];
-
-function descargarPlantilla() {
-  const hojaPlantilla = [COLS_PLANTILLA];
-  const hojaModel = [['account_vv', 'group_model']];
-  const instrucciones = [
-    ['Cómo usar esta plantilla'],
-    [''],
-    ['1) Pestaña "plantilla" (cobertura): pegá debajo de los encabezados lo que sale de tu tabla dinámica.'],
-    ['   Columnas OBLIGATORIAS: user_vw_sup, zone, account_vv, account_int, pos_vv, user_vw_pro, tg_.'],
-    ['   Las demás (name_ruta, id_acc, departamento, city, channel, id_vv) pueden quedar vacías: no se leen.'],
-    ['   · Una fila por POS y promotor: si un POS tiene 2 promotores, va en 2 filas.'],
-    ['   · user_vw_pro = 0 significa que el POS está Open (sin promotor).'],
-    ['   · No pegues DNI ni nombres: esta información se publica.'],
-    [''],
-    ['2) Pestaña "model" (modelos): una fila por modelo y cuenta, con account_vv y group_model.'],
-    ['   Ejemplo: CLARO | VIVO Y39 8GB 256GB 5G'],
-    [''],
-    ['3) Guardá el archivo y súbelo en analista.html con "Cargar plantilla completa".'],
-    ['4) Revisá la vista previa, generá datos.js y subilo a GitHub.'],
-  ];
+function descargarPlantillaModelos() {
   const wb = XLSX.utils.book_new();
-  const ws1 = XLSX.utils.aoa_to_sheet(hojaPlantilla);
-  ws1['!cols'] = [16, 10, 16, 8, 14, 14, 14, 14, 12, 8, 28, 14, 6].map(wch => ({ wch }));
-  const ws2 = XLSX.utils.aoa_to_sheet(hojaModel);
-  ws2['!cols'] = [{ wch: 14 }, { wch: 40 }];
-  const ws3 = XLSX.utils.aoa_to_sheet(instrucciones);
-  ws3['!cols'] = [{ wch: 105 }];
-  XLSX.utils.book_append_sheet(wb, ws1, 'plantilla');
-  XLSX.utils.book_append_sheet(wb, ws2, 'model');
-  XLSX.utils.book_append_sheet(wb, ws3, 'Instrucciones');
-  XLSX.writeFile(wb, 'plantilla_reporte_de_corte.xlsx');
+  const ws = XLSX.utils.aoa_to_sheet([['account_vv', 'group_model'], ['CLARO', 'VIVO Y39 8GB 256GB 5G']]);
+  ws['!cols'] = [{ wch: 14 }, { wch: 40 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'model');
+  XLSX.writeFile(wb, 'plantilla_modelos.xlsx');
 }
 
-/* Lee las pestañas "plantilla" y "model" del mismo archivo, una tras otra. */
-async function cargarPlantillaCompleta(input) {
-  const file = input.files[0];
-  if (!file) return;
-  await cargarCobertura({ files: [file], value: '' });
-  await cargarModelos({ files: [file], value: '' });
-  input.value = '';
-}
-
-/* ════════════════════════════════════════════════════════════════════════
-   PARTE 4 — VISTA PREVIA Y VALIDACIONES
-   ════════════════════════════════════════════════════════════════════════ */
+/* ═════ VISTA PREVIA Y VALIDACIONES ═════ */
 function actualizarVistaPrevia() {
-  document.getElementById('preview').style.display = (FILAS || MODELOS) ? 'block' : 'none';
-  document.getElementById('btn-gen').disabled = !FILAS;   // sin cobertura no hay formulario posible
-
-  const avisos = AVISOS_LECTURA.map(t => ({ tipo: 'warn', t }));
+  document.getElementById('preview').style.display = (BLOQUES || MODELOS) ? 'block' : 'none';
+  document.getElementById('btn-gen').disabled = !BLOQUES;
+  document.getElementById('btn-codes').disabled = !BLOQUES;
+  const avisos = [];
   let stats = [];
+  SIN_CODIGO = { pro: [], sup: [] };
 
-  if (FILAS) {
-    const zonas = new Set(FILAS.map(f => f.zone));
-    const sups = new Set(FILAS.map(f => f.sup));
-    const pros = new Set(FILAS.filter(f => f.pro !== '0').map(f => f.pro));
-    const posUnicos = new Set(FILAS.map(f => [f.zone, f.acc, f.pos].join('|')));
-    const open = FILAS.filter(f => f.pro === '0').length;
-    stats = [['Zonas', zonas.size], ['Supervisores', sups.size], ['Promotores', pros.size], ['POS', posUnicos.size], ['Filas', FILAS.length], ['Filas Open (0)', open]];
+  if (BLOQUES) {
+    const hoy = hoyLima(), mes = hoy.slice(0, 7);
+    const zonas = new Set(BLOQUES.map(b => b.zone));
+    const sups = [...new Set(BLOQUES.map(b => b.sup))];
+    const pros = new Map(); BLOQUES.forEach(b => b.pros.forEach(p => { if (!pros.has(p.dni)) pros.set(p.dni, { ...p, zona: b.zone, sup: b.sup }); }));
+    const cub = BLOQUES.filter(b => b.pros.length).length;
+    const multi = BLOQUES.filter(b => b.pros.length >= 2).length;
+    const nuevos = [...pros.values()].filter(p => (p.ingreso || '').slice(0, 7) === mes).length;
+    // POS (cuenta+POS) que aparecen en más de una zona/supervisor
+    const porPos = {}; BLOQUES.forEach(b => { (porPos[b.acc + '|' + b.pos] = porPos[b.acc + '|' + b.pos] || new Set()).add(b.sup); });
+    const variosSup = Object.entries(porPos).filter(([, s]) => s.size > 1);
+    stats = [['Zonas', zonas.size], ['Supervisores', sups.length], ['Promotores activos', pros.size], ['Ingresaron este mes', nuevos], ['Ingresaron antes', pros.size - nuevos],
+             ['POS', BLOQUES.length], ['POS cubiertos', cub], ['POS Open', BLOQUES.length - cub], ['POS con 2+ promotores', multi], ['POS con 2+ supervisores', variosSup.length]];
 
-    /* ── Validaciones de la cobertura ── */
-    const rarosSup = [...sups].filter(s => !/^Supervisor \d+$/i.test(s));
-    if (rarosSup.length) avisos.push({ tipo: 'warn', t: `Supervisores con formato distinto a "Supervisor 123": ${rarosSup.join(', ')}. Se aceptan igual (el login ignora espacios), pero revisá si es un error de digitación.` });
-
-    const supZonas = {};
-    FILAS.forEach(f => { (supZonas[f.sup] = supZonas[f.sup] || new Set()).add(f.zone); });
-    const supMulti = Object.entries(supZonas).filter(([, z]) => z.size > 1).map(([s, z]) => `${s} (${[...z].join(', ')})`);
+    if (variosSup.length) avisos.push({ tipo: 'warn', t: `POS repetidos en más de un supervisor (cada uno lo reportará por separado): ${variosSup.map(([k, s]) => k.replace('|', ' · ') + ' (' + [...s].join(' / ') + ')').join('; ')}` });
+    const raros = BLOQUES.filter(b => b.supsExtra.size); if (raros.length) avisos.push({ tipo: 'warn', t: `POS con dos supervisores dentro de la misma zona: ${raros.map(b => b.pos).join(', ')}` });
+    const supZ = {}; BLOQUES.forEach(b => { (supZ[b.sup] = supZ[b.sup] || new Set()).add(b.zone); });
+    const supMulti = Object.entries(supZ).filter(([, z]) => z.size > 1).map(([s, z]) => `${s} (${[...z].join(', ')})`);
     if (supMulti.length) avisos.push({ tipo: 'warn', t: `Supervisores en más de una zona: ${supMulti.join('; ')}` });
 
-    const proZonas = {};
-    FILAS.filter(f => f.pro !== '0').forEach(f => { (proZonas[f.pro] = proZonas[f.pro] || new Set()).add(f.zone); });
-    const proMulti = Object.entries(proZonas).filter(([, z]) => z.size > 1).map(([p]) => p);
-    if (proMulti.length) avisos.push({ tipo: 'warn', t: `Promotores que aparecen en más de una zona: ${proMulti.join(', ')}` });
-
-    /* Dos códigos distintos que el login no podría distinguir ("Promotor 5" vs "Promotor5"). */
-    const porLlave = {};
-    [...sups, ...pros].forEach(c => { (porLlave[llave(c)] = porLlave[llave(c)] || new Set()).add(c); });
-    const choques = Object.values(porLlave).filter(s => s.size > 1).map(s => [...s].join(' / '));
-    if (choques.length) avisos.push({ tipo: 'warn', t: `Códigos que el login no distingue entre sí: ${choques.join('; ')}` });
-
-    const ambos = [...sups].filter(s => pros.has(s));
-    if (ambos.length) avisos.push({ tipo: 'warn', t: `Códigos que son supervisor y promotor a la vez: ${ambos.join(', ')}` });
+    // Códigos faltantes
+    SIN_CODIGO.sup = sups.filter(s => !codigoSup(s));
+    SIN_CODIGO.pro = [...pros.values()].filter(p => !codigoPro(p.dni));
+    if (SIN_CODIGO.sup.length) avisos.push({ tipo: 'warn', t: `Supervisores SIN código user_vw: ${SIN_CODIGO.sup.join(', ')}. Descargá la tabla user_vw, completalos y pegala como pestaña user_vw del libro.` });
+    if (SIN_CODIGO.pro.length) avisos.push({ tipo: 'warn', t: `${SIN_CODIGO.pro.length} promotores activos SIN código user_vw (no podrán ingresar; en el reporte saldrán como "SIN CÓDIGO"): ${SIN_CODIGO.pro.slice(0, 12).map(p => nombrePila(p.nombre) + ' [' + p.zona + ']').join(', ')}${SIN_CODIGO.pro.length > 12 ? '…' : ''}` });
+    if (!SIN_CODIGO.sup.length && !SIN_CODIGO.pro.length) avisos.push({ tipo: 'ok', t: '✓ Todos los supervisores y promotores tienen código user_vw.' });
   }
-
-  if (MODELOS) {
-    stats.push(['Cuentas con modelos', Object.keys(MODELOS).length], ['Modelos', Object.values(MODELOS).reduce((s, l) => s + l.length, 0)]);
-  }
-
-  /* Cruce entre los dos Excel */
-  if (FILAS && MODELOS) {
-    const cuentasPos = new Set(FILAS.map(f => f.acc));
-    const sinModelos = [...cuentasPos].filter(c => !MODELOS[c]);
-    const sinPos = Object.keys(MODELOS).filter(c => !cuentasPos.has(c));
-    if (sinModelos.length) avisos.push({ tipo: 'warn', t: `Cuentas con POS pero SIN modelos (se mostrará un aviso en el formulario): ${sinModelos.join(', ')}` });
-    if (sinPos.length) avisos.push({ tipo: 'warn', t: `Cuentas con modelos pero sin POS en la cobertura: ${sinPos.join(', ')}` });
-    if (!sinModelos.length && !sinPos.length) avisos.push({ tipo: 'ok', t: '✓ Todas las cuentas con POS tienen modelos cargados.' });
-  } else if (FILAS && !MODELOS) {
-    avisos.push({ tipo: 'warn', t: 'Falta cargar los modelos. Sin ellos, el formulario no tendrá qué reportar.' });
-  } else if (!FILAS && MODELOS) {
-    avisos.push({ tipo: 'warn', t: 'Falta cargar la cobertura CV.' });
-  }
+  if (MODELOS) stats.push(['Cuentas con modelos', Object.keys(MODELOS).length], ['Modelos', Object.values(MODELOS).reduce((s, l) => s + l.length, 0)]);
+  if (BLOQUES && MODELOS) {
+    const cuentas = new Set(BLOQUES.map(b => b.acc));
+    const sinM = [...cuentas].filter(c => !MODELOS[c]), sinP = Object.keys(MODELOS).filter(c => !cuentas.has(c));
+    if (sinM.length) avisos.push({ tipo: 'warn', t: `Cuentas con POS pero SIN modelos: ${sinM.join(', ')}` });
+    if (sinP.length) avisos.push({ tipo: 'warn', t: `Cuentas con modelos pero sin POS en la cobertura: ${sinP.join(', ')}` });
+    if (!sinM.length && !sinP.length) avisos.push({ tipo: 'ok', t: '✓ Todas las cuentas con POS tienen modelos cargados.' });
+  } else if (BLOQUES && !MODELOS) avisos.push({ tipo: 'warn', t: 'Falta cargar los modelos. Sin ellos, el formulario no tendrá qué reportar.' });
 
   document.getElementById('stats').innerHTML = stats.map(([l, v]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
   document.getElementById('avisos').innerHTML = avisos.map(a => `<div class="aviso ${a.tipo}">${esc(a.t)}</div>`).join('');
 
-  /* Tabla de zonas: supervisor, POS y filas por zona */
-  if (FILAS) {
-    const porZona = {};
-    FILAS.forEach(f => {
-      const z = (porZona[f.zone] = porZona[f.zone] || { sups: new Set(), pos: new Set(), filas: 0, open: 0 });
-      z.sups.add(f.sup); z.pos.add([f.acc, f.pos].join('|')); z.filas++; if (f.pro === '0') z.open++;
-    });
-    document.getElementById('t-zonas').innerHTML =
-      '<tr><th>Zona</th><th>Supervisor</th><th class="n">POS</th><th class="n">Filas</th><th class="n">Open</th></tr>' +
-      Object.entries(porZona).map(([zn, z]) =>
-        `<tr><td>${esc(zn)}</td><td>${esc([...z.sups].join(', '))}</td><td class="n">${z.pos.size}</td><td class="n">${z.filas}</td><td class="n">${z.open}</td></tr>`).join('');
-  } else {
-    document.getElementById('t-zonas').innerHTML = '<tr><td style="color:var(--muted)">Sin datos</td></tr>';
-  }
-
+  if (BLOQUES) {
+    const pz = {};
+    BLOQUES.forEach(b => { const z = (pz[b.zone] = pz[b.zone] || { sup: new Set(), pos: 0, cub: 0, multi: 0 }); z.sup.add(b.sup); z.pos++; if (b.pros.length) z.cub++; if (b.pros.length >= 2) z.multi++; });
+    document.getElementById('t-zonas').innerHTML = '<tr><th>Zona</th><th>Supervisor</th><th class="n">POS</th><th class="n">Cubiertos</th><th class="n">2+ prom.</th></tr>' +
+      Object.entries(pz).map(([zn, z]) => `<tr><td>${esc(zn)}</td><td>${esc([...z.sup].join(', '))}</td><td class="n">${z.pos}</td><td class="n">${z.cub}</td><td class="n">${z.multi}</td></tr>`).join('');
+  } else document.getElementById('t-zonas').innerHTML = '<tr><td style="color:var(--muted)">Sin datos</td></tr>';
   document.getElementById('t-modelos').innerHTML = MODELOS
-    ? '<tr><th>Cuenta</th><th class="n">Modelos</th></tr>' +
-      Object.entries(MODELOS).map(([c, l]) => `<tr><td>${esc(c)}</td><td class="n">${l.length}</td></tr>`).join('')
+    ? '<tr><th>Cuenta</th><th class="n">Modelos</th></tr>' + Object.entries(MODELOS).map(([c, l]) => `<tr><td>${esc(c)}</td><td class="n">${l.length}</td></tr>`).join('')
     : '<tr><td style="color:var(--muted)">Sin datos</td></tr>';
 }
 
-/* ════════════════════════════════════════════════════════════════════════
-   PARTE 5 — GENERAR datos.js
-   ────────────────────────────────────────────────────────────────────────
-   Crea un archivo con una sola asignación:   window.DATOS_VIVO = { ... };
-   El formulario lo carga con <script src="datos.js">. Una fila por línea
-   para que GitHub muestre claramente qué cambió entre versiones.
-   ════════════════════════════════════════════════════════════════════════ */
+/* ═════ GENERAR datos.js ═════
+   filas: un registro por POS:  {sup, zone, acc, accInt, pos, pro:[códigos], nom:[nombres], tg}
+   · pro = [] significa POS Open.
+   · nom solo existe si el POS tiene 2+ promotores activos. */
 function generarDatosJs() {
-  if (!FILAS) return;
-
-  /* Fecha y hora de Lima (UTC-5), formato "2026-11-26 20:45". */
-  const generado = new Date().toLocaleString('sv-SE', { timeZone: 'America/Lima' }).slice(0, 16);
-
-  const lineasFilas = FILAS.map(f => '  ' + JSON.stringify(f)).join(',\n');
+  if (!BLOQUES) return;
+  const generado = new Date().toLocaleString('sv-SE', { timeZone: TZ }).slice(0, 16);
+  let nSin = 0;
+  const filas = BLOQUES.map(b => {
+    const codigos = b.pros.map((p, i) => codigoPro(p.dni) || (nSin++, 'SIN CÓDIGO' + (b.pros.length > 1 ? ' ' + (i + 1) : '')));
+    const o = { sup: codigoSup(b.sup) || 'SIN CÓDIGO ' + b.sup, zone: b.zone, acc: b.acc, accInt: b.accInt, pos: b.pos, pro: codigos };
+    if (b.pros.length >= 2) {
+      let noms = b.pros.map(p => nombrePila(p.nombre));
+      if (new Set(noms).size < noms.length) noms = b.pros.map(p => String(p.nombre).trim().split(/\s+/).map(nombrePila).join(' '));
+      o.nom = noms;
+    }
+    o.tg = b.tg;
+    return o;
+  });
   const contenido =
-    `/* Generado por analista.html el ${generado} (hora Lima). No editar a mano. Sin DNI, nombres ni id_ur. */\n` +
-    `window.DATOS_VIVO = {\n` +
-    ` "generado": ${JSON.stringify(generado)},\n` +
-    ` "filas": [\n${lineasFilas}\n ],\n` +
-    ` "modelos": ${JSON.stringify(MODELOS || {}, null, 1)}\n` +
-    `};\n`;
-
-  const url = URL.createObjectURL(new Blob([contenido], { type: 'text/javascript;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url; a.download = 'datos.js'; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  setEstado('e-gen', `✓ datos.js generado (${generado}). Ahora subilo a GitHub reemplazando el anterior.`, 'ok');
+    `/* Generado por analista.html el ${generado} (hora Lima) desde la pestaña "Nueva Cobertura". No editar a mano. Sin DNI ni apellidos. */\n` +
+    `window.DATOS_VIVO = {\n "generado": ${JSON.stringify(generado)},\n "filas": [\n${filas.map(f => '  ' + JSON.stringify(f)).join(',\n')}\n ],\n` +
+    ` "modelos": ${JSON.stringify(MODELOS || {}, null, 1)}\n};\n`;
+  descargar(contenido, 'datos.js', 'text/javascript;charset=utf-8');
+  setEstado('e-gen', `✓ datos.js generado (${generado}): ${filas.length} POS.` + (nSin ? ` ⚠ ${nSin} promotores sin código.` : ''), nSin ? '' : 'ok');
 }
 
+/* Tabla user_vw (DNI -> código) para pegar como pestaña del libro. Solo uso interno. */
+function descargarCodigos() {
+  if (!BLOQUES) return;
+  const filas = [['tipo', 'llave', 'user_vw', 'detalle']];
+  [...new Set(BLOQUES.map(b => b.sup))].forEach(s => filas.push(['SUP', s, codigoSup(s), BLOQUES.find(b => b.sup === s).zone]));
+  const vistos = new Set();
+  BLOQUES.forEach(b => b.pros.forEach(p => { if (vistos.has(p.dni)) return; vistos.add(p.dni); filas.push(['PRO', p.dni, codigoPro(p.dni), nombrePila(p.nombre) + ' · ' + b.zone]); }));
+  const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(filas);
+  ws['!cols'] = [{ wch: 6 }, { wch: 22 }, { wch: 16 }, { wch: 28 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'user_vw');
+  XLSX.writeFile(wb, 'user_vw.xlsx');
+  setEstado('e-gen', '✓ user_vw.xlsx descargado. Completá los códigos vacíos y pegalo como pestaña "user_vw" del libro de cobertura (no lo subas a GitHub).', 'ok');
+}
+function descargar(texto, nombre, tipo) {
+  const url = URL.createObjectURL(new Blob([texto], { type: tipo }));
+  const a = document.createElement('a'); a.href = url; a.download = nombre; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 actualizarVistaPrevia();
 </script>
 </body>
