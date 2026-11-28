@@ -1,6 +1,6 @@
-/* Generado por analista.html el 2026-11-27 18:55 (hora Lima) desde la pestaña "Nueva Cobertura". No editar a mano. Sin DNI. Con primer apellido y primer nombre (nomPro) y meta de cada promotor (tgPro). */
+/* Generado por analista.html el 2026-11-27 19:01 (hora Lima) desde la pestaña "Nueva Cobertura". No editar a mano. Sin DNI. Con primer apellido y primer nombre (nomPro) y meta de cada promotor (tgPro). */
 window.DATOS_VIVO = {
- "generado": "2026-11-27 18:55",
+ "generado": "2026-11-27 19:01",
  "filas": [
   {"sup":"Supervisor 778","zone":"Center 1","acc":"CLARO","accInt":"CLARO","pos":"Cac Huancayo","pro":["1505"],"nomSup":"Gutierrez, Betzabeth","nomPro":["García Marian"],"tgPro":[40],"tg":40},
   {"sup":"Supervisor 778","zone":"Center 1","acc":"CLARO","accInt":"RETAIL","pos":"Cell Shop_D.Hyo","pro":["800"],"nomSup":"Gutierrez, Betzabeth","nomPro":["Aquino Jorge"],"tgPro":[9],"tg":9},
