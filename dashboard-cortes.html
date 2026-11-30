@@ -89,7 +89,7 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
 
 <div class="topbar">
   <div class="brand"><div class="dot off" id="dot"></div> VIVO — Dashboard de cortes</div>
-  <div class="top-right"><span id="upd">Sin datos</span><button class="btn" id="btn-act" onclick="cargar()" style="display:none">Actualizar</button></div>
+  <div class="top-right"><span id="upd">Sin datos</span><button class="btn" id="btn-act" onclick="cargar()" style="display:none">Actualizar</button><button class="btn" id="btn-salir" onclick="salir()" style="display:none">Salir</button></div>
 </div>
 <div class="hero">
   <h1>Ventas por <span>corte</span></h1>
@@ -301,7 +301,7 @@ async function cargar(primera) {
     $('tab-acc').style.display = /analista|especialista/.test(norm(PUESTO)) ? '' : 'none';
     prepararVentas(j.campos, j.rows);
     $('gate').style.display = 'none'; $('estado').style.display = 'none';
-    $('app').style.display = 'block'; $('tabs').style.display = 'flex'; $('btn-act').style.display = '';
+    $('app').style.display = 'block'; $('tabs').style.display = 'flex'; $('btn-act').style.display = ''; $('btn-salir').style.display = '';
     $('dot').classList.remove('off');
     $('upd').textContent = `${j.usuario || ''} · Actualizado ${new Date().toLocaleTimeString('es-PE', { timeZone: TZ })}`;
     if (!$('f-fecha').value) $('f-fecha').value = hoyLima();
@@ -313,6 +313,17 @@ async function cargar(primera) {
     if ($('app').style.display === 'block') $('upd').textContent = 'Sin conexión — mostrando lo último cargado';
     else mostrarGate('No se pudo conectar. Revisá tu conexión o la URL del Apps Script.');
   }
+}
+function salir() {
+  if (timer) { clearInterval(timer); timer = null; }
+  PIN = ''; PUESTO = ''; VENTAS = [];
+  try { sessionStorage.removeItem('vivo_dash_pin'); } catch (e) {}
+  $('btn-act').style.display = 'none'; $('btn-salir').style.display = 'none';
+  $('dot').classList.add('off'); $('upd').textContent = 'Sin datos';
+  $('estado').style.display = 'none'; $('tab-acc').style.display = 'none';
+  irTab('resumen');
+  mostrarGate('');
+  $('pin').focus();
 }
 function mostrarGate(msg) { $('app').style.display = 'none'; $('tabs').style.display = 'none'; $('gate').style.display = 'block'; $('gate-err').textContent = msg || ''; $('pin').value = ''; }
 function mostrarError(msg) { $('gate').style.display = 'none'; const e = $('estado'); e.style.display = 'block'; e.innerHTML = '<div class="err">' + esc(msg) + '</div>'; }
