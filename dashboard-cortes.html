@@ -156,6 +156,7 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
 /* ══════════ CONFIGURACIÓN ══════════ */
 const APPS_URL = 'https://script.google.com/macros/s/AKfycbyNUl5LioB8jY2J6b0x4t2VIbLYKvn_8ugQOwjAxQy8icw_zNF5QubZkBw5PKHdT3h2/exec';   // la misma URL del formulario (con el doGet agregado)
 const AUTO_REFRESH_SECONDS = 600;
+const VERSION = 'v30nov-1245';
 const TZ = 'America/Lima';
 const GRUPOS = ['ENTEL', 'CLARO', 'RETAIL', 'OM'];       // account_int: ENTEL / CLARO / RETAIL / todo lo demás = OM
 const COLORES = { ENTEL: '#4fc3f7', CLARO: '#ff8a80', RETAIL: '#7bd389', OM: '#ffa94d' };
@@ -238,7 +239,7 @@ async function cargar(primera) {
     const res = await fetch(APPS_URL + '?pin=' + encodeURIComponent(PIN) + (primera === true ? '&ev=ingreso' : '') + '&t=' + Date.now());
     const j = await res.json();
     if (!j.ok) {
-      if (primera === true || /PIN/.test(j.error || '')) { PIN = ''; try { sessionStorage.removeItem('vivo_dash_pin'); } catch (e) {} mostrarGate(j.error || 'No se pudo entrar.'); }
+      if (primera === true || /PIN/.test(j.error || '')) { PIN = ''; try { sessionStorage.removeItem('vivo_dash_pin'); } catch (e) {} mostrarGate((j.error || 'No se pudo entrar.') + '  [' + VERSION + ' · …' + APPS_URL.slice(-14) + ']'); }
       else mostrarError(j.error);
       return;
     }
