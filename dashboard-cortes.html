@@ -23,16 +23,17 @@ body { background:var(--bg); color:var(--ink); font-family:'Exo 2',sans-serif; m
 .btn:hover { background:rgba(30,70,230,.4); }
 .hero { background:#000; color:#fff; padding:24px 32px 0; position:relative; }
 .hero h1 { font-weight:800; font-size:clamp(22px,3.4vw,32px); } .hero h1 span { color:#1e46e6; }
-.tabs { display:flex; gap:4px; margin-top:18px; }
-.tab { background:transparent; border:none; color:rgba(255,255,255,.55); font-family:inherit; font-weight:700; font-size:13px; padding:11px 22px; cursor:pointer; border-radius:10px 10px 0 0; }
+.tabs { display:flex; gap:4px; margin-top:18px; overflow-x:auto; }
+.tab { background:transparent; border:none; color:rgba(255,255,255,.55); font-family:inherit; font-weight:700; font-size:13px; padding:11px 20px; cursor:pointer; border-radius:10px 10px 0 0; white-space:nowrap; }
 .tab.on { background:var(--bg); color:var(--ink); }
 .main { max-width:1240px; margin:0 auto; padding:22px 20px 0; }
 .filters { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px; margin-bottom:20px; }
 .field { display:flex; flex-direction:column; gap:5px; min-width:130px; }
 .field label { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
-.field select, .field input { background:var(--bg); border:1.5px solid var(--border); border-radius:8px; padding:8px 11px; font-family:inherit; font-size:13px; font-weight:600; color:var(--ink); outline:none; }
+.field select, .field input { background:var(--bg); border:1.5px solid var(--border); border-radius:8px; padding:8px 11px; font-family:inherit; font-size:13px; font-weight:600; color:var(--ink); outline:none; width:100%; }
 .field select:focus, .field input:focus { border-color:var(--accent); }
 .fstatus { margin-left:auto; font-size:11px; color:var(--muted); text-align:right; }
+details.fbox { margin-bottom:20px; } details.fbox .filters { margin-bottom:0; } details.fbox > summary { display:none; }
 .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:12px; margin-bottom:22px; }
 .kpi { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
 .kpi .v { font-size:26px; font-weight:800; line-height:1; margin-bottom:4px; } .kpi .l { font-size:10px; color:var(--muted); font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
@@ -43,7 +44,10 @@ body { background:var(--bg); color:var(--ink); font-family:'Exo 2',sans-serif; m
 .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px 10px; }
 .card h3 { font-size:13px; font-weight:700; color:var(--ink2); margin-bottom:10px; }
 .card .cv { position:relative; height:280px; }
-@media (max-width:860px) { .grid2 { grid-template-columns:1fr; } .main { padding:16px 12px 0; } }
+details.zc > summary { list-style:none; cursor:pointer; font-size:13px; font-weight:700; color:var(--ink2); margin-bottom:10px; display:flex; justify-content:space-between; }
+details.zc > summary::-webkit-details-marker { display:none; }
+details.zc > summary::after { content:'▾'; color:var(--muted); } details.zc:not([open]) > summary::after { content:'▸'; }
+details.zc:not([open]) { padding-bottom:6px; } details.zc:not([open]) > summary { margin-bottom:6px; }
 .tw { background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:auto; margin-bottom:26px; max-height:640px; }
 table { width:100%; border-collapse:collapse; font-size:13px; }
 th { padding:9px 14px; text-align:left; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; background:var(--bg2); color:var(--muted); border-bottom:1px solid var(--border); position:sticky; top:0; white-space:nowrap; z-index:1; }
@@ -57,6 +61,12 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
 .chip.st { background:var(--warn-bg); border-color:#f0d58a; color:var(--warn); }
 .bar { height:8px; background:var(--accent); border-radius:4px; min-width:2px; }
 .hint { font-size:12px; color:var(--muted); margin:-4px 0 14px; line-height:1.6; }
+.cbtn { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:6px 12px; font-family:inherit; font-weight:700; font-size:12px; cursor:pointer; white-space:nowrap; }
+.cbtn:hover { background:#1535c0; } .cbtn.alt { background:#25d366; color:#04371a; }
+.secrow { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+.secrow .sec { flex:1; margin:0; }
+#toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:#0d1540; color:#fff; padding:10px 18px; border-radius:20px; font-size:13px; font-weight:700; opacity:0; pointer-events:none; transition:opacity .25s; z-index:300; }
+#toast.on { opacity:1; }
 .pane { display:none; } .pane.on { display:block; }
 #gate, #estado { max-width:420px; margin:70px auto; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:30px; text-align:center; }
 #gate h2 { font-size:20px; font-weight:800; margin-bottom:6px; } #gate p { color:var(--muted); font-size:13px; margin-bottom:18px; }
@@ -64,13 +74,22 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
 #gate button { width:100%; padding:12px; background:var(--accent); color:#fff; border:none; border-radius:9px; font-family:inherit; font-weight:700; font-size:14px; cursor:pointer; }
 .err { color:var(--bad); font-size:12.5px; font-weight:600; min-height:18px; margin-top:10px; }
 #estado { display:none; }
+@media (max-width:860px) {
+  .grid2 { grid-template-columns:1fr; } .main { padding:14px 10px 0; }
+  .topbar { padding:10px 14px; } .hero { padding:18px 14px 0; }
+  details.fbox > summary { display:flex; justify-content:space-between; align-items:center; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px 16px; font-weight:700; font-size:13px; color:var(--ink2); cursor:pointer; list-style:none; }
+  details.fbox > summary::-webkit-details-marker { display:none; } details.fbox > summary::after { content:'▾'; color:var(--muted); }
+  details.fbox[open] > summary { border-radius:12px 12px 0 0; border-bottom:none; } details.fbox[open] .filters { border-radius:0 0 12px 12px; }
+  .filters { display:grid; grid-template-columns:1fr 1fr; } .field { min-width:0; } .fstatus { grid-column:1/-1; margin:0; text-align:left; }
+  th, td { padding:7px 9px; } .kpi .v { font-size:22px; }
+}
 </style>
 </head>
 <body>
 
 <div class="topbar">
   <div class="brand"><div class="dot off" id="dot"></div> VIVO — Dashboard de cortes</div>
-  <div class="top-right"><span id="upd">Sin datos</span><button class="btn" id="btn-act" onclick="cargar()" style="display:none">Actualizar</button><button class="btn" id="btn-csv" onclick="exportarCsv()" style="display:none">Descargar CSV</button></div>
+  <div class="top-right"><span id="upd">Sin datos</span><button class="btn" id="btn-act" onclick="cargar()" style="display:none">Actualizar</button></div>
 </div>
 <div class="hero">
   <h1>Ventas por <span>corte</span></h1>
@@ -78,6 +97,8 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
     <button class="tab on" data-t="resumen" onclick="irTab('resumen')">Resumen</button>
     <button class="tab" data-t="detalle" onclick="irTab('detalle')">Detalle POS</button>
     <button class="tab" data-t="seg" onclick="irTab('seg')">Seguimiento</button>
+    <button class="tab" data-t="cal" onclick="irTab('cal')">Calidad de datos</button>
+    <button class="tab" data-t="acc" id="tab-acc" onclick="irTab('acc')" style="display:none">Accesos</button>
   </div>
 </div>
 
@@ -89,19 +110,25 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
   <div class="err" id="gate-err"></div>
 </div>
 <div id="estado"></div>
+<div id="toast"></div>
 
 <div class="main" id="app" style="display:none">
-  <div class="filters">
-    <div class="field"><label>Fecha</label><input type="date" id="f-fecha"></div>
-    <div class="field"><label>Corte</label><select id="f-corte"><option value="">Todos</option><option>1</option><option>2</option><option>3</option></select></div>
-    <div class="field"><label>Región</label><select id="f-region"></select></div>
-    <div class="field"><label>Zona</label><select id="f-zona"></select></div>
-    <div class="field"><label>Cuenta</label><select id="f-grupo"></select></div>
-    <div class="field"><label>Account_vv</label><select id="f-accvv"></select></div>
-    <div class="field"><label>POS</label><select id="f-pos"></select></div>
-    <div class="field"><label>Modelo</label><select id="f-modelo"></select></div>
-    <div class="fstatus" id="fstatus"></div>
-  </div>
+  <details class="fbox" id="fbox" open>
+    <summary id="fsum">Filtros</summary>
+    <div class="filters">
+      <div class="field"><label>Fecha</label><input type="date" id="f-fecha"></div>
+      <div class="field"><label>Corte</label><select id="f-corte"><option value="">Todos</option><option>1</option><option>2</option><option>3</option></select></div>
+      <div class="field"><label>Región</label><select id="f-region"></select></div>
+      <div class="field"><label>Account_int</label><select id="f-grupo"></select></div>
+      <div class="field"><label>Account_vv</label><select id="f-accvv"></select></div>
+      <div class="field"><label>Zona</label><select id="f-zona"></select></div>
+      <div class="field"><label>POS (buscar)</label><input type="text" id="f-pos" list="dl-pos" placeholder="Escribí para buscar…" autocomplete="off"></div>
+      <div class="field"><label>Promotor (buscar)</label><input type="text" id="f-promotor" list="dl-pro" placeholder="Nombre o código…" autocomplete="off"></div>
+      <div class="field"><label>Modelo</label><select id="f-modelo"></select></div>
+      <div class="fstatus" id="fstatus"></div>
+    </div>
+    <datalist id="dl-pos"></datalist><datalist id="dl-pro"></datalist>
+  </details>
 
   <!-- ═══ RESUMEN ═══ -->
   <div class="pane on" id="p-resumen">
@@ -116,6 +143,13 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
       <div class="kpi"><div class="v" id="k-cp">0</div><div class="l">CV_p</div></div>
       <div class="kpi"><div class="v" id="k-cr">0</div><div class="l">CV_r</div></div>
     </div>
+    <div class="sec">Avance del mes (todos los cortes, hasta la fecha elegida)</div>
+    <div class="kpis">
+      <div class="kpi so"><div class="v" id="k-mso">0</div><div class="l">SO del mes</div></div>
+      <div class="kpi"><div class="v" id="k-mtg">0</div><div class="l">Meta del mes</div></div>
+      <div class="kpi ok"><div class="v" id="k-mar">0%</div><div class="l">Avance del mes</div></div>
+      <div class="kpi"><div class="v" id="k-mex">0%</div><div class="l">Esperado a la fecha</div></div>
+    </div>
     <div class="grid2">
       <div class="card"><h3>SO por región</h3><div class="cv"><canvas id="c-region"></canvas></div></div>
       <div class="card"><h3>SO por corte (día seleccionado)</h3><div class="cv"><canvas id="c-corte"></canvas></div></div>
@@ -125,8 +159,8 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
       <div class="card"><h3>Avance por cuenta (SO vs meta del día)</h3><div class="cv"><canvas id="c-cuenta"></canvas></div></div>
     </div>
     <div class="grid2">
-      <div class="card"><h3>SO por zona</h3><div class="cv" id="h-zso"><canvas id="c-zso"></canvas></div></div>
-      <div class="card"><h3>SK por zona</h3><div class="cv" id="h-zsk"><canvas id="c-zsk"></canvas></div></div>
+      <details class="card zc" open><summary>SO por zona</summary><div class="cv" id="h-zso"><canvas id="c-zso"></canvas></div></details>
+      <details class="card zc" open><summary>SK por zona</summary><div class="cv" id="h-zsk"><canvas id="c-zsk"></canvas></div></details>
     </div>
     <div class="sec">Tabla 1 — Detalle por zona y cuenta</div>
     <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>Account_int</th><th>Account_vv</th><th class="n">SO</th><th class="n">Stock</th><th class="n">tg_day</th><th class="n">A/R_day</th><th class="n">CV_p</th><th class="n">CV_r</th></tr></thead><tbody id="t1"></tbody></table></div>
@@ -143,20 +177,38 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
 
   <!-- ═══ SEGUIMIENTO ═══ -->
   <div class="pane" id="p-seg">
-    <div class="sec">Promotores que no han cargado venta</div>
+    <div class="secrow"><div class="sec">Promotores que no han cargado venta</div><button class="cbtn alt" onclick="copiarTodo()">Copiar mensajes de todos (WhatsApp)</button></div>
     <p class="hint" id="seg-hint"></p>
-    <div class="tw"><table><thead><tr><th>Supervisor</th><th>Zona</th><th class="n">Sin venta</th><th>Promotores</th></tr></thead><tbody id="t-sin"></tbody></table></div>
+    <div class="tw"><table><thead><tr><th>Supervisor</th><th>Zona</th><th class="n">Sin venta</th><th>Promotores</th><th></th></tr></thead><tbody id="t-sin"></tbody></table></div>
     <div class="sec">Top 10 promotores con más ventas</div>
     <div class="filters" style="margin-bottom:12px"><div class="field"><label>Período</label><select id="f-per"><option value="dia">Día seleccionado</option><option value="mes">Mes del día seleccionado</option></select></div></div>
-    <div class="tw"><table><thead><tr><th>#</th><th>Promotor</th><th>Supervisor</th><th>Zona</th><th>Cuenta</th><th class="n">POS</th><th class="n">SO</th><th style="width:22%"></th></tr></thead><tbody id="t-top"></tbody></table></div>
+    <div class="tw"><table><thead><tr><th>#</th><th>Promotor</th><th>Supervisor</th><th>Zona</th><th>Account_int</th><th class="n">POS</th><th class="n">SO</th><th style="width:22%"></th></tr></thead><tbody id="t-top"></tbody></table></div>
+  </div>
+
+  <!-- ═══ CALIDAD DE DATOS ═══ -->
+  <div class="pane" id="p-cal">
+    <p class="hint" id="cal-hint"></p>
+    <div class="sec">POS sin carga <span id="q1-n"></span></div>
+    <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>Account_int</th><th>Account_vv</th><th>POS</th><th>Promotores</th></tr></thead><tbody id="t-q1"></tbody></table></div>
+    <div class="sec">POS con venta y sin stock <span id="q2-n"></span></div>
+    <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>Account_int</th><th>POS</th><th class="n">SO</th></tr></thead><tbody id="t-q2"></tbody></table></div>
+    <div class="sec">POS que venden con modelos sin stock registrado <span id="q3-n"></span></div>
+    <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>POS</th><th class="n">SO</th><th>Modelos sin stock</th></tr></thead><tbody id="t-q3"></tbody></table></div>
+  </div>
+
+  <!-- ═══ ACCESOS (solo analista y especialista) ═══ -->
+  <div class="pane" id="p-acc">
+    <div class="sec">Resumen por usuario</div>
+    <div class="tw"><table><thead><tr><th>Usuario</th><th>Área</th><th>Puesto</th><th class="n">Ingresos</th><th>Último ingreso</th></tr></thead><tbody id="t-acc1"></tbody></table></div>
+    <div class="sec">Últimos 100 ingresos</div>
+    <div class="tw"><table><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Área</th><th>Puesto</th></tr></thead><tbody id="t-acc2"></tbody></table></div>
   </div>
 </div>
 
 <script>
 /* ══════════ CONFIGURACIÓN ══════════ */
-const APPS_URL = 'https://script.google.com/macros/s/AKfycbxs69g66F3apE2ra9uVq-f49QYMgE3fTv3XqT68NmC6XDXqPGO-0dSp56HdSukn9sSMDg/exec';   // la misma URL del formulario (con el doGet agregado)
+const APPS_URL = 'https://script.google.com/macros/s/AKfycbxs69g66F3apE2ra9uVq-f49QYMgE3fTv3XqT68NmC6XDXqPGO-0dSp56HdSukn9sSMDg/exec';
 const AUTO_REFRESH_SECONDS = 600;
-const VERSION = 'v30nov-1245';
 const TZ = 'America/Lima';
 const GRUPOS = ['ENTEL', 'CLARO', 'RETAIL', 'OM'];       // account_int: ENTEL / CLARO / RETAIL / todo lo demás = OM
 const COLORES = { ENTEL: '#4fc3f7', CLARO: '#ff8a80', RETAIL: '#7bd389', OM: '#ffa94d' };
@@ -165,6 +217,7 @@ const COLORES = { ENTEL: '#4fc3f7', CLARO: '#ff8a80', RETAIL: '#7bd389', OM: '#f
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const norm = s => String(s ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[\s_-]+/g, '');
+const nm = s => norm(s).replace(/[,.]/g, '');                     // para buscar: sin tildes, espacios, comas ni guiones
 const fmt = n => (Math.round(n * 100) / 100).toLocaleString('es-PE');
 const grupoDe = ai => { const a = String(ai ?? '').trim().toUpperCase(); return GRUPOS.includes(a) && a !== 'OM' ? a : 'OM'; };
 const regionDe = z => (String(z ?? '').trim().match(/^\S+/) || [''])[0];
@@ -176,31 +229,31 @@ const diasMes = iso => { const [y, m] = iso.split('-').map(Number); return new D
 function sumaDias(iso, d) { const [y, m, dd] = iso.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, dd + d)); return t.toISOString().slice(0, 10); }
 const fCorta = iso => iso.split('-').reverse().join('/');
 const nomBonito = s => { const t = String(s || '').trim(); if (!t) return ''; const [a, ...r] = t.split(' '); return r.length ? a + ', ' + r.join(' ') : a; };
+const primerNombre = s => { const t = String(s || '').trim(); const p = t.includes(',') ? t.split(',')[1] : t; return (p.trim().split(/\s+/)[0]) || t; };
 const pill = a => `<span class="pill ${a >= 100 ? 'g' : a >= 50 ? 'w' : 'b'}">${Math.round(a)}%</span>`;
 const cls = v => v > 0 ? 'cp' : 'cz';
 const num = v => { const n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+function aviso(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => e.classList.remove('on'), 2200); }
 
 /* ══════════ ESTADO ══════════ */
-let PIN = '', VENTAS = [], COB = [], PRO = new Map(), charts = {}, timer = null;
-let sortPos = null;
+let PIN = '', PUESTO = '', VENTAS = [], COB = [], COBMAP = new Map(), PRO = new Map(), charts = {}, timer = null, POS_EXACT = new Set(), SEG = [];
 
 /* Cobertura (datos.js): un registro por POS con sus promotores y la meta de cada uno */
 function prepararCobertura() {
   const D = window.DATOS_VIVO;
-  COB = []; PRO = new Map();
+  COB = []; PRO = new Map(); COBMAP = new Map();
   if (!D || !Array.isArray(D.filas)) return false;
   D.filas.forEach(f => {
     const pro = (Array.isArray(f.pro) ? f.pro : (f.pro && f.pro !== '0' ? [f.pro] : [])).map(String);
     const tgPro = pro.map((_, i) => { const v = Array.isArray(f.tgPro) ? f.tgPro[i] : undefined; return v === undefined || v === null ? (pro.length === 1 ? num(f.tg) : 0) : num(v); });
     const r = { sup: f.sup, nomSup: f.nomSup || '', zone: f.zone, region: regionDe(f.zone), accVv: String(f.acc || '').toUpperCase(), accInt: String(f.accInt || f.acc || '').toUpperCase(),
-      pos: f.pos, posK: kPos(f.zone, f.acc, f.pos), pro, tgPro, nomPro: Array.isArray(f.nomPro) ? f.nomPro : [] };
+      pos: f.pos, posK: kPos(f.zone, f.acc, f.pos), pro, tgPro, nomPro: (Array.isArray(f.nomPro) ? f.nomPro : []).map(nomBonito) };
     r.grupo = grupoDe(r.accInt);
-    COB.push(r);
+    COB.push(r); COBMAP.set(r.posK, r);
     pro.forEach((c, i) => {
       if (/^sin\s*c/i.test(c)) return;
       const k = kPro(c);
-      if (!PRO.has(k)) PRO.set(k, { cod: c, nom: nomBonito(r.nomPro[i]), sup: r.sup, nomSup: r.nomSup, zonas: new Set(), grupos: new Set(), pos: new Set() });
-      const p = PRO.get(k); p.zonas.add(r.zone); p.grupos.add(r.grupo); p.pos.add(r.posK);
+      if (!PRO.has(k)) PRO.set(k, { cod: c, nom: r.nomPro[i] || '', sup: r.sup, nomSup: r.nomSup });
     });
   });
   return COB.length > 0;
@@ -239,17 +292,20 @@ async function cargar(primera) {
     const res = await fetch(APPS_URL + '?pin=' + encodeURIComponent(PIN) + (primera === true ? '&ev=ingreso' : '') + '&t=' + Date.now());
     const j = await res.json();
     if (!j.ok) {
-      if (primera === true || /PIN/.test(j.error || '')) { PIN = ''; try { sessionStorage.removeItem('vivo_dash_pin'); } catch (e) {} mostrarGate((j.error || 'No se pudo entrar.') + '  [' + VERSION + ' · …' + APPS_URL.slice(-14) + ']'); }
+      if (primera === true || /PIN/.test(j.error || '')) { PIN = ''; try { sessionStorage.removeItem('vivo_dash_pin'); } catch (e) {} mostrarGate(j.error || 'No se pudo entrar.'); }
       else mostrarError(j.error);
       return;
     }
     try { sessionStorage.setItem('vivo_dash_pin', PIN); } catch (e) {}
+    PUESTO = j.puesto || '';
+    $('tab-acc').style.display = /analista|especialista/.test(norm(PUESTO)) ? '' : 'none';
     prepararVentas(j.campos, j.rows);
     $('gate').style.display = 'none'; $('estado').style.display = 'none';
-    $('app').style.display = 'block'; $('tabs').style.display = 'flex'; $('btn-act').style.display = ''; $('btn-csv').style.display = '';
+    $('app').style.display = 'block'; $('tabs').style.display = 'flex'; $('btn-act').style.display = '';
     $('dot').classList.remove('off');
-    $('upd').textContent = `${j.usuario || ''} · Actualizado ${new Date().toLocaleTimeString('es-PE', { timeZone: TZ })} · ${VENTAS.length} filas`;
+    $('upd').textContent = `${j.usuario || ''} · Actualizado ${new Date().toLocaleTimeString('es-PE', { timeZone: TZ })}`;
     if (!$('f-fecha').value) $('f-fecha').value = hoyLima();
+    ajustarLayout(true);
     poblarFiltros(); render();
     if (!timer && AUTO_REFRESH_SECONDS > 0) timer = setInterval(() => cargar(false), AUTO_REFRESH_SECONDS * 1000);
   } catch (e) {
@@ -266,56 +322,81 @@ function irTab(t) {
   render();
 }
 
+/* Celular: filtros y gráficos de zona plegados; computadora: abiertos. */
+let layoutInicial = true;
+function ajustarLayout(forzar) {
+  const movil = window.innerWidth <= 860;
+  document.querySelectorAll('details.zc, details.fbox').forEach(d => { if (!movil) d.open = true; else if (forzar && layoutInicial) d.open = false; });
+  if (forzar) layoutInicial = false;
+}
+window.addEventListener('resize', () => { if (window.innerWidth > 860) ajustarLayout(false); });
+document.querySelectorAll('details.zc').forEach(d => d.addEventListener('toggle', () => { if (d.open) Object.values(charts).forEach(c => c.resize()); }));
+
 /* ══════════ FILTROS ══════════ */
-const F = { fecha: '', corte: '', region: '', zona: '', grupo: '', accvv: '', pos: '', modelo: '' };
-const IDS = { fecha: 'f-fecha', corte: 'f-corte', region: 'f-region', zona: 'f-zona', grupo: 'f-grupo', accvv: 'f-accvv', pos: 'f-pos', modelo: 'f-modelo' };
-function leerFiltros() { Object.keys(IDS).forEach(k => { F[k] = $(IDS[k]).value; }); }
+const F = { fecha: '', corte: '', region: '', grupo: '', accvv: '', zona: '', pos: '', promotor: '', modelo: '' };
+const IDS = { fecha: 'f-fecha', corte: 'f-corte', region: 'f-region', grupo: 'f-grupo', accvv: 'f-accvv', zona: 'f-zona', pos: 'f-pos', promotor: 'f-promotor', modelo: 'f-modelo' };
+function leerFiltros() { Object.keys(IDS).forEach(k => { F[k] = $(IDS[k]).value.trim(); }); }
 function opts(sel, lista, todos) {
   const prev = sel.value;
   sel.innerHTML = `<option value="">${todos}</option>` + lista.map(x => `<option>${esc(x)}</option>`).join('');
   if (lista.includes(prev)) sel.value = prev;
 }
-/* Los desplegables se acotan entre sí (región → zona → cuenta → account_vv → POS) con la unión de cobertura y ventas. */
+/* Los desplegables se acotan entre sí: región → account_int → account_vv → zona → POS / promotor. */
 function poblarFiltros() {
   leerFiltros();
   const base = [...COB.map(r => ({ region: r.region, zone: r.zone, grupo: r.grupo, accVv: r.accVv, pos: r.pos })), ...VENTAS.map(r => ({ region: r.region, zone: r.zone, grupo: r.grupo, accVv: r.accVv, pos: r.pos }))];
   const u = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'es'));
   opts($('f-region'), u(base.map(r => r.region)), 'Todas'); F.region = $('f-region').value;
   const b1 = base.filter(r => !F.region || r.region === F.region);
-  opts($('f-zona'), u(b1.map(r => r.zone)), 'Todas'); F.zona = $('f-zona').value;
-  const b2 = b1.filter(r => !F.zona || r.zone === F.zona);
-  opts($('f-grupo'), GRUPOS.filter(g => b2.some(r => r.grupo === g)), 'Todas'); F.grupo = $('f-grupo').value;
-  const b3 = b2.filter(r => !F.grupo || r.grupo === F.grupo);
-  opts($('f-accvv'), u(b3.map(r => r.accVv)), 'Todas'); F.accvv = $('f-accvv').value;
-  const b4 = b3.filter(r => !F.accvv || r.accVv === F.accvv);
-  opts($('f-pos'), u(b4.map(r => r.pos)), 'Todos');
+  opts($('f-grupo'), GRUPOS.filter(g => b1.some(r => r.grupo === g)), 'Todas'); F.grupo = $('f-grupo').value;
+  const b2 = b1.filter(r => !F.grupo || r.grupo === F.grupo);
+  opts($('f-accvv'), u(b2.map(r => r.accVv)), 'Todas'); F.accvv = $('f-accvv').value;
+  const b3 = b2.filter(r => !F.accvv || r.accVv === F.accvv);
+  opts($('f-zona'), u(b3.map(r => r.zone)), 'Todas'); F.zona = $('f-zona').value;
+  const b4 = b3.filter(r => !F.zona || r.zone === F.zona);
+  const listaPos = u(b4.map(r => r.pos)); POS_EXACT = new Set(listaPos);
+  $('dl-pos').innerHTML = listaPos.map(p => `<option value="${esc(p)}">`).join('');
+  const pros = new Map();
+  COB.filter(r => (!F.region || r.region === F.region) && (!F.grupo || r.grupo === F.grupo) && (!F.accvv || r.accVv === F.accvv) && (!F.zona || r.zone === F.zona))
+    .forEach(r => r.pro.forEach((c, i) => { if (!/^sin\s*c/i.test(c)) pros.set(kPro(c), r.nomPro[i] || c); }));
+  $('dl-pro').innerHTML = [...pros.values()].sort((a, b) => a.localeCompare(b, 'es')).map(n => `<option value="${esc(n)}">`).join('');
   opts($('f-modelo'), u(VENTAS.map(r => r.modelo)), 'Todos');
 }
-Object.values(IDS).forEach(id => $(id).addEventListener('change', () => {
-  if (['f-region', 'f-zona', 'f-grupo', 'f-accvv'].includes(id)) poblarFiltros();
-  render();
-}));
+let deb = null;
+['f-fecha', 'f-corte', 'f-modelo'].forEach(id => $(id).addEventListener('change', render));
+['f-region', 'f-grupo', 'f-accvv', 'f-zona'].forEach(id => $(id).addEventListener('change', () => { poblarFiltros(); render(); }));
+['f-pos', 'f-promotor'].forEach(id => $(id).addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(render, 250); }));
 $('f-per').addEventListener('change', render);
 
-const geoOk = r => (!F.region || r.region === F.region) && (!F.zona || r.zone === F.zona) && (!F.grupo || r.grupo === F.grupo) && (!F.accvv || r.accVv === F.accvv) && (!F.pos || r.pos === F.pos);
-const ventasDe = (opt = {}) => VENTAS.filter(r => geoOk(r) && (!F.modelo || r.modelo === F.modelo) && (opt.sinFecha || r.fecha === F.fecha) && (opt.sinCorte || !F.corte || r.corte === +F.corte));
-const cobDe = () => COB.filter(geoOk);
+/* POS: si lo escrito es un POS exacto de la lista, se filtra ese; si no, se buscan los que lo contengan. */
+const posOk = p => !F.pos || (POS_EXACT.has(F.pos) ? p === F.pos : nm(p).includes(nm(F.pos)));
+const geoOk = r => (!F.region || r.region === F.region) && (!F.zona || r.zone === F.zona) && (!F.grupo || r.grupo === F.grupo) && (!F.accvv || r.accVv === F.accvv) && posOk(r.pos);
+const proOkV = r => { if (!F.promotor) return true; const inf = PRO.get(r.proK); return nm((inf ? inf.nom : '') + ' ' + r.pro).includes(nm(F.promotor)); };
+const ventasBase = () => VENTAS.filter(r => geoOk(r) && proOkV(r) && (!F.modelo || r.modelo === F.modelo));
+const ventasDe = (opt = {}) => ventasBase().filter(r => r.fecha === F.fecha && (opt.sinCorte || !F.corte || r.corte === +F.corte));
+const idxPro = r => r.pro.map((c, i) => i).filter(i => !F.promotor || nm((r.nomPro[i] || '') + ' ' + r.pro[i]).includes(nm(F.promotor)));
+const cobDe = () => COB.filter(r => geoOk(r) && (!F.promotor || idxPro(r).length));
 /* Meta del día: tg_day de cada promotor y POS = meta mensual ÷ días del mes de la fecha, redondeada hacia arriba. */
-const metaDe = (r, fecha) => { const d = diasMes(fecha || F.fecha); return r.tgPro.reduce((s, t) => s + Math.ceil(t / d), 0); };
-const cvP = r => r.pro.length || 1;      // cobertura planeada = promotores + Open
-const cvR = r => r.pro.length;           // cobertura real = solo promotores activos
+const metaDe = r => { const d = diasMes(F.fecha); return idxPro(r).reduce((s, i) => s + Math.ceil(r.tgPro[i] / d), 0); };
+const metaMes = r => idxPro(r).reduce((s, i) => s + r.tgPro[i], 0);
+const cvP = r => F.promotor ? idxPro(r).length : (r.pro.length || 1);      // cobertura planeada = promotores + Open
+const cvR = r => idxPro(r).length;                                          // cobertura real = solo promotores activos
 
 /* ══════════ RENDER ══════════ */
 function render() {
   if ($('app').style.display !== 'block') return;
   leerFiltros();
   if (!F.fecha) return;
+  const tab = document.querySelector('.tab.on').dataset.t;
+  $('fbox').style.display = tab === 'acc' ? 'none' : '';
+  $('fsum').textContent = `Filtros · ${fCorta(F.fecha).slice(0, 5)} · ${F.corte ? 'Corte ' + F.corte : 'Todos los cortes'}`;
   const v = ventasDe(), cob = cobDe();
   $('fstatus').innerHTML = `<b>${v.length}</b> filas de ventas · <b>${cob.length}</b> POS en cobertura`;
-  const tab = document.querySelector('.tab.on').dataset.t;
   if (tab === 'resumen') renderResumen(v, cob);
   else if (tab === 'detalle') renderDetalle();
-  else renderSeg();
+  else if (tab === 'seg') renderSeg();
+  else if (tab === 'cal') renderCal();
+  else cargarAccesos();
 }
 
 function renderResumen(v, cob) {
@@ -329,6 +410,14 @@ function renderResumen(v, cob) {
   $('k-ps').textContent = new Set(v.filter(r => skv(r) > 0).map(r => r.posK)).size;
   $('k-cp').textContent = cob.reduce((s, r) => s + cvP(r), 0);
   $('k-cr').textContent = cob.reduce((s, r) => s + cvR(r), 0);
+
+  /* Avance del mes: todos los cortes, del día 1 a la fecha elegida, contra la meta mensual */
+  const mes = F.fecha.slice(0, 7);
+  const soMes = ventasBase().filter(r => r.fecha.slice(0, 7) === mes && r.fecha <= F.fecha).reduce((s, r) => s + r.so, 0);
+  const tgMes = cob.reduce((s, r) => s + metaMes(r), 0);
+  $('k-mso').textContent = fmt(soMes); $('k-mtg').textContent = fmt(tgMes);
+  $('k-mar').textContent = (tgMes > 0 ? Math.round(soMes / tgMes * 100) : (soMes > 0 ? 100 : 0)) + '%';
+  $('k-mex').textContent = Math.round(+F.fecha.slice(8, 10) / diasMes(F.fecha) * 100) + '%';
 
   /* Tabla 1: zona + account_int + account_vv */
   const g = new Map();
@@ -380,7 +469,7 @@ function graficos(v, cob) {
 
   /* Zonas (barras horizontales apiladas) */
   const mZso = apilado(v, r => r.zone, r => r.so), mZsk = apilado(v, r => r.zone, r => skv(r));
-  const zonas = [...new Set([...Object.keys(mZso)])].sort((a, b) => a.localeCompare(b, 'es'));
+  const zonas = Object.keys(mZso).sort((a, b) => a.localeCompare(b, 'es'));
   const alto = Math.max(240, zonas.length * 26 + 60); $('h-zso').style.height = alto + 'px'; $('h-zsk').style.height = alto + 'px';
   const zcfg = m => stack(zonas, m, { indexAxis: 'y', scales: { x: { stacked: true, beginAtZero: true, grid: { color: '#eaeefc' } }, y: { stacked: true, grid: { display: false } } } });
   dibujar('c-zso', zcfg(mZso)); dibujar('c-zsk', zcfg(mZsk));
@@ -389,7 +478,7 @@ function graficos(v, cob) {
 /* ══════════ DETALLE POS ══════════ */
 function renderDetalle() {
   const dias = Array.from({ length: 7 }, (_, i) => sumaDias(F.fecha, -i));
-  const base = VENTAS.filter(r => geoOk(r) && (!F.modelo || r.modelo === F.modelo) && (!F.corte || r.corte === +F.corte) && dias.includes(r.fecha));
+  const base = ventasBase().filter(r => (!F.corte || r.corte === +F.corte) && dias.includes(r.fecha));
   const cab = (idH1, idH2, fijas) => {
     $(idH1).innerHTML = fijas.map(c => `<th rowspan="2" class="${c.n ? 'n' : ''}">${c.t}</th>`).join('') + dias.map(d => `<th class="n sep" colspan="2">${fCorta(d)}</th>`).join('');
     $(idH2).innerHTML = dias.map(() => '<th class="n sep">SO</th><th class="n">SK</th>').join('');
@@ -418,23 +507,25 @@ function renderSeg() {
   const dia = VENTAS.filter(r => r.fecha === F.fecha && (!F.corte || r.corte === +F.corte));
   const conVenta = new Set(dia.filter(r => r.so > 0).map(r => r.proK)), conAlgo = new Set(dia.map(r => r.proK));
   const act = new Map();
-  cobDe().forEach(r => r.pro.forEach((c, i) => {
+  cobDe().forEach(r => idxPro(r).forEach(i => {
+    const c = r.pro[i];
     if (/^sin\s*c/i.test(c)) return;
     const k = kPro(c);
-    if (!act.has(k)) act.set(k, { k, cod: c, nom: nomBonito(r.nomPro[i]), sup: r.nomSup || r.sup, zonas: new Set(), });
+    if (!act.has(k)) act.set(k, { k, cod: c, nom: r.nomPro[i] || '', sup: r.nomSup || r.sup, zonas: new Set() });
     act.get(k).zonas.add(r.zone);
   }));
   const sin = [...act.values()].filter(p => !conVenta.has(p.k));
   const porSup = new Map();
   sin.forEach(p => { const s = p.sup || '—'; if (!porSup.has(s)) porSup.set(s, { sup: s, zonas: new Set(), pros: [] }); const n = porSup.get(s); p.zonas.forEach(z => n.zonas.add(z)); n.pros.push(p); });
-  const lista = [...porSup.values()].sort((a, b) => b.pros.length - a.pros.length || a.sup.localeCompare(b.sup, 'es'));
-  $('seg-hint').innerHTML = `<b>${sin.length}</b> de <b>${act.size}</b> promotores sin venta el <b>${fCorta(F.fecha)}</b>${F.corte ? ' en el <b>Corte ' + F.corte + '</b>' : ' (en ningún corte)'}. En amarillo: cargaron stock pero ninguna venta. Respeta región, zona, cuenta y POS.`;
-  $('t-sin').innerHTML = lista.length ? lista.map(s => `<tr><td>${esc(s.sup)}</td><td>${esc([...s.zonas].sort().join(', '))}</td><td class="n"><b>${s.pros.length}</b></td><td>${s.pros.sort((a, b) => (a.nom || a.cod).localeCompare(b.nom || b.cod, 'es')).map(p => `<span class="chip ${conAlgo.has(p.k) ? 'st' : ''}">${esc(p.nom || p.cod)}</span>`).join('')}</td></tr>`).join('')
-    : '<tr><td colspan="4" style="text-align:center;color:var(--good);font-weight:700;padding:18px">Todos los promotores cargaron venta ✓</td></tr>';
+  SEG = [...porSup.values()].sort((a, b) => b.pros.length - a.pros.length || a.sup.localeCompare(b.sup, 'es'));
+  SEG.forEach(s => s.pros.sort((a, b) => (a.nom || a.cod).localeCompare(b.nom || b.cod, 'es')));
+  $('seg-hint').innerHTML = `<b>${sin.length}</b> de <b>${act.size}</b> promotores sin venta el <b>${fCorta(F.fecha)}</b>${F.corte ? ' en el <b>Corte ' + F.corte + '</b>' : ' (en ningún corte)'}. En amarillo: cargaron stock pero ninguna venta. Respeta los filtros de arriba.`;
+  $('t-sin').innerHTML = SEG.length ? SEG.map((s, i) => `<tr><td>${esc(s.sup)}</td><td>${esc([...s.zonas].sort().join(', '))}</td><td class="n"><b>${s.pros.length}</b></td><td>${s.pros.map(p => `<span class="chip ${conAlgo.has(p.k) ? 'st' : ''}">${esc(p.nom || p.cod)}</span>`).join('')}</td><td><button class="cbtn" onclick="copiarSup(${i})">Copiar</button></td></tr>`).join('')
+    : '<tr><td colspan="5" style="text-align:center;color:var(--good);font-weight:700;padding:18px">Todos los promotores cargaron venta ✓</td></tr>';
 
   /* B) Top 10 por SO (día o mes de la fecha elegida) */
   const mes = F.fecha.slice(0, 7), per = $('f-per').value;
-  const vt = VENTAS.filter(r => geoOk(r) && (!F.modelo || r.modelo === F.modelo) && (!F.corte || r.corte === +F.corte) && (per === 'dia' ? r.fecha === F.fecha : r.fecha.slice(0, 7) === mes && r.fecha <= F.fecha));
+  const vt = ventasBase().filter(r => (!F.corte || r.corte === +F.corte) && (per === 'dia' ? r.fecha === F.fecha : r.fecha.slice(0, 7) === mes && r.fecha <= F.fecha));
   const tp = new Map();
   vt.forEach(r => { if (!r.proK || r.so <= 0) return; if (!tp.has(r.proK)) tp.set(r.proK, { k: r.proK, cod: r.pro, so: 0, pos: new Set(), zonas: new Set(), grupos: new Set(), sup: r.sup }); const n = tp.get(r.proK); n.so += r.so; n.pos.add(r.posK); n.zonas.add(r.zone); n.grupos.add(r.grupo); });
   const top = [...tp.values()].sort((a, b) => b.so - a.so).slice(0, 10), mx = top.length ? top[0].so : 1;
@@ -443,15 +534,70 @@ function renderSeg() {
     : '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px">Sin ventas en este período.</td></tr>';
 }
 
-/* ══════════ CSV ══════════ */
-function exportarCsv() {
-  const v = ventasDe({ sinFecha: true });
-  const q = x => { const s = String(x ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const L = [['fecha', 'corte', 'zona', 'account_vv', 'account_int', 'pos', 'user_vw_sup', 'user_vw_pro', 'modelo', 'so', 'sk'].join(',')];
-  v.forEach(r => L.push([r.fecha, r.corte, r.zone, r.accVv, r.accInt, r.pos, r.sup, r.pro, r.modelo, r.so, r.sk].map(q).join(',')));
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['﻿' + L.join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
-  a.download = `ventas_vivo_${hoyLima()}.csv`; document.body.appendChild(a); a.click(); a.remove();
+/* Mensaje listo para pegar en WhatsApp */
+function msgSup(s) {
+  const dm = fCorta(F.fecha).slice(0, 5);
+  const cuando = F.corte ? `En el Corte ${F.corte} del ${dm}` : `Hasta ahora, ${dm},`;
+  return `Hola ${primerNombre(s.sup)} 👋\n${cuando} estos promotores aún no registran venta:\n` + s.pros.map(p => '• ' + (p.nom || p.cod)).join('\n') + '\nPor favor confírmame si ya cargaron. ¡Gracias!';
+}
+function copiar(texto, ok) {
+  const listo = () => aviso(ok);
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texto).then(listo, () => copiarAlt(texto, listo));
+  else copiarAlt(texto, listo);
+}
+function copiarAlt(texto, cb) { const t = document.createElement('textarea'); t.value = texto; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); cb(); } catch (e) { aviso('No se pudo copiar'); } t.remove(); }
+function copiarSup(i) { copiar(msgSup(SEG[i]), 'Mensaje copiado ✓'); }
+function copiarTodo() { if (!SEG.length) { aviso('No hay promotores sin venta'); return; } copiar(SEG.map(msgSup).join('\n\n———\n\n'), 'Mensajes copiados ✓'); }
+
+/* ══════════ CALIDAD DE DATOS ══════════ */
+function renderCal() {
+  const cobG = COB.filter(geoOk);
+  const dia = VENTAS.filter(r => geoOk(r) && r.fecha === F.fecha && (!F.corte || r.corte === +F.corte));
+  $('cal-hint').innerHTML = `Revisión del <b>${fCorta(F.fecha)}</b>${F.corte ? ' · <b>Corte ' + F.corte + '</b>' : ' · todos los cortes'}. Respeta región, cuenta, zona y POS (no modelo ni promotor). El stock "sin registrar" significa 0 o que no se ingresó.`;
+  const sup = r => (r && (r.nomSup || r.sup)) || '—';
+  const conDato = new Set(dia.map(r => r.posK));
+
+  const q1 = cobG.filter(r => !conDato.has(r.posK)).sort((a, b) => a.zone.localeCompare(b.zone, 'es') || a.pos.localeCompare(b.pos, 'es'));
+  $('q1-n').textContent = `· ${q1.length} de ${cobG.length}`;
+  $('t-q1').innerHTML = q1.length ? q1.map(r => `<tr><td>${esc(r.zone)}</td><td>${esc(sup(r))}</td><td>${esc(r.accInt)}</td><td>${esc(r.accVv)}</td><td>${esc(r.pos)}</td><td>${r.pro.length ? r.pro.map((c, i) => `<span class="chip">${esc(r.nomPro[i] || c)}</span>`).join('') : '<span class="chip st">Open</span>'}</td></tr>`).join('')
+    : '<tr><td colspan="6" style="text-align:center;color:var(--good);font-weight:700;padding:16px">Todos los POS tienen carga ✓</td></tr>';
+
+  const per = new Map();
+  dia.forEach(r => {
+    if (!per.has(r.posK)) per.set(r.posK, { posK: r.posK, pos: r.pos, zone: r.zone, accInt: r.accInt, accVv: r.accVv, so: 0, sk: 0, mod: new Map() });
+    const n = per.get(r.posK); n.so += r.so; n.sk += skv(r); n.mod.set(norm(r.modelo), (n.mod.get(norm(r.modelo)) || 0) + skv(r));
+  });
+  const vende = [...per.values()].filter(n => n.so > 0);
+  const q2 = vende.filter(n => n.sk === 0).sort((a, b) => b.so - a.so);
+  $('q2-n').textContent = `· ${q2.length}`;
+  $('t-q2').innerHTML = q2.length ? q2.map(n => `<tr><td>${esc(n.zone)}</td><td>${esc(sup(COBMAP.get(n.posK)))}</td><td>${esc(n.accInt)}</td><td>${esc(n.pos)}</td><td class="n">${fmt(n.so)}</td></tr>`).join('')
+    : '<tr><td colspan="5" style="text-align:center;color:var(--good);font-weight:700;padding:16px">Ningún POS con venta está sin stock ✓</td></tr>';
+
+  const MOD = (window.DATOS_VIVO && window.DATOS_VIVO.modelos) || {};
+  const q3 = [];
+  vende.filter(n => n.sk > 0).forEach(n => {
+    const lista = MOD[n.accVv] || MOD[n.accInt] || [];
+    const faltan = lista.filter(m => !(n.mod.get(norm(m)) > 0));
+    if (faltan.length) q3.push({ n, faltan });
+  });
+  q3.sort((a, b) => b.n.so - a.n.so);
+  $('q3-n').textContent = `· ${q3.length}`;
+  $('t-q3').innerHTML = q3.length ? q3.map(({ n, faltan }) => `<tr><td>${esc(n.zone)}</td><td>${esc(sup(COBMAP.get(n.posK)))}</td><td>${esc(n.pos)}</td><td class="n">${fmt(n.so)}</td><td>${faltan.map(m => `<span class="chip">${esc(m)}</span>`).join('')}</td></tr>`).join('')
+    : '<tr><td colspan="5" style="text-align:center;color:var(--good);font-weight:700;padding:16px">Sin hallazgos ✓</td></tr>';
+}
+
+/* ══════════ ACCESOS (solo analista y especialista) ══════════ */
+async function cargarAccesos() {
+  try {
+    const res = await fetch(APPS_URL + '?pin=' + encodeURIComponent(PIN) + '&accion=accesos&t=' + Date.now());
+    const j = await res.json();
+    if (!j.ok) { $('t-acc1').innerHTML = `<tr><td colspan="5" class="err">${esc(j.error || 'No se pudo leer')}</td></tr>`; $('t-acc2').innerHTML = ''; return; }
+    const filas = j.accesos.filter(r => r[0]);
+    const por = new Map();
+    filas.forEach(r => { const k = r[1]; if (!por.has(k)) por.set(k, { nom: k, area: r[2], puesto: r[4], n: 0, ult: '' }); const x = por.get(k); x.n++; if (r[0] > x.ult) x.ult = r[0]; if (r[4]) x.puesto = r[4]; });
+    $('t-acc1').innerHTML = [...por.values()].sort((a, b) => b.ult.localeCompare(a.ult)).map(x => `<tr><td><b>${esc(x.nom)}</b></td><td>${esc(x.area)}</td><td>${esc(x.puesto)}</td><td class="n">${x.n}</td><td>${esc(x.ult)}</td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">Aún no hay ingresos.</td></tr>';
+    $('t-acc2').innerHTML = filas.slice().reverse().slice(0, 100).map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[4])}</td></tr>`).join('');
+  } catch (e) { $('t-acc1').innerHTML = '<tr><td colspan="5" class="err">No se pudo conectar.</td></tr>'; }
 }
 
 /* ══════════ ARRANQUE ══════════ */
