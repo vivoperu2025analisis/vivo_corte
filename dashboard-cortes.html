@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard de cortes — VIVO</title>
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js" defer></script>
+<!-- datos.js: la cobertura que genera el analista (misma que lee el reporte de corte) -->
+<script>document.write('<script src="datos.js?v=' + Date.now() + '"><\/script>');</script>
+<style>
+:root { --bg:#f4f6ff; --bg2:#eaeefc; --surface:#fff; --border:#d4daff; --ink:#0d1540; --ink2:#2d3a6e; --muted:#7a85b8; --accent:#1e46e6;
+  --good:#1a6b3a; --good-bg:#e8f5ed; --warn:#b87800; --warn-bg:#fef3d0; --bad:#b3261e; --bad-bg:#fdeceb; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--ink); font-family:'Exo 2',sans-serif; min-height:100vh; padding-bottom:60px; }
+.topbar { background:#000; color:#fff; padding:10px 32px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; flex-wrap:wrap; gap:8px; }
+.brand { font-weight:800; font-size:15px; letter-spacing:.04em; display:flex; align-items:center; gap:10px; }
+.dot { width:8px; height:8px; border-radius:50%; background:#33d17a; box-shadow:0 0 8px #33d17a; } .dot.off { background:#d13333; box-shadow:0 0 8px #d13333; }
+.top-right { display:flex; align-items:center; gap:12px; font-size:12px; color:rgba(255,255,255,.55); }
+.btn { background:rgba(30,70,230,.25); border:1px solid rgba(77,110,240,.6); color:#fff; font-family:inherit; font-weight:700; font-size:12px; padding:7px 14px; border-radius:8px; cursor:pointer; }
+.btn:hover { background:rgba(30,70,230,.4); }
+.hero { background:#000; color:#fff; padding:24px 32px 0; position:relative; }
+.hero h1 { font-weight:800; font-size:clamp(22px,3.4vw,32px); } .hero h1 span { color:#1e46e6; }
+.tabs { display:flex; gap:4px; margin-top:18px; }
+.tab { background:transparent; border:none; color:rgba(255,255,255,.55); font-family:inherit; font-weight:700; font-size:13px; padding:11px 22px; cursor:pointer; border-radius:10px 10px 0 0; }
+.tab.on { background:var(--bg); color:var(--ink); }
+.main { max-width:1240px; margin:0 auto; padding:22px 20px 0; }
+.filters { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px; margin-bottom:20px; }
+.field { display:flex; flex-direction:column; gap:5px; min-width:130px; }
+.field label { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.field select, .field input { background:var(--bg); border:1.5px solid var(--border); border-radius:8px; padding:8px 11px; font-family:inherit; font-size:13px; font-weight:600; color:var(--ink); outline:none; }
+.field select:focus, .field input:focus { border-color:var(--accent); }
+.fstatus { margin-left:auto; font-size:11px; color:var(--muted); text-align:right; }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:12px; margin-bottom:22px; }
+.kpi { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+.kpi .v { font-size:26px; font-weight:800; line-height:1; margin-bottom:4px; } .kpi .l { font-size:10px; color:var(--muted); font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
+.kpi.so .v { color:var(--accent); } .kpi.ok .v { color:var(--good); }
+.sec { font-weight:700; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:6px 0 12px; display:flex; align-items:center; gap:10px; }
+.sec::after { content:''; flex:1; height:1px; background:var(--border); }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:24px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px 10px; }
+.card h3 { font-size:13px; font-weight:700; color:var(--ink2); margin-bottom:10px; }
+.card .cv { position:relative; height:280px; }
+@media (max-width:860px) { .grid2 { grid-template-columns:1fr; } .main { padding:16px 12px 0; } }
+.tw { background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:auto; margin-bottom:26px; max-height:640px; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th { padding:9px 14px; text-align:left; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; background:var(--bg2); color:var(--muted); border-bottom:1px solid var(--border); position:sticky; top:0; white-space:nowrap; z-index:1; }
+td { padding:7px 14px; border-bottom:1px solid var(--border); }
+th.n, td.n { text-align:right; } tbody tr:hover td { background:var(--bg); }
+tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--border); position:sticky; bottom:0; }
+.pill { display:inline-block; min-width:54px; text-align:center; padding:3px 8px; border-radius:20px; font-weight:700; font-size:12px; }
+.g { background:var(--good-bg); color:var(--good); } .w { background:var(--warn-bg); color:var(--warn); } .b { background:var(--bad-bg); color:var(--bad); }
+.sep { border-left:2px solid var(--ink2) !important; } .cp { background:var(--good-bg); color:var(--good); font-weight:700; } .cz { background:var(--bad-bg); color:var(--bad); font-weight:700; }
+.chip { display:inline-block; background:var(--bg2); border:1px solid var(--border); border-radius:6px; padding:2px 8px; margin:2px 4px 2px 0; font-size:12px; font-weight:600; }
+.chip.st { background:var(--warn-bg); border-color:#f0d58a; color:var(--warn); }
+.bar { height:8px; background:var(--accent); border-radius:4px; min-width:2px; }
+.hint { font-size:12px; color:var(--muted); margin:-4px 0 14px; line-height:1.6; }
+.pane { display:none; } .pane.on { display:block; }
+#gate, #estado { max-width:420px; margin:70px auto; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:30px; text-align:center; }
+#gate h2 { font-size:20px; font-weight:800; margin-bottom:6px; } #gate p { color:var(--muted); font-size:13px; margin-bottom:18px; }
+#gate input { width:100%; text-align:center; letter-spacing:.2em; margin-bottom:12px; background:var(--bg); border:1.5px solid var(--border); border-radius:8px; padding:11px; font-family:inherit; font-size:16px; font-weight:700; outline:none; }
+#gate button { width:100%; padding:12px; background:var(--accent); color:#fff; border:none; border-radius:9px; font-family:inherit; font-weight:700; font-size:14px; cursor:pointer; }
+.err { color:var(--bad); font-size:12.5px; font-weight:600; min-height:18px; margin-top:10px; }
+#estado { display:none; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><div class="dot off" id="dot"></div> VIVO — Dashboard de cortes</div>
+  <div class="top-right"><span id="upd">Sin datos</span><button class="btn" id="btn-act" onclick="cargar()" style="display:none">Actualizar</button><button class="btn" id="btn-csv" onclick="exportarCsv()" style="display:none">Descargar CSV</button></div>
+</div>
+<div class="hero">
+  <h1>Ventas por <span>corte</span></h1>
+  <div class="tabs" id="tabs" style="display:none">
+    <button class="tab on" data-t="resumen" onclick="irTab('resumen')">Resumen</button>
+    <button class="tab" data-t="detalle" onclick="irTab('detalle')">Detalle POS</button>
+    <button class="tab" data-t="seg" onclick="irTab('seg')">Seguimiento</button>
+  </div>
+</div>
+
+<div id="gate">
+  <h2>Acceso restringido</h2>
+  <p>Ingresá tu código personal de acceso.</p>
+  <input type="password" id="pin" placeholder="••••••••" autocomplete="off" onkeydown="if(event.key==='Enter') entrar()">
+  <button onclick="entrar()">Entrar →</button>
+  <div class="err" id="gate-err"></div>
+</div>
+<div id="estado"></div>
+
+<div class="main" id="app" style="display:none">
+  <div class="filters">
+    <div class="field"><label>Fecha</label><input type="date" id="f-fecha"></div>
+    <div class="field"><label>Corte</label><select id="f-corte"><option value="">Todos</option><option>1</option><option>2</option><option>3</option></select></div>
+    <div class="field"><label>Región</label><select id="f-region"></select></div>
+    <div class="field"><label>Zona</label><select id="f-zona"></select></div>
+    <div class="field"><label>Cuenta</label><select id="f-grupo"></select></div>
+    <div class="field"><label>Account_vv</label><select id="f-accvv"></select></div>
+    <div class="field"><label>POS</label><select id="f-pos"></select></div>
+    <div class="field"><label>Modelo</label><select id="f-modelo"></select></div>
+    <div class="fstatus" id="fstatus"></div>
+  </div>
+
+  <!-- ═══ RESUMEN ═══ -->
+  <div class="pane on" id="p-resumen">
+    <div class="kpis">
+      <div class="kpi so"><div class="v" id="k-so">0</div><div class="l">Total SO</div></div>
+      <div class="kpi"><div class="v" id="k-sk">0</div><div class="l">Stock total</div></div>
+      <div class="kpi"><div class="v" id="k-tg">0</div><div class="l">Meta del día</div></div>
+      <div class="kpi ok"><div class="v" id="k-ar">0%</div><div class="l">Avance / meta</div></div>
+      <div class="kpi"><div class="v" id="k-pt">0</div><div class="l"># POS total</div></div>
+      <div class="kpi"><div class="v" id="k-pv">0</div><div class="l">POS con venta</div></div>
+      <div class="kpi"><div class="v" id="k-ps">0</div><div class="l">POS con stock</div></div>
+      <div class="kpi"><div class="v" id="k-cp">0</div><div class="l">CV_p</div></div>
+      <div class="kpi"><div class="v" id="k-cr">0</div><div class="l">CV_r</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>SO por región</h3><div class="cv"><canvas id="c-region"></canvas></div></div>
+      <div class="card"><h3>SO por corte (día seleccionado)</h3><div class="cv"><canvas id="c-corte"></canvas></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>SO / SK por modelo (top 8)</h3><div class="cv"><canvas id="c-modelo"></canvas></div></div>
+      <div class="card"><h3>Avance por cuenta (SO vs meta del día)</h3><div class="cv"><canvas id="c-cuenta"></canvas></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>SO por zona</h3><div class="cv" id="h-zso"><canvas id="c-zso"></canvas></div></div>
+      <div class="card"><h3>SK por zona</h3><div class="cv" id="h-zsk"><canvas id="c-zsk"></canvas></div></div>
+    </div>
+    <div class="sec">Tabla 1 — Detalle por zona y cuenta</div>
+    <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>Account_int</th><th>Account_vv</th><th class="n">SO</th><th class="n">Stock</th><th class="n">tg_day</th><th class="n">A/R_day</th><th class="n">CV_p</th><th class="n">CV_r</th></tr></thead><tbody id="t1"></tbody></table></div>
+  </div>
+
+  <!-- ═══ DETALLE ═══ -->
+  <div class="pane" id="p-detalle">
+    <p class="hint">Últimos 7 días hasta la fecha elegida. Respeta los filtros de arriba (incluido el corte). Los POS sin ninguna carga aparecen en 0 (rojo). El stock del día es el del último corte cargado.</p>
+    <div class="sec">Tabla 2 — Detalle por POS</div>
+    <div class="tw"><table><thead><tr id="t2h1"></tr><tr id="t2h2"></tr></thead><tbody id="t2"></tbody></table></div>
+    <div class="sec">Tabla 3 — Detalle por POS y modelo</div>
+    <div class="tw"><table><thead><tr id="t3h1"></tr><tr id="t3h2"></tr></thead><tbody id="t3"></tbody></table></div>
+  </div>
+
+  <!-- ═══ SEGUIMIENTO ═══ -->
+  <div class="pane" id="p-seg">
+    <div class="sec">Promotores que no han cargado venta</div>
+    <p class="hint" id="seg-hint"></p>
+    <div class="tw"><table><thead><tr><th>Supervisor</th><th>Zona</th><th class="n">Sin venta</th><th>Promotores</th></tr></thead><tbody id="t-sin"></tbody></table></div>
+    <div class="sec">Top 10 promotores con más ventas</div>
+    <div class="filters" style="margin-bottom:12px"><div class="field"><label>Período</label><select id="f-per"><option value="dia">Día seleccionado</option><option value="mes">Mes del día seleccionado</option></select></div></div>
+    <div class="tw"><table><thead><tr><th>#</th><th>Promotor</th><th>Supervisor</th><th>Zona</th><th>Cuenta</th><th class="n">POS</th><th class="n">SO</th><th style="width:22%"></th></tr></thead><tbody id="t-top"></tbody></table></div>
+  </div>
+</div>
+
+<script>
+/* ══════════ CONFIGURACIÓN ══════════ */
+const APPS_URL = 'PEGAR_AQUI_LA_URL_DE_APPS_SCRIPT';   // la misma URL del formulario (con el doGet agregado)
+const AUTO_REFRESH_SECONDS = 600;
+const TZ = 'America/Lima';
+const GRUPOS = ['ENTEL', 'CLARO', 'RETAIL', 'OM'];       // account_int: ENTEL / CLARO / RETAIL / todo lo demás = OM
+const COLORES = { ENTEL: '#4fc3f7', CLARO: '#ff8a80', RETAIL: '#7bd389', OM: '#ffa94d' };
+
+/* ══════════ AUXILIARES ══════════ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const norm = s => String(s ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[\s_-]+/g, '');
+const fmt = n => (Math.round(n * 100) / 100).toLocaleString('es-PE');
+const grupoDe = ai => { const a = String(ai ?? '').trim().toUpperCase(); return GRUPOS.includes(a) && a !== 'OM' ? a : 'OM'; };
+const regionDe = z => (String(z ?? '').trim().match(/^\S+/) || [''])[0];
+/* El código del promotor llega del Sheet como texto ("Promotor 159") o como número (858 / 858.0): son personas distintas. */
+const kPro = v => String(v ?? '').trim().replace(/\.0+$/, '').toLowerCase().replace(/\s+/g, '');
+const kPos = (z, a, p) => norm(z) + '|' + norm(a) + '|' + norm(p);
+const hoyLima = () => new Date().toLocaleDateString('sv-SE', { timeZone: TZ });
+const diasMes = iso => { const [y, m] = iso.split('-').map(Number); return new Date(y, m, 0).getDate(); };
+function sumaDias(iso, d) { const [y, m, dd] = iso.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, dd + d)); return t.toISOString().slice(0, 10); }
+const fCorta = iso => iso.split('-').reverse().join('/');
+const nomBonito = s => { const t = String(s || '').trim(); if (!t) return ''; const [a, ...r] = t.split(' '); return r.length ? a + ', ' + r.join(' ') : a; };
+const pill = a => `<span class="pill ${a >= 100 ? 'g' : a >= 50 ? 'w' : 'b'}">${Math.round(a)}%</span>`;
+const cls = v => v > 0 ? 'cp' : 'cz';
+const num = v => { const n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+
+/* ══════════ ESTADO ══════════ */
+let PIN = '', VENTAS = [], COB = [], PRO = new Map(), charts = {}, timer = null;
+let sortPos = null;
+
+/* Cobertura (datos.js): un registro por POS con sus promotores y la meta de cada uno */
+function prepararCobertura() {
+  const D = window.DATOS_VIVO;
+  COB = []; PRO = new Map();
+  if (!D || !Array.isArray(D.filas)) return false;
+  D.filas.forEach(f => {
+    const pro = (Array.isArray(f.pro) ? f.pro : (f.pro && f.pro !== '0' ? [f.pro] : [])).map(String);
+    const tgPro = pro.map((_, i) => { const v = Array.isArray(f.tgPro) ? f.tgPro[i] : undefined; return v === undefined || v === null ? (pro.length === 1 ? num(f.tg) : 0) : num(v); });
+    const r = { sup: f.sup, nomSup: f.nomSup || '', zone: f.zone, region: regionDe(f.zone), accVv: String(f.acc || '').toUpperCase(), accInt: String(f.accInt || f.acc || '').toUpperCase(),
+      pos: f.pos, posK: kPos(f.zone, f.acc, f.pos), pro, tgPro, nomPro: Array.isArray(f.nomPro) ? f.nomPro : [] };
+    r.grupo = grupoDe(r.accInt);
+    COB.push(r);
+    pro.forEach((c, i) => {
+      if (/^sin\s*c/i.test(c)) return;
+      const k = kPro(c);
+      if (!PRO.has(k)) PRO.set(k, { cod: c, nom: nomBonito(r.nomPro[i]), sup: r.sup, nomSup: r.nomSup, zonas: new Set(), grupos: new Set(), pos: new Set() });
+      const p = PRO.get(k); p.zonas.add(r.zone); p.grupos.add(r.grupo); p.pos.add(r.posK);
+    });
+  });
+  return COB.length > 0;
+}
+
+/* Ventas (Sheet BD vía Apps Script) */
+function prepararVentas(campos, rows) {
+  const ix = n => campos.indexOf(n);
+  VENTAS = rows.map(r => {
+    const g = n => r[ix(n)];
+    const corte = parseInt(String(g('corte')).replace(/\D/g, '')) || 0;
+    const o = { fecha: String(g('fecha')).slice(0, 10), corte, sup: String(g('user_vw_sup') ?? '').trim(), pro: String(g('user_vw_pro') ?? '').trim().replace(/\.0+$/, ''),
+      zone: String(g('zone') ?? '').trim(), accVv: String(g('account_vv') ?? '').trim().toUpperCase(), accInt: String(g('account_int') ?? '').trim().toUpperCase(),
+      pos: String(g('pos_vv') ?? '').trim(), modelo: String(g('group_model') ?? '').trim(), so: num(g('so')), sk: num(g('sk')) };
+    o.proK = kPro(o.pro); o.region = regionDe(o.zone); o.grupo = grupoDe(o.accInt); o.posK = kPos(o.zone, o.accVv, o.pos);
+    return o;
+  }).filter(r => r.fecha && r.pos);
+  /* Stock = foto del momento: para "Todos los cortes" se usa el del último corte cargado de cada POS y modelo del día. */
+  const ult = new Map();
+  VENTAS.forEach(r => { const k = r.fecha + '|' + r.posK + '|' + r.modelo; if (!ult.has(k) || r.corte > ult.get(k)) ult.set(k, r.corte); });
+  VENTAS.forEach(r => { r.skUlt = r.corte === ult.get(r.fecha + '|' + r.posK + '|' + r.modelo) ? r.sk : 0; });
+}
+const skv = r => F.corte ? r.sk : r.skUlt;
+
+/* ══════════ ACCESO Y CARGA ══════════ */
+function entrar() {
+  const p = $('pin').value.trim();
+  if (!p) { $('gate-err').textContent = 'Ingresá el código.'; return; }
+  PIN = p; $('gate-err').textContent = 'Verificando…';
+  cargar(true);
+}
+async function cargar(primera) {
+  if (APPS_URL.startsWith('PEGAR_AQUI')) { $('gate-err').textContent = 'Falta configurar APPS_URL en dashboard-cortes.html.'; return; }
+  if (!prepararCobertura()) { mostrarError('No hay cobertura (datos.js). Avisá al analista.'); return; }
+  try {
+    const res = await fetch(APPS_URL + '?pin=' + encodeURIComponent(PIN) + (primera === true ? '&ev=ingreso' : '') + '&t=' + Date.now());
+    const j = await res.json();
+    if (!j.ok) {
+      if (primera === true || /PIN/.test(j.error || '')) { PIN = ''; try { sessionStorage.removeItem('vivo_dash_pin'); } catch (e) {} mostrarGate(j.error || 'No se pudo entrar.'); }
+      else mostrarError(j.error);
+      return;
+    }
+    try { sessionStorage.setItem('vivo_dash_pin', PIN); } catch (e) {}
+    prepararVentas(j.campos, j.rows);
+    $('gate').style.display = 'none'; $('estado').style.display = 'none';
+    $('app').style.display = 'block'; $('tabs').style.display = 'flex'; $('btn-act').style.display = ''; $('btn-csv').style.display = '';
+    $('dot').classList.remove('off');
+    $('upd').textContent = `${j.usuario || ''} · Actualizado ${new Date().toLocaleTimeString('es-PE', { timeZone: TZ })} · ${VENTAS.length} filas`;
+    if (!$('f-fecha').value) $('f-fecha').value = hoyLima();
+    poblarFiltros(); render();
+    if (!timer && AUTO_REFRESH_SECONDS > 0) timer = setInterval(() => cargar(false), AUTO_REFRESH_SECONDS * 1000);
+  } catch (e) {
+    $('dot').classList.add('off');
+    if ($('app').style.display === 'block') $('upd').textContent = 'Sin conexión — mostrando lo último cargado';
+    else mostrarGate('No se pudo conectar. Revisá tu conexión o la URL del Apps Script.');
+  }
+}
+function mostrarGate(msg) { $('app').style.display = 'none'; $('tabs').style.display = 'none'; $('gate').style.display = 'block'; $('gate-err').textContent = msg || ''; $('pin').value = ''; }
+function mostrarError(msg) { $('gate').style.display = 'none'; const e = $('estado'); e.style.display = 'block'; e.innerHTML = '<div class="err">' + esc(msg) + '</div>'; }
+function irTab(t) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t));
+  render();
+}
+
+/* ══════════ FILTROS ══════════ */
+const F = { fecha: '', corte: '', region: '', zona: '', grupo: '', accvv: '', pos: '', modelo: '' };
+const IDS = { fecha: 'f-fecha', corte: 'f-corte', region: 'f-region', zona: 'f-zona', grupo: 'f-grupo', accvv: 'f-accvv', pos: 'f-pos', modelo: 'f-modelo' };
+function leerFiltros() { Object.keys(IDS).forEach(k => { F[k] = $(IDS[k]).value; }); }
+function opts(sel, lista, todos) {
+  const prev = sel.value;
+  sel.innerHTML = `<option value="">${todos}</option>` + lista.map(x => `<option>${esc(x)}</option>`).join('');
+  if (lista.includes(prev)) sel.value = prev;
+}
+/* Los desplegables se acotan entre sí (región → zona → cuenta → account_vv → POS) con la unión de cobertura y ventas. */
+function poblarFiltros() {
+  leerFiltros();
+  const base = [...COB.map(r => ({ region: r.region, zone: r.zone, grupo: r.grupo, accVv: r.accVv, pos: r.pos })), ...VENTAS.map(r => ({ region: r.region, zone: r.zone, grupo: r.grupo, accVv: r.accVv, pos: r.pos }))];
+  const u = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'es'));
+  opts($('f-region'), u(base.map(r => r.region)), 'Todas'); F.region = $('f-region').value;
+  const b1 = base.filter(r => !F.region || r.region === F.region);
+  opts($('f-zona'), u(b1.map(r => r.zone)), 'Todas'); F.zona = $('f-zona').value;
+  const b2 = b1.filter(r => !F.zona || r.zone === F.zona);
+  opts($('f-grupo'), GRUPOS.filter(g => b2.some(r => r.grupo === g)), 'Todas'); F.grupo = $('f-grupo').value;
+  const b3 = b2.filter(r => !F.grupo || r.grupo === F.grupo);
+  opts($('f-accvv'), u(b3.map(r => r.accVv)), 'Todas'); F.accvv = $('f-accvv').value;
+  const b4 = b3.filter(r => !F.accvv || r.accVv === F.accvv);
+  opts($('f-pos'), u(b4.map(r => r.pos)), 'Todos');
+  opts($('f-modelo'), u(VENTAS.map(r => r.modelo)), 'Todos');
+}
+Object.values(IDS).forEach(id => $(id).addEventListener('change', () => {
+  if (['f-region', 'f-zona', 'f-grupo', 'f-accvv'].includes(id)) poblarFiltros();
+  render();
+}));
+$('f-per').addEventListener('change', render);
+
+const geoOk = r => (!F.region || r.region === F.region) && (!F.zona || r.zone === F.zona) && (!F.grupo || r.grupo === F.grupo) && (!F.accvv || r.accVv === F.accvv) && (!F.pos || r.pos === F.pos);
+const ventasDe = (opt = {}) => VENTAS.filter(r => geoOk(r) && (!F.modelo || r.modelo === F.modelo) && (opt.sinFecha || r.fecha === F.fecha) && (opt.sinCorte || !F.corte || r.corte === +F.corte));
+const cobDe = () => COB.filter(geoOk);
+/* Meta del día: tg_day de cada promotor y POS = meta mensual ÷ días del mes de la fecha, redondeada hacia arriba. */
+const metaDe = (r, fecha) => { const d = diasMes(fecha || F.fecha); return r.tgPro.reduce((s, t) => s + Math.ceil(t / d), 0); };
+const cvP = r => r.pro.length || 1;      // cobertura planeada = promotores + Open
+const cvR = r => r.pro.length;           // cobertura real = solo promotores activos
+
+/* ══════════ RENDER ══════════ */
+function render() {
+  if ($('app').style.display !== 'block') return;
+  leerFiltros();
+  if (!F.fecha) return;
+  const v = ventasDe(), cob = cobDe();
+  $('fstatus').innerHTML = `<b>${v.length}</b> filas de ventas · <b>${cob.length}</b> POS en cobertura`;
+  const tab = document.querySelector('.tab.on').dataset.t;
+  if (tab === 'resumen') renderResumen(v, cob);
+  else if (tab === 'detalle') renderDetalle();
+  else renderSeg();
+}
+
+function renderResumen(v, cob) {
+  const so = v.reduce((s, r) => s + r.so, 0), sk = v.reduce((s, r) => s + skv(r), 0);
+  const tg = cob.reduce((s, r) => s + metaDe(r), 0);
+  const ar = tg > 0 ? so / tg * 100 : (so > 0 ? 100 : 0);
+  $('k-so').textContent = fmt(so); $('k-sk').textContent = fmt(sk); $('k-tg').textContent = fmt(tg);
+  $('k-ar').textContent = Math.round(ar) + '%';
+  $('k-pt').textContent = cob.length;
+  $('k-pv').textContent = new Set(v.filter(r => r.so > 0).map(r => r.posK)).size;
+  $('k-ps').textContent = new Set(v.filter(r => skv(r) > 0).map(r => r.posK)).size;
+  $('k-cp').textContent = cob.reduce((s, r) => s + cvP(r), 0);
+  $('k-cr').textContent = cob.reduce((s, r) => s + cvR(r), 0);
+
+  /* Tabla 1: zona + account_int + account_vv */
+  const g = new Map();
+  const nodo = (z, ai, av) => { const k = norm(z) + '|' + norm(ai) + '|' + norm(av); if (!g.has(k)) g.set(k, { zone: z, accInt: ai, accVv: av, sups: new Set(), so: 0, sk: 0, tg: 0, cp: 0, cr: 0 }); return g.get(k); };
+  cob.forEach(r => { const n = nodo(r.zone, r.accInt, r.accVv); if (r.nomSup || r.sup) n.sups.add(r.nomSup || r.sup); n.tg += metaDe(r); n.cp += cvP(r); n.cr += cvR(r); });
+  v.forEach(r => { const n = nodo(r.zone, r.accInt, r.accVv); n.so += r.so; n.sk += skv(r); });
+  const filas = [...g.values()].sort((a, b) => b.so - a.so);
+  const T = filas.reduce((t, f) => (t.so += f.so, t.sk += f.sk, t.tg += f.tg, t.cp += f.cp, t.cr += f.cr, t), { so: 0, sk: 0, tg: 0, cp: 0, cr: 0 });
+  const ar1 = f => f.tg > 0 ? f.so / f.tg * 100 : (f.so > 0 ? 100 : 0);
+  $('t1').innerHTML = filas.map(f => `<tr><td>${esc(f.zone)}</td><td>${esc([...f.sups].join(' / ') || '—')}</td><td>${esc(f.accInt)}</td><td>${esc(f.accVv)}</td><td class="n ${cls(f.so)}">${fmt(f.so)}</td><td class="n ${cls(f.sk)}">${fmt(f.sk)}</td><td class="n">${fmt(f.tg)}</td><td class="n">${pill(ar1(f))}</td><td class="n">${f.cp}</td><td class="n">${f.cr}</td></tr>`).join('')
+    + `<tr class="tot"><td>Total</td><td></td><td></td><td></td><td class="n">${fmt(T.so)}</td><td class="n">${fmt(T.sk)}</td><td class="n">${fmt(T.tg)}</td><td class="n">${pill(ar1(T))}</td><td class="n">${T.cp}</td><td class="n">${T.cr}</td></tr>`;
+
+  graficos(v, cob);
+}
+
+function apilado(items, claveX, valor) {          // { x: {ENTEL:n,...} }
+  const m = {}; items.forEach(r => { const x = claveX(r); if (!x) return; (m[x] = m[x] || { ENTEL: 0, CLARO: 0, RETAIL: 0, OM: 0 })[r.grupo] += valor(r); });
+  return m;
+}
+function dibujar(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
+function graficos(v, cob) {
+  if (typeof Chart === 'undefined') return;
+  const dl = { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'center', align: 'center', color: '#0d1540', font: { weight: '700', size: 10 }, formatter: x => fmt(x) };
+  const leg = { display: true, position: 'top', labels: { boxWidth: 12, font: { size: 11 } } };
+  const stack = (labels, m, extra = {}) => ({ type: 'bar', data: { labels, datasets: GRUPOS.map(gr => ({ label: gr, data: labels.map(l => m[l][gr]), backgroundColor: COLORES[gr], borderRadius: 3, maxBarThickness: 40 })) },
+    options: { maintainAspectRatio: false, plugins: { legend: leg, datalabels: dl }, scales: { x: { stacked: true, beginAtZero: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, grid: { color: '#eaeefc' } } }, ...extra }, plugins: [ChartDataLabels] });
+
+  const mReg = apilado(v, r => r.region, r => r.so);
+  const regs = Object.keys(mReg).sort((a, b) => Object.values(mReg[b]).reduce((s, x) => s + x, 0) - Object.values(mReg[a]).reduce((s, x) => s + x, 0));
+  dibujar('c-region', stack(regs, mReg));
+
+  /* SO por corte del día (ignora el filtro de corte para poder compararlos) */
+  const vc = ventasDe({ sinCorte: true });
+  const mCor = apilado(vc, r => r.corte ? 'Corte ' + r.corte : '', r => r.so);
+  ['Corte 1', 'Corte 2', 'Corte 3'].forEach(c => { if (!mCor[c]) mCor[c] = { ENTEL: 0, CLARO: 0, RETAIL: 0, OM: 0 }; });
+  dibujar('c-corte', stack(['Corte 1', 'Corte 2', 'Corte 3'], mCor));
+
+  /* Modelo */
+  const pm = {}; v.forEach(r => { if (!r.modelo) return; (pm[r.modelo] = pm[r.modelo] || { so: 0, sk: 0 }); pm[r.modelo].so += r.so; pm[r.modelo].sk += skv(r); });
+  const me = Object.entries(pm).sort((a, b) => b[1].so - a[1].so).slice(0, 8);
+  dibujar('c-modelo', { type: 'bar', data: { labels: me.map(e => e[0]), datasets: [{ label: 'SO', data: me.map(e => e[1].so), backgroundColor: '#1e46e6', borderRadius: 5, maxBarThickness: 16 }, { label: 'SK', data: me.map(e => e[1].sk), backgroundColor: '#1a6b3a', borderRadius: 5, maxBarThickness: 16 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: leg, datalabels: { anchor: 'end', align: 'end', color: '#0d1540', font: { weight: '700', size: 10 }, formatter: x => fmt(x) } }, scales: { x: { beginAtZero: true, grid: { color: '#eaeefc' } }, y: { grid: { display: false } } } }, plugins: [ChartDataLabels] });
+
+  /* Avance por cuenta */
+  const soG = {}, tgG = {}; GRUPOS.forEach(gr => { soG[gr] = 0; tgG[gr] = 0; });
+  v.forEach(r => soG[r.grupo] += r.so); cob.forEach(r => tgG[r.grupo] += metaDe(r));
+  dibujar('c-cuenta', { type: 'bar', data: { labels: GRUPOS, datasets: [{ label: 'SO', data: GRUPOS.map(x => soG[x]), backgroundColor: '#1e46e6', borderRadius: 5, maxBarThickness: 36 }, { label: 'Meta del día', data: GRUPOS.map(x => tgG[x]), backgroundColor: '#c9d1ff', borderRadius: 5, maxBarThickness: 36 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: leg, datalabels: { anchor: 'end', align: 'end', color: '#0d1540', font: { weight: '700', size: 10 }, formatter: x => fmt(x) } }, scales: { y: { beginAtZero: true, grid: { color: '#eaeefc' } }, x: { grid: { display: false } } } }, plugins: [ChartDataLabels] });
+
+  /* Zonas (barras horizontales apiladas) */
+  const mZso = apilado(v, r => r.zone, r => r.so), mZsk = apilado(v, r => r.zone, r => skv(r));
+  const zonas = [...new Set([...Object.keys(mZso)])].sort((a, b) => a.localeCompare(b, 'es'));
+  const alto = Math.max(240, zonas.length * 26 + 60); $('h-zso').style.height = alto + 'px'; $('h-zsk').style.height = alto + 'px';
+  const zcfg = m => stack(zonas, m, { indexAxis: 'y', scales: { x: { stacked: true, beginAtZero: true, grid: { color: '#eaeefc' } }, y: { stacked: true, grid: { display: false } } } });
+  dibujar('c-zso', zcfg(mZso)); dibujar('c-zsk', zcfg(mZsk));
+}
+
+/* ══════════ DETALLE POS ══════════ */
+function renderDetalle() {
+  const dias = Array.from({ length: 7 }, (_, i) => sumaDias(F.fecha, -i));
+  const base = VENTAS.filter(r => geoOk(r) && (!F.modelo || r.modelo === F.modelo) && (!F.corte || r.corte === +F.corte) && dias.includes(r.fecha));
+  const cab = (idH1, idH2, fijas) => {
+    $(idH1).innerHTML = fijas.map(c => `<th rowspan="2" class="${c.n ? 'n' : ''}">${c.t}</th>`).join('') + dias.map(d => `<th class="n sep" colspan="2">${fCorta(d)}</th>`).join('');
+    $(idH2).innerHTML = dias.map(() => '<th class="n sep">SO</th><th class="n">SK</th>').join('');
+  };
+  const celdas = f => dias.map(d => { const x = f.d[d] || { so: 0, sk: 0 }; return `<td class="n sep ${cls(x.so)}">${fmt(x.so)}</td><td class="n ${cls(x.sk)}">${fmt(x.sk)}</td>`; }).join('');
+  const acum = (map, key, init, r) => { const n = map.get(key) || (map.set(key, init), init); const x = n.d[r.fecha] || (n.d[r.fecha] = { so: 0, sk: 0 }); x.so += r.so; x.sk += skv(r); };
+
+  /* Tabla 2: todos los POS de la cobertura (también los que no cargaron) */
+  const m2 = new Map();
+  cobDe().forEach(r => m2.set(r.posK, { zone: r.zone, accInt: r.accInt, accVv: r.accVv, pos: r.pos, cp: cvP(r), cr: cvR(r), d: {} }));
+  base.forEach(r => acum(m2, r.posK, { zone: r.zone, accInt: r.accInt, accVv: r.accVv, pos: r.pos, cp: 0, cr: 0, d: {} }, r));
+  const f2 = [...m2.values()].sort((a, b) => a.zone.localeCompare(b.zone, 'es') || a.pos.localeCompare(b.pos, 'es'));
+  cab('t2h1', 't2h2', [{ t: 'Zona' }, { t: 'Account_int' }, { t: 'Account_vv' }, { t: 'POS' }, { t: 'CV_p', n: 1 }, { t: 'CV_r', n: 1 }]);
+  $('t2').innerHTML = f2.map(f => `<tr><td>${esc(f.zone)}</td><td>${esc(f.accInt)}</td><td>${esc(f.accVv)}</td><td>${esc(f.pos)}</td><td class="n">${f.cp}</td><td class="n">${f.cr}</td>${celdas(f)}</tr>`).join('');
+
+  const m3 = new Map();
+  base.forEach(r => acum(m3, r.posK + '|' + norm(r.modelo), { zone: r.zone, accInt: r.accInt, accVv: r.accVv, pos: r.pos, modelo: r.modelo, d: {} }, r));
+  const f3 = [...m3.values()].sort((a, b) => a.zone.localeCompare(b.zone, 'es') || a.pos.localeCompare(b.pos, 'es') || a.modelo.localeCompare(b.modelo, 'es'));
+  cab('t3h1', 't3h2', [{ t: 'Zona' }, { t: 'Account_int' }, { t: 'Account_vv' }, { t: 'POS' }, { t: 'Modelo' }]);
+  $('t3').innerHTML = f3.map(f => `<tr><td>${esc(f.zone)}</td><td>${esc(f.accInt)}</td><td>${esc(f.accVv)}</td><td>${esc(f.pos)}</td><td>${esc(f.modelo)}</td>${celdas(f)}</tr>`).join('');
+}
+
+/* ══════════ SEGUIMIENTO ══════════ */
+function renderSeg() {
+  /* A) Promotores sin venta en ese día (y corte, si se eligió uno) */
+  const dia = VENTAS.filter(r => r.fecha === F.fecha && (!F.corte || r.corte === +F.corte));
+  const conVenta = new Set(dia.filter(r => r.so > 0).map(r => r.proK)), conAlgo = new Set(dia.map(r => r.proK));
+  const act = new Map();
+  cobDe().forEach(r => r.pro.forEach((c, i) => {
+    if (/^sin\s*c/i.test(c)) return;
+    const k = kPro(c);
+    if (!act.has(k)) act.set(k, { k, cod: c, nom: nomBonito(r.nomPro[i]), sup: r.nomSup || r.sup, zonas: new Set(), });
+    act.get(k).zonas.add(r.zone);
+  }));
+  const sin = [...act.values()].filter(p => !conVenta.has(p.k));
+  const porSup = new Map();
+  sin.forEach(p => { const s = p.sup || '—'; if (!porSup.has(s)) porSup.set(s, { sup: s, zonas: new Set(), pros: [] }); const n = porSup.get(s); p.zonas.forEach(z => n.zonas.add(z)); n.pros.push(p); });
+  const lista = [...porSup.values()].sort((a, b) => b.pros.length - a.pros.length || a.sup.localeCompare(b.sup, 'es'));
+  $('seg-hint').innerHTML = `<b>${sin.length}</b> de <b>${act.size}</b> promotores sin venta el <b>${fCorta(F.fecha)}</b>${F.corte ? ' en el <b>Corte ' + F.corte + '</b>' : ' (en ningún corte)'}. En amarillo: cargaron stock pero ninguna venta. Respeta región, zona, cuenta y POS.`;
+  $('t-sin').innerHTML = lista.length ? lista.map(s => `<tr><td>${esc(s.sup)}</td><td>${esc([...s.zonas].sort().join(', '))}</td><td class="n"><b>${s.pros.length}</b></td><td>${s.pros.sort((a, b) => (a.nom || a.cod).localeCompare(b.nom || b.cod, 'es')).map(p => `<span class="chip ${conAlgo.has(p.k) ? 'st' : ''}">${esc(p.nom || p.cod)}</span>`).join('')}</td></tr>`).join('')
+    : '<tr><td colspan="4" style="text-align:center;color:var(--good);font-weight:700;padding:18px">Todos los promotores cargaron venta ✓</td></tr>';
+
+  /* B) Top 10 por SO (día o mes de la fecha elegida) */
+  const mes = F.fecha.slice(0, 7), per = $('f-per').value;
+  const vt = VENTAS.filter(r => geoOk(r) && (!F.modelo || r.modelo === F.modelo) && (!F.corte || r.corte === +F.corte) && (per === 'dia' ? r.fecha === F.fecha : r.fecha.slice(0, 7) === mes && r.fecha <= F.fecha));
+  const tp = new Map();
+  vt.forEach(r => { if (!r.proK || r.so <= 0) return; if (!tp.has(r.proK)) tp.set(r.proK, { k: r.proK, cod: r.pro, so: 0, pos: new Set(), zonas: new Set(), grupos: new Set(), sup: r.sup }); const n = tp.get(r.proK); n.so += r.so; n.pos.add(r.posK); n.zonas.add(r.zone); n.grupos.add(r.grupo); });
+  const top = [...tp.values()].sort((a, b) => b.so - a.so).slice(0, 10), mx = top.length ? top[0].so : 1;
+  $('t-top').innerHTML = top.length ? top.map((p, i) => { const inf = PRO.get(p.k);
+    return `<tr><td>${i + 1}</td><td><b>${esc(inf && inf.nom ? inf.nom : p.cod)}</b></td><td>${esc(inf ? (inf.nomSup || inf.sup) : p.sup)}</td><td>${esc([...p.zonas].join(', '))}</td><td>${esc([...p.grupos].join(', '))}</td><td class="n">${p.pos.size}</td><td class="n"><b>${fmt(p.so)}</b></td><td><div class="bar" style="width:${Math.max(2, p.so / mx * 100)}%"></div></td></tr>`; }).join('')
+    : '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px">Sin ventas en este período.</td></tr>';
+}
+
+/* ══════════ CSV ══════════ */
+function exportarCsv() {
+  const v = ventasDe({ sinFecha: true });
+  const q = x => { const s = String(x ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const L = [['fecha', 'corte', 'zona', 'account_vv', 'account_int', 'pos', 'user_vw_sup', 'user_vw_pro', 'modelo', 'so', 'sk'].join(',')];
+  v.forEach(r => L.push([r.fecha, r.corte, r.zone, r.accVv, r.accInt, r.pos, r.sup, r.pro, r.modelo, r.so, r.sk].map(q).join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + L.join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `ventas_vivo_${hoyLima()}.csv`; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ══════════ ARRANQUE ══════════ */
+(function iniciar() {
+  $('f-fecha').value = hoyLima(); $('f-fecha').max = hoyLima();
+  let p = ''; try { p = sessionStorage.getItem('vivo_dash_pin') || ''; } catch (e) {}
+  const espera = () => { if (typeof Chart === 'undefined') { setTimeout(espera, 60); return; } if (typeof ChartDataLabels !== 'undefined') Chart.register(ChartDataLabels); if (p) { PIN = p; cargar(true); } };
+  espera();
+  $('pin').focus();
+})();
+</script>
+</body>
+</html>
