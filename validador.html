@@ -45,6 +45,7 @@ th { padding:9px 12px; text-align:left; font-size:10px; font-weight:700; letter-
 td { padding:7px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
 th.n, td.n { text-align:right; } tbody tr:hover td { background:#fafbff; }
 .chip { display:inline-block; border-radius:6px; padding:2px 8px; margin:2px 4px 2px 0; font-size:11.5px; font-weight:700; background:var(--bg2); border:1px solid var(--border); }
+.chip.i { background:#e8eefc; color:var(--accent); border-color:#b9c8f5; }
 .chip.g { background:var(--good-bg); color:var(--good); border-color:#b8dfc4; } .chip.w { background:var(--warn-bg); color:var(--warn); border-color:#f0d58a; } .chip.b { background:var(--bad-bg); color:var(--bad); border-color:#f0b4b0; }
 .asg { display:flex; flex-wrap:wrap; gap:6px 10px; min-width:260px; }
 .asg label { display:flex; align-items:center; gap:5px; font-size:12px; font-weight:600; }
@@ -79,6 +80,7 @@ th.n, td.n { text-align:right; } tbody tr:hover td { background:#fafbff; }
   <div class="tabs" id="tabs" style="display:none">
     <button class="tab on" data-t="resumen" onclick="irTab('resumen')">Resumen</button>
     <button class="tab" data-t="rev" onclick="irTab('rev')">Revisar y corregir</button>
+    <button class="tab" data-t="stock" onclick="irTab('stock')">Stock (SK)</button>
     <button class="tab" data-t="desc" onclick="irTab('desc')">Descargar</button>
   </div>
 </div>
@@ -100,6 +102,7 @@ th.n, td.n { text-align:right; } tbody tr:hover td { background:#fafbff; }
     <div class="field"><label>Supervisor</label><select id="f-sup"><option value="">Todos</option></select></div>
     <div class="field"><label>POS (buscar)</label><input type="text" id="f-pos" placeholder="Escribí para buscar…" autocomplete="off"></div>
     <div class="field" id="fw-est"><label>Estado</label><select id="f-est"><option value="rev">Por revisar</option><option value="cor">Corregidos</option><option value="ok">Sin observaciones</option><option value="">Todos</option></select></div>
+    <div class="field" id="fw-ste" style="display:none"><label>Estado del stock</label><select id="f-ste"><option value="obs">Observados</option><option value="ok">Correctos</option><option value="">Todos</option><option value="sin">Sin reporte de stock</option><option value="nodesc">No descontó ventas</option><option value="menor">Menor al esperado</option><option value="ing">Posible ingreso</option><option value="mayor">Mayor al oficial</option></select></div>
     <div class="fstatus" id="fstatus"></div>
   </div>
 
@@ -116,6 +119,17 @@ th.n, td.n { text-align:right; } tbody tr:hover td { background:#fafbff; }
   <div class="pane" id="p-rev">
     <p class="hint" id="rev-hint"></p>
     <div class="tw"><table><thead><tr><th>Fecha</th><th>Carga</th><th>POS</th><th>Modelo</th><th class="n">Reportado</th><th class="n">Oficial</th><th>Observación</th><th>Asignación por promotor (editable)</th><th></th></tr></thead><tbody id="t-rev"></tbody></table></div>
+  </div>
+
+  <div class="pane" id="p-stock">
+    <div id="av-stock"></div>
+    <div class="kpis" id="kpis-st"></div>
+    <p class="hint">El <b>stock esperado</b> es el último SK oficial anterior a la fecha menos las ventas que reportaron los supervisores desde esa fecha. Si ese día ya hay SK oficial, se compara directo contra el oficial. Ejemplo: SK oficial al 29/11 = 10 y el 30/11 reportan 3 ventas → debe salir stock 7. Si sale 10 o menos de lo esperado, se observa; si sale más que el SK oficial, es posible ingreso de mercadería.</p>
+    <div class="sec">Por supervisor</div>
+    <div class="tw"><table><thead><tr><th>Supervisor</th><th class="n">Evaluados</th><th class="n">Correctos</th><th class="n">Observados</th><th class="n">Sin reporte</th><th class="n">No descontó</th><th class="n">Menor</th><th class="n">Posible ingreso</th></tr></thead><tbody id="t-st-sup"></tbody></table></div>
+    <div class="sec">Detalle (fecha × POS × modelo)</div>
+    <div style="margin-bottom:10px"><button class="cbtn sec2" onclick="descargarStock()">⬇ Excel de stock observado</button></div>
+    <div class="tw"><table><thead><tr><th>Fecha</th><th>Carga</th><th>Supervisor</th><th>POS</th><th>Modelo</th><th class="n">SK oficial</th><th>Base</th><th class="n">Ventas rep.</th><th class="n">Esperado</th><th class="n">Reportado</th><th class="n">Dif.</th><th>Estado</th></tr></thead><tbody id="t-st"></tbody></table></div>
   </div>
 
   <div class="pane" id="p-desc">
@@ -180,11 +194,11 @@ async function cargar(primera) {
     const res = await fetch(APPS_URL + '?pin=' + encodeURIComponent(PIN) + (primera === true ? '&ev=ingreso' : '') + '&t=' + Date.now());
     const j = await res.json();
     if (!j.ok) { if (primera === true || /PIN/.test(j.error || '')) { limpiar(); mostrarGate(j.error || 'No se pudo entrar.'); } else aviso(j.error); return; }
-    if (!/analista|especialista/.test(norm(j.puesto || ''))) { limpiar(); mostrarGate('Esta web es solo para analistas y especialistas.'); return; }
+    if (!/analista|especialista/.test(norm(j.puesto || ''))) { limpiar(); mostrarGate(j.puesto === undefined ? 'El Apps Script publicado no devuelve el puesto: publica una Nueva versión del script.' : (j.puesto ? `Tu puesto es "${j.puesto}". Esta web es solo para analistas y especialistas.` : 'Tu usuario no tiene puesto en la hoja usuarios. Esta web es solo para analistas y especialistas.')); return; }
     try { sessionStorage.setItem('vivo_valid_pin', PIN); } catch (e) {}
     prepararBD(j.campos, j.rows);
     prepararCobertura();
-    calcular();
+    calcular(); calcularStock();
     $('gate').style.display = 'none'; $('app').style.display = 'block'; $('tabs').style.display = 'flex'; $('btn-act').style.display = ''; $('btn-salir').style.display = '';
     $('dot').classList.remove('off');
     $('upd').textContent = `${j.usuario || ''} · BD actualizada ${new Date().toLocaleTimeString('es-PE', { timeZone: TZ })}`;
@@ -195,13 +209,13 @@ async function cargar(primera) {
 function limpiar() { PIN = ''; try { sessionStorage.removeItem('vivo_valid_pin'); } catch (e) {} }
 function mostrarGate(msg) { $('app').style.display = 'none'; $('tabs').style.display = 'none'; $('btn-act').style.display = 'none'; $('btn-salir').style.display = 'none'; $('gate').style.display = 'block'; $('gate-err').textContent = msg || ''; $('pin').value = ''; }
 function salir() { limpiar(); BDR = []; UNITS = []; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; irTab('resumen'); mostrarGate(''); $('pin').focus(); }
-function irTab(t) { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); $('fw-est').style.display = t === 'rev' ? '' : 'none'; render(); }
+function irTab(t) { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); $('fw-est').style.display = t === 'rev' ? '' : 'none'; $('fw-ste').style.display = t === 'stock' ? '' : 'none'; render(); }
 
 function prepararBD(campos, rows) {
   const ix = n => campos.indexOf(n);
   BDR = rows.map(r => { const g = n => r[ix(n)];
     return { fecha: String(g('fecha')).slice(0, 10), corte: String(g('corte')), sup: String(g('user_vw_sup') ?? '').trim(), pro: String(g('user_vw_pro') ?? '').trim().replace(/\.0+$/, ''),
-      acc: String(g('account_vv') ?? '').trim(), pos: String(g('pos_vv') ?? '').trim(), modelo: String(g('group_model') ?? '').trim(), so: num(g('so')) };
+      acc: String(g('account_vv') ?? '').trim(), pos: String(g('pos_vv') ?? '').trim(), modelo: String(g('group_model') ?? '').trim(), so: num(g('so')), sk: num(g('sk')) };
   }).filter(r => r.fecha && r.pos && r.pro && CORTE.test(r.corte));
 }
 function prepararCobertura() {
@@ -283,6 +297,86 @@ function calcular() {
     return u;
   }).sort((a, b) => b.fecha.localeCompare(a.fecha) || a.pos.localeCompare(b.pos, 'es') || a.modelo.localeCompare(b.modelo));
 }
+
+/* ══════════ STOCK (SK): último SK oficial − ventas reportadas = stock esperado ══════════ */
+let STK = [];
+const ST_EST = { ok: ['Correcto', 'g'], sin: ['Sin reporte de stock', 'b'], nodesc: ['No descontó las ventas', 'w'], menor: ['Menor al esperado', 'b'], ing: ['Posible ingreso de mercadería', 'i'], mayor: ['Mayor al oficial', 'w'] };
+const MAX_BASE = 15;   // días máximos entre el SK oficial usado como base y la fecha del reporte
+function calcularStock() {
+  STK = [];
+  const O = window.OFICIAL_VIVO; if (!O || !Array.isArray(O.sk) || !O.sk.length) return;
+  const snap = new Map();   // cuenta → fecha → (pos|modelo → {acc,pos,modelo,q})
+  O.sk.forEach(([f, a, p, m, q]) => {
+    const ca = norm(a); if (!snap.has(ca)) snap.set(ca, new Map()); const dm = snap.get(ca); if (!dm.has(f)) dm.set(f, new Map());
+    const k = kAP(a, p) + '|' + norm(m), mm = dm.get(f), x = mm.get(k); if (x) x.q += q; else mm.set(k, { acc: a, pos: p, modelo: m, q });
+  });
+  const rep = new Map(), ventas = new Map(), accDia = new Map();   // fecha → key → {acc,pos,modelo,sk,sup} · key → fecha → so · fecha|cuenta → POS reportados
+  BDR.forEach(r => {
+    const ca = norm(r.acc); if (!snap.has(ca)) return;
+    const k = kAP(r.acc, r.pos) + '|' + norm(r.modelo);
+    if (!rep.has(r.fecha)) rep.set(r.fecha, new Map());
+    const m = rep.get(r.fecha), x = m.get(k) || { acc: r.acc, pos: r.pos, modelo: r.modelo, sk: 0, sup: r.sup }; x.sk += r.sk; m.set(k, x);
+    const v = ventas.get(k) || new Map(); v.set(r.fecha, (v.get(r.fecha) || 0) + r.so); ventas.set(k, v);
+    const ad = ca + '|' + r.fecha; if (!accDia.has(ad)) accDia.set(ad, new Set()); accDia.get(ad).add(kAP(r.acc, r.pos));
+  });
+  [...rep.keys()].sort().forEach(D => {
+    snap.forEach((dm, ca) => {
+      const fechas = [...dm.keys()].sort(); const exacto = dm.has(D);
+      let B = ''; fechas.forEach(f => { if (f < D) B = f; });
+      if (!exacto && (!B || (new Date(D) - new Date(B)) / 864e5 > MAX_BASE)) return;
+      const hoy = rep.get(D), posRep = accDia.get(ca + '|' + D); if (!posRep) return;   // esa cuenta no tuvo reportes ese día: no se evalúa
+      const claves = new Set(); [...hoy.entries()].forEach(([k, x]) => { if (norm(x.acc) === ca) claves.add(k); });
+      const ref = exacto ? dm.get(D) : dm.get(B); ref.forEach((x, k) => { if (x.q > 0) claves.add(k); });
+      claves.forEach(k => {
+        const r = hoy.get(k), b = ref.get(k), q0 = b ? b.q : 0, meta = r || b;
+        let vt = 0; if (!exacto) { const v = ventas.get(k); if (v) for (let d = sumaDias(B, 1); d <= D; d = sumaDias(d, 1)) vt += v.get(d) || 0; }
+        const raw = exacto ? q0 : q0 - vt, esp = Math.max(0, raw), has = !!r, rs = has ? r.sk : 0;
+        if (!has && esp <= 0) return; if (has && esp === 0 && rs === 0 && vt === 0) return;
+        let est, nota = '';
+        if (!has) { est = 'sin'; nota = posRep.has(kAP(meta.acc, meta.pos)) ? 'El POS se reportó pero sin stock de este modelo' : 'POS sin reporte ese día'; }
+        else if (Math.abs(rs - esp) < 1e-9) est = 'ok';
+        else if (rs < esp) { est = 'menor'; nota = exacto ? 'Menos que el SK oficial' : 'Hay ventas no reportadas, salidas o un error de stock'; }
+        else if (exacto) { est = 'mayor'; nota = 'Más que el SK oficial'; }
+        else if (rs > q0 || raw < 0) { est = 'ing'; nota = `Ingreso estimado: ${fmt(rs - esp)} u.`; if (raw < 0) nota += ' (las ventas superan el SK base)'; }
+        else { est = 'nodesc'; nota = rs === q0 ? 'Informó el mismo stock del SK oficial' : 'No restó todas las ventas'; }
+        const cob = COBP.get(kAP(meta.acc, meta.pos));
+        STK.push({ fecha: D, acc: meta.acc, pos: meta.pos, modelo: meta.modelo, sup: (cob && cob.sup) || (r && r.sup) || '', cta: CTA.get(ca) || 'OM', base: exacto ? D : B, exacto, q0, vt, esp, rs: has ? rs : null, dif: has ? rs - esp : -esp, est, nota });
+      });
+    });
+  });
+  STK.sort((a, b) => b.fecha.localeCompare(a.fecha) || a.pos.localeCompare(b.pos, 'es') || a.modelo.localeCompare(b.modelo));
+}
+function stFiltradas() {
+  const sup = $('f-sup').value, cta = $('f-cta').value, pos = $('f-pos').value.trim(), e = $('f-ste').value;
+  return STK.filter(x => enRango(x) && (!cta || x.cta === cta) && (!sup || (x.sup || '(sin supervisor)') === sup) && (!pos || nm(x.pos).includes(nm(pos))) && (!e || (e === 'obs' ? x.est !== 'ok' : x.est === e)));
+}
+function renderStock() {
+  const hayOf = window.OFICIAL_VIVO && Array.isArray(window.OFICIAL_VIVO.sk) && window.OFICIAL_VIVO.sk.length;
+  if (!hayOf) { $('av-stock').innerHTML = '<div class="aviso mal">oficial.js no trae SK. Carga los SK oficiales en el panel del analista y vuelve a subir oficial.js.</div>'; $('kpis-st').innerHTML = ''; $('t-st-sup').innerHTML = ''; $('t-st').innerHTML = ''; $('fstatus').innerHTML = ''; return; }
+  const T = STK.filter(enRango).filter(x => (!$('f-cta').value || x.cta === $('f-cta').value) && (!$('f-sup').value || (x.sup || '(sin supervisor)') === $('f-sup').value) && (!$('f-pos').value.trim() || nm(x.pos).includes(nm($('f-pos').value.trim()))));
+  const L = stFiltradas(), n = e => T.filter(x => x.est === e).length, obs = T.filter(x => x.est !== 'ok').length;
+  $('fstatus').innerHTML = `<b>${L.length}</b> casos`;
+  const kp = (v, l, c) => `<div class="kpi ${c || ''}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  $('kpis-st').innerHTML = kp(T.length, 'Evaluados (POS × modelo × día)') + kp(n('ok'), 'Correctos', 'ok') + kp(obs, 'Observados', obs ? 'w' : 'ok') + kp(n('sin'), 'Sin reporte de stock', n('sin') ? 'mal' : 'ok') + kp(n('nodesc'), 'No descontó ventas', n('nodesc') ? 'w' : 'ok') + kp(n('menor'), 'Menor al esperado', n('menor') ? 'mal' : 'ok') + kp(n('ing') + n('mayor'), 'Posible ingreso', '');
+  const bases = [...new Set(T.filter(x => !x.exacto).map(x => x.base))].sort();
+  $('av-stock').innerHTML = `<div class="aviso">Base usada: ${bases.length ? 'SK oficial del ' + bases.map(fCorta).join(', ') : 'SK oficial del mismo día'}. Las fechas sin SK oficial dentro de ${MAX_BASE} días anteriores no se evalúan.</div>`;
+  const ps = new Map(); T.forEach(x => { const s = x.sup || '(sin supervisor)'; const y = ps.get(s) || { s, n: 0, ok: 0, sin: 0, nodesc: 0, menor: 0, ing: 0 }; y.n++; if (x.est === 'ok') y.ok++; else if (x.est === 'mayor') y.ing++; else y[x.est]++; ps.set(s, y); });
+  $('t-st-sup').innerHTML = [...ps.values()].sort((a, b) => (b.n - b.ok) - (a.n - a.ok)).map(y => `<tr><td><b>${esc(y.s)}</b></td><td class="n">${y.n}</td><td class="n">${y.ok}</td><td class="n">${y.n - y.ok}</td><td class="n">${y.sin}</td><td class="n">${y.nodesc}</td><td class="n">${y.menor}</td><td class="n">${y.ing}</td></tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px">Sin datos en el rango</td></tr>';
+  const sev = x => ({ sin: 3, menor: 3, nodesc: 2, ing: 1, mayor: 1, ok: 0 }[x.est]);
+  const V = L.slice().sort((a, b) => b.fecha.localeCompare(a.fecha) || sev(b) - sev(a) || Math.abs(b.dif) - Math.abs(a.dif)).slice(0, 400);
+  $('t-st').innerHTML = V.map(x => `<tr><td>${fCorta(x.fecha)}</td><td>${esc(x.cta)}</td><td>${esc(x.sup || '—')}</td><td>${esc(x.pos)}</td><td>${esc(x.modelo)}</td><td class="n">${fmt(x.q0)}</td><td>${x.exacto ? 'mismo día' : fCorta(x.base)}</td><td class="n">${x.exacto ? '—' : fmt(x.vt)}</td><td class="n">${fmt(x.esp)}</td><td class="n">${x.rs === null ? '—' : fmt(x.rs)}</td><td class="n">${x.rs === null ? '—' : (x.dif > 0 ? '+' : '') + fmt(x.dif)}</td><td><span class="chip ${ST_EST[x.est][1]}">${ST_EST[x.est][0]}</span>${x.nota ? `<div style="font-size:11px;color:var(--muted)">${esc(x.nota)}</div>` : ''}</td></tr>`).join('') || '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:18px">Sin casos con este filtro</td></tr>';
+  if (L.length > V.length) $('t-st').innerHTML += `<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:10px">Se muestran ${V.length} de ${L.length}. Usa los filtros o descarga el Excel.</td></tr>`;
+}
+function descargarStock() {
+  const L = STK.filter(x => enRango(x) && (!$('f-cta').value || x.cta === $('f-cta').value) && (!$('f-sup').value || (x.sup || '(sin supervisor)') === $('f-sup').value) && (!$('f-pos').value.trim() || nm(x.pos).includes(nm($('f-pos').value.trim()))));
+  if (!L.length) { aviso('No hay casos en el rango'); return; }
+  const fila = x => [x.fecha, x.cta, x.acc, x.pos, x.sup, x.modelo, x.q0, x.exacto ? x.fecha : x.base, x.exacto ? '' : x.vt, x.esp, x.rs === null ? '' : x.rs, x.rs === null ? '' : x.dif, ST_EST[x.est][0], x.nota];
+  const h = ['fecha', 'carga', 'account_vv', 'pos_vv', 'supervisor', 'group_model', 'sk_oficial_base', 'fecha_base', 'ventas_reportadas', 'stock_esperado', 'stock_reportado', 'diferencia', 'estado', 'nota'];
+  const wb = XLSX.utils.book_new(), add = (n, r) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([h, ...r]), n);
+  add('observados', L.filter(x => x.est !== 'ok').map(fila)); add('todos', L.map(fila));
+  XLSX.writeFile(wb, `stock_validado_${$('f-desde').value}_a_${$('f-hasta').value}.xlsx`);
+}
+
 /* asignación vigente de una unidad: la corregida si existe, si no la calculada */
 function asignacion(u) {
   const o = OVR[u.key]; if (!o) return u.alloc;
@@ -295,7 +389,7 @@ function iniciarFiltros() {
   $('f-hasta').value = max; $('f-desde').value = max.slice(0, 8) + '01';
   const ctas = [...new Set(UNITS.map(u => u.cta))].sort();
   $('f-cta').innerHTML = '<option value="">Todas</option>' + ctas.map(c => `<option>${esc(c)}</option>`).join('');
-  ['f-desde', 'f-hasta', 'f-cta', 'f-sup', 'f-est'].forEach(i => $(i).addEventListener('change', render));
+  ['f-desde', 'f-hasta', 'f-cta', 'f-sup', 'f-est', 'f-ste'].forEach(i => $(i).addEventListener('change', render));
   $('f-pos').addEventListener('input', render);
 }
 function poblarSup() {
@@ -313,7 +407,7 @@ function filtradas(conEstado) {
 function render() {
   if ($('app').style.display !== 'block') return;
   const tab = document.querySelector('.tab.on').dataset.t;
-  if (tab === 'resumen') renderResumen(); else if (tab === 'rev') renderRev(); else renderDesc();
+  if (tab === 'resumen') renderResumen(); else if (tab === 'rev') renderRev(); else if (tab === 'stock') renderStock(); else renderDesc();
 }
 function renderResumen() {
   const L = filtradas(false), pend = L.filter(u => estadoDe(u) === 'rev'), cor = L.filter(u => estadoDe(u) === 'cor');
