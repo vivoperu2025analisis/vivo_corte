@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Validación SO oficial vs Corte 3 — VIVO</title>
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<!-- cobertura (promotores de cada POS) y SO oficial, los mismos archivos que ya publica el analista -->
+<script>document.write('<script src="datos.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="oficial.js?v=' + Date.now() + '"><\/script>');</script>
+<style>
+:root { --bg:#f4f6ff; --bg2:#eaeefc; --surface:#fff; --border:#d4daff; --ink:#0d1540; --ink2:#2d3a6e; --muted:#7a85b8; --accent:#1e46e6;
+  --good:#1a6b3a; --good-bg:#e8f5ed; --warn:#b87800; --warn-bg:#fef3d0; --bad:#b3261e; --bad-bg:#fdeceb; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--ink); font-family:'Exo 2',sans-serif; min-height:100vh; padding-bottom:60px; }
+.topbar { background:#000; color:#fff; padding:10px 32px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; flex-wrap:wrap; gap:8px; }
+.brand { font-weight:800; font-size:15px; letter-spacing:.04em; display:flex; align-items:center; gap:10px; }
+.dot { width:8px; height:8px; border-radius:50%; background:#33d17a; box-shadow:0 0 8px #33d17a; } .dot.off { background:#d13333; box-shadow:0 0 8px #d13333; }
+.top-right { display:flex; align-items:center; gap:12px; font-size:12px; color:rgba(255,255,255,.55); }
+.btn { background:rgba(30,70,230,.25); border:1px solid rgba(77,110,240,.6); color:#fff; font-family:inherit; font-weight:700; font-size:12px; padding:7px 14px; border-radius:8px; cursor:pointer; }
+.hero { background:#000; color:#fff; padding:24px 32px 0; }
+.hero h1 { font-weight:800; font-size:clamp(22px,3.4vw,32px); } .hero h1 span { color:#1e46e6; }
+.hero p { color:rgba(255,255,255,.5); font-size:13px; margin-top:6px; max-width:900px; line-height:1.6; }
+.tabs { display:flex; gap:4px; margin-top:18px; overflow-x:auto; }
+.tab { background:transparent; border:none; color:rgba(255,255,255,.55); font-family:inherit; font-weight:700; font-size:13px; padding:11px 20px; cursor:pointer; border-radius:10px 10px 0 0; white-space:nowrap; }
+.tab.on { background:var(--bg); color:var(--ink); }
+.main { max-width:1320px; margin:0 auto; padding:22px 20px 0; }
+.pane { display:none; } .pane.on { display:block; }
+.filters { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px; margin-bottom:18px; }
+.field { display:flex; flex-direction:column; gap:5px; min-width:130px; }
+.field label { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.field select, .field input { background:var(--bg); border:1.5px solid var(--border); border-radius:8px; padding:8px 11px; font-family:inherit; font-size:13px; font-weight:600; color:var(--ink); outline:none; width:100%; }
+.fstatus { margin-left:auto; font-size:11px; color:var(--muted); text-align:right; }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:22px; }
+.kpi { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+.kpi .v { font-size:26px; font-weight:800; line-height:1; margin-bottom:4px; } .kpi .l { font-size:10px; color:var(--muted); font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
+.kpi.ok .v { color:var(--good); } .kpi.mal .v { color:var(--bad); } .kpi.so .v { color:var(--accent); } .kpi.w .v { color:var(--warn); }
+.sec { font-weight:700; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:6px 0 12px; display:flex; align-items:center; gap:10px; }
+.sec::after { content:''; flex:1; height:1px; background:var(--border); }
+.tw { background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:auto; margin-bottom:24px; max-height:680px; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th { padding:9px 12px; text-align:left; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; background:var(--bg2); color:var(--muted); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:2; white-space:nowrap; }
+td { padding:7px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+th.n, td.n { text-align:right; } tbody tr:hover td { background:#fafbff; }
+.chip { display:inline-block; border-radius:6px; padding:2px 8px; margin:2px 4px 2px 0; font-size:11.5px; font-weight:700; background:var(--bg2); border:1px solid var(--border); }
+.chip.g { background:var(--good-bg); color:var(--good); border-color:#b8dfc4; } .chip.w { background:var(--warn-bg); color:var(--warn); border-color:#f0d58a; } .chip.b { background:var(--bad-bg); color:var(--bad); border-color:#f0b4b0; }
+.asg { display:flex; flex-wrap:wrap; gap:6px 10px; min-width:260px; }
+.asg label { display:flex; align-items:center; gap:5px; font-size:12px; font-weight:600; }
+.asg input { width:62px; padding:4px 6px; border:1.5px solid var(--border); border-radius:6px; font:inherit; font-weight:700; text-align:right; }
+.asg input.edit { border-color:var(--warn); background:var(--warn-bg); }
+.suma { font-size:11px; margin-top:4px; font-weight:700; } .suma.ok { color:var(--good); } .suma.mal { color:var(--bad); }
+.cbtn { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:6px 12px; font-family:inherit; font-weight:700; font-size:12px; cursor:pointer; white-space:nowrap; margin:2px 4px 2px 0; }
+.cbtn.sec2 { background:#fff; color:var(--accent); border:1.5px solid var(--accent); } .cbtn:disabled { opacity:.35; cursor:default; }
+.big { padding:11px 20px; font-size:14px; }
+.hint { font-size:12.5px; color:var(--muted); margin:-2px 0 14px; line-height:1.7; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px 20px; margin-bottom:22px; }
+.card h3 { font-size:14px; margin-bottom:8px; } .card p, .card li { font-size:13px; line-height:1.7; color:var(--ink2); } .card ol { margin:6px 0 0 20px; }
+.aviso { font-size:13px; line-height:1.5; padding:10px 14px; border-radius:8px; border-left:3px solid var(--warn); background:var(--warn-bg); color:#6b4700; margin-bottom:12px; }
+.aviso.ok { background:var(--good-bg); border-color:var(--good); color:var(--good); } .aviso.mal { background:var(--bad-bg); border-color:var(--bad); color:var(--bad); }
+#toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:#0d1540; color:#fff; padding:10px 18px; border-radius:20px; font-size:13px; font-weight:700; opacity:0; pointer-events:none; transition:opacity .2s; z-index:300; } #toast.on { opacity:1; }
+#gate, #estado { max-width:420px; margin:70px auto; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:30px; text-align:center; }
+#gate h2 { font-size:20px; font-weight:800; margin-bottom:6px; } #gate p { color:var(--muted); font-size:13px; margin-bottom:18px; }
+#gate input { width:100%; text-align:center; letter-spacing:.2em; margin-bottom:12px; background:var(--bg); border:1.5px solid var(--border); border-radius:8px; padding:11px; font-family:inherit; font-size:16px; font-weight:600; outline:none; }
+#gate button { width:100%; padding:12px; background:var(--accent); color:#fff; border:none; border-radius:9px; font-family:inherit; font-weight:700; font-size:14px; cursor:pointer; }
+.err { color:var(--bad); font-size:12.5px; font-weight:600; min-height:18px; margin-top:10px; }
+@media (max-width:860px) { .main { padding:14px 10px 0; } .topbar { padding:10px 14px; } .hero { padding:18px 14px 0; } th, td { padding:7px 8px; } .kpi .v { font-size:22px; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand"><div class="dot off" id="dot"></div> VIVO — Validación SO oficial</div>
+  <div class="top-right"><span id="upd">Sin datos</span><button class="btn" id="btn-act" onclick="cargar(false)" style="display:none">Actualizar BD</button><button class="btn" id="btn-salir" onclick="salir()" style="display:none">Salir</button></div>
+</div>
+<div class="hero">
+  <h1>Validación <span>SO oficial vs Corte 3</span></h1>
+  <p>Cruza el SO oficial con lo que cargó cada supervisor en el Corte 3 y reparte las unidades oficiales entre los promotores de cada POS según lo que cada uno reportó. Corriges lo que haga falta y descargas el SO validado para el Performance.</p>
+  <div class="tabs" id="tabs" style="display:none">
+    <button class="tab on" data-t="resumen" onclick="irTab('resumen')">Resumen</button>
+    <button class="tab" data-t="rev" onclick="irTab('rev')">Revisar y corregir</button>
+    <button class="tab" data-t="desc" onclick="irTab('desc')">Descargar</button>
+  </div>
+</div>
+
+<div id="gate">
+  <h2>Acceso restringido</h2>
+  <p>Solo analistas y especialistas. Ingresá tu código personal.</p>
+  <input type="password" id="pin" placeholder="••••••••" autocomplete="off" onkeydown="if(event.key==='Enter') entrar()">
+  <button onclick="entrar()">Entrar →</button>
+  <div class="err" id="gate-err"></div>
+</div>
+<div id="toast"></div>
+
+<div class="main" id="app" style="display:none">
+  <div class="filters">
+    <div class="field"><label>Desde</label><input type="date" id="f-desde"></div>
+    <div class="field"><label>Hasta</label><input type="date" id="f-hasta"></div>
+    <div class="field"><label>Carga</label><select id="f-cta"><option value="">Todas</option></select></div>
+    <div class="field"><label>Supervisor</label><select id="f-sup"><option value="">Todos</option></select></div>
+    <div class="field"><label>POS (buscar)</label><input type="text" id="f-pos" placeholder="Escribí para buscar…" autocomplete="off"></div>
+    <div class="field" id="fw-est"><label>Estado</label><select id="f-est"><option value="rev">Por revisar</option><option value="cor">Corregidos</option><option value="ok">Sin observaciones</option><option value="">Todos</option></select></div>
+    <div class="fstatus" id="fstatus"></div>
+  </div>
+
+  <div class="pane on" id="p-resumen">
+    <div id="av-resumen"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="sec">Cómo se repartió el SO oficial</div>
+    <p class="hint">Cada unidad oficial (fecha × POS × modelo) se reparte entre los promotores según lo que reportaron en el Corte 3 ese mismo POS y modelo. Si hay que redondear, la unidad que sobra va primero al que más reportó. La suma por promotor siempre da el total oficial.</p>
+    <div class="tw"><table><thead><tr><th>Método</th><th>Qué significa</th><th class="n">Unidades oficiales</th><th class="n">Casos</th></tr></thead><tbody id="t-met"></tbody></table></div>
+    <div class="sec">Por supervisor</div>
+    <div class="tw"><table><thead><tr><th>Supervisor</th><th class="n">Oficial</th><th class="n">Reportado Corte 3</th><th class="n">Diferencia</th><th class="n">Casos por revisar</th><th class="n">Corregidos</th></tr></thead><tbody id="t-sup"></tbody></table></div>
+  </div>
+
+  <div class="pane" id="p-rev">
+    <p class="hint" id="rev-hint"></p>
+    <div class="tw"><table><thead><tr><th>Fecha</th><th>Carga</th><th>POS</th><th>Modelo</th><th class="n">Reportado</th><th class="n">Oficial</th><th>Observación</th><th>Asignación por promotor (editable)</th><th></th></tr></thead><tbody id="t-rev"></tbody></table></div>
+  </div>
+
+  <div class="pane" id="p-desc">
+    <div class="card">
+      <h3>SO validado para el Performance</h3>
+      <p id="desc-info"></p>
+      <div style="margin-top:12px"><button class="cbtn big" id="b-xls" onclick="descargarExcel()">⬇ Excel validado</button><button class="cbtn big sec2" id="b-js" onclick="descargarJs()">⬇ validado.js (para GitHub)</button></div>
+      <ol style="margin-top:14px">
+        <li><b>Excel validado</b>: hoja <code>so_validado</code> con <code>fecha, account_vv, pos_vv, user_vw_pro, group_model, qty</code>, más las hojas <code>detalle</code> (método y observaciones) y <code>pendientes</code>.</li>
+        <li>Incluye el rango de fechas elegido arriba y <b>todos</b> los casos de ese rango, sin importar el filtro de estado, supervisor o POS.</li>
+        <li>Las correcciones se guardan en este navegador. Puedes pasarlas a otra computadora con los botones de abajo.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Correcciones guardadas</h3>
+      <p id="cor-info"></p>
+      <div style="margin-top:10px"><button class="cbtn sec2" onclick="descargarCorr()">⬇ Guardar correcciones (.json)</button><button class="cbtn sec2" onclick="document.getElementById('f-corr').click()">⬆ Cargar correcciones</button><button class="cbtn sec2" onclick="borrarCorr()">Borrar todas</button></div>
+      <input type="file" id="f-corr" accept=".json" hidden onchange="cargarCorr(this)">
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════ CONFIGURACIÓN ══════════ */
+const APPS_URL = 'https://script.google.com/macros/s/AKfycbxs69g66F3apE2ra9uVq-f49QYMgE3fTv3XqT68NmC6XDXqPGO-0dSp56HdSukn9sSMDg/exec';   // el mismo del dashboard de cortes
+const TZ = 'America/Lima';
+const CORTE = /3/;                 // solo el Corte 3
+const MAX_FILAS = 300;             // filas que se dibujan en "Revisar"
+const LS_KEY = 'vivo_validador_v1';
+
+/* ══════════ AUXILIARES ══════════ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const norm = s => String(s ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[\s_-]+/g, '');
+const nm = s => norm(s).replace(/[,.]/g, '');
+const kAP = (a, p) => norm(a) + '|' + norm(p);
+const kPro = v => String(v ?? '').trim().replace(/\.0+$/, '').toLowerCase().replace(/\s+/g, '');
+const fmt = n => (Math.round(n * 100) / 100).toLocaleString('es-PE');
+const num = v => { const n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+const hoyLima = () => new Date().toLocaleDateString('sv-SE', { timeZone: TZ });
+const fCorta = iso => iso.split('-').reverse().join('/');
+function sumaDias(iso, d) { const [y, m, dd] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd + d)).toISOString().slice(0, 10); }
+const diaSemana = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+const nomBonito = s => { const t = String(s || '').trim(); if (!t) return ''; const [a, ...r] = t.split(' '); return r.length ? a + ', ' + r.join(' ') : a; };
+function aviso(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => e.classList.remove('on'), 2200); }
+function bajar(texto, nombre, tipo) { const url = URL.createObjectURL(new Blob([texto], { type: tipo })); const a = document.createElement('a'); a.href = url; a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1500); }
+
+/* ══════════ ESTADO ══════════ */
+let PIN = '', BDR = [], UNITS = [], NOMBRE = new Map(), COBP = new Map(), CTA = new Map(), OVR = {}, VISTA = [], PEND_FILAS = 0, timer = null;
+try { OVR = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch (e) { OVR = {}; }
+const guardarOvr = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(OVR)); return true; } catch (e) { aviso('No se pudo guardar en este navegador'); return false; } };
+
+/* ══════════ ACCESO Y CARGA ══════════ */
+function entrar() {
+  const p = $('pin').value.trim();
+  if (!p) { $('gate-err').textContent = 'Ingresá el código.'; return; }
+  PIN = p; $('gate-err').textContent = 'Verificando…'; cargar(true);
+}
+async function cargar(primera) {
+  if (!window.OFICIAL_VIVO) { $('gate-err').textContent = 'No encontré oficial.js. Genéralo en el panel del analista y súbelo a GitHub.'; return; }
+  try {
+    const res = await fetch(APPS_URL + '?pin=' + encodeURIComponent(PIN) + (primera === true ? '&ev=ingreso' : '') + '&t=' + Date.now());
+    const j = await res.json();
+    if (!j.ok) { if (primera === true || /PIN/.test(j.error || '')) { limpiar(); mostrarGate(j.error || 'No se pudo entrar.'); } else aviso(j.error); return; }
+    if (!/analista|especialista/.test(norm(j.puesto || ''))) { limpiar(); mostrarGate('Esta web es solo para analistas y especialistas.'); return; }
+    try { sessionStorage.setItem('vivo_valid_pin', PIN); } catch (e) {}
+    prepararBD(j.campos, j.rows);
+    prepararCobertura();
+    calcular();
+    $('gate').style.display = 'none'; $('app').style.display = 'block'; $('tabs').style.display = 'flex'; $('btn-act').style.display = ''; $('btn-salir').style.display = '';
+    $('dot').classList.remove('off');
+    $('upd').textContent = `${j.usuario || ''} · BD actualizada ${new Date().toLocaleTimeString('es-PE', { timeZone: TZ })}`;
+    if (!$('f-desde').value) iniciarFiltros();
+    poblarSup(); render();
+  } catch (e) { mostrarGate('No se pudo conectar. Revisá tu conexión o la URL del Apps Script.'); }
+}
+function limpiar() { PIN = ''; try { sessionStorage.removeItem('vivo_valid_pin'); } catch (e) {} }
+function mostrarGate(msg) { $('app').style.display = 'none'; $('tabs').style.display = 'none'; $('btn-act').style.display = 'none'; $('btn-salir').style.display = 'none'; $('gate').style.display = 'block'; $('gate-err').textContent = msg || ''; $('pin').value = ''; }
+function salir() { limpiar(); BDR = []; UNITS = []; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; irTab('resumen'); mostrarGate(''); $('pin').focus(); }
+function irTab(t) { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); $('fw-est').style.display = t === 'rev' ? '' : 'none'; render(); }
+
+function prepararBD(campos, rows) {
+  const ix = n => campos.indexOf(n);
+  BDR = rows.map(r => { const g = n => r[ix(n)];
+    return { fecha: String(g('fecha')).slice(0, 10), corte: String(g('corte')), sup: String(g('user_vw_sup') ?? '').trim(), pro: String(g('user_vw_pro') ?? '').trim().replace(/\.0+$/, ''),
+      acc: String(g('account_vv') ?? '').trim(), pos: String(g('pos_vv') ?? '').trim(), modelo: String(g('group_model') ?? '').trim(), so: num(g('so')) };
+  }).filter(r => r.fecha && r.pos && r.pro && CORTE.test(r.corte));
+}
+function prepararCobertura() {
+  NOMBRE = new Map(); COBP = new Map();
+  const D = window.DATOS_VIVO; if (!D || !Array.isArray(D.filas)) return;
+  D.filas.forEach(f => {
+    const pro = (Array.isArray(f.pro) ? f.pro : []).map(String);
+    pro.forEach((c, i) => { const n = nomBonito(Array.isArray(f.nomPro) ? f.nomPro[i] : ''); if (n && !NOMBRE.has(kPro(c))) NOMBRE.set(kPro(c), n); });
+    const k = kAP(f.acc, f.pos);
+    if (!COBP.has(k)) COBP.set(k, { pros: pro.filter(c => !/^sin\s*c/i.test(c)), sup: f.nomSup || f.sup || '', zone: f.zone });
+  });
+}
+const nomPro = c => c === 'SIN ASIGNAR' ? 'Sin asignar' : (NOMBRE.get(kPro(c)) || c);
+
+/* ══════════ CÁLCULO ══════════ */
+/* reparte q unidades enteras según los pesos; lo que sobra del redondeo va primero al que más reportó */
+function repartir(q, pesos) {   // pesos: [{k, w}] → {k: unidades}
+  const W = pesos.reduce((s, p) => s + p.w, 0), out = {};
+  if (!W) return out;
+  if (!Number.isInteger(q)) { pesos.forEach(p => out[p.k] = Math.round(q * p.w / W * 1000) / 1000); return out; }
+  pesos.forEach(p => { out[p.k] = Math.floor(q * p.w / W + 1e-9); });
+  let resto = q - Object.values(out).reduce((s, v) => s + v, 0);
+  [...pesos].sort((a, b) => b.w - a.w || String(a.k).localeCompare(String(b.k))).forEach(p => { if (resto > 0) { out[p.k]++; resto--; } });
+  return out;
+}
+const METODOS = {
+  prop:  ['Proporcional al modelo', 'El oficial se reparte según lo que cada promotor reportó en ese mismo POS y modelo.', 'g'],
+  posp:  ['Proporcional al POS', 'Nadie reportó ese modelo; se reparte según lo reportado en el POS (otros modelos) en el período.', 'w'],
+  pare:  ['Parejo (sin reporte)', 'El supervisor no reportó nada en el POS: se reparte parejo entre los promotores de la cobertura.', 'w'],
+  sina:  ['Sin asignar', 'No hay reporte ni promotores en la cobertura: no hay a quién asignar.', 'b'],
+  solo:  ['Reportado sin oficial', 'El supervisor reportó venta que el oficial no trae (0 unidades oficiales).', 'b']
+};
+function calcular() {
+  const O = window.OFICIAL_VIVO, fu = O.fuentes || {}, disp = new Map(); CTA = new Map();
+  const dsp = a => { const k = norm(a); if (!disp.has(k)) disp.set(k, { r: [], f: new Set(), sem: false }); return disp.get(k); };
+  Object.values(fu).filter(f => f.tipo === 'so').forEach(f => (f.cuentas || []).forEach(a => { const d = dsp(a); d.r.push([f.desde, f.hasta]); (f.fechas || []).forEach(x => d.f.add(x)); if (f.periodo === 'semanal') d.sem = true; }));
+  Object.values(fu).forEach(f => (f.cuentas || []).forEach(a => { if (!CTA.has(norm(a))) CTA.set(norm(a), String(f.cuenta || '').toUpperCase()); }));
+  if (!Object.keys(fu).length) O.so.forEach(x => { const d = dsp(x[1]); d.r.push([x[0], x[0]]); d.f.add(x[0]); });
+  /* fecha de cierre del período al que pertenece una fecha (el mismo día; en cuentas semanales, el domingo / cierre de mes) */
+  const cierre = (acc, fecha) => {
+    const d = disp.get(norm(acc)); if (!d || !d.r.some(([i, h]) => fecha >= i && fecha <= h)) return '';
+    if (!d.sem) return fecha;
+    let best = ''; d.f.forEach(x => { if (x >= fecha && x <= sumaDias(fecha, 6) && (!best || x < best)) best = x; });
+    return best || sumaDias(fecha, (7 - diaSemana(fecha)) % 7);
+  };
+  const U = new Map(), posRep = new Map();
+  const get = (f, a, p, m) => { const k = f + '|' + kAP(a, p) + '|' + norm(m); let u = U.get(k); if (!u) { u = { key: k, fecha: f, acc: a, pos: p, modelo: m, O: 0, rep: new Map(), sup: '' }; U.set(k, u); } return u; };
+  O.so.forEach(([f, a, p, m, q]) => { const u = get(f, a, p, m); u.O += q; u.acc = a; u.pos = p; u.modelo = m; });
+  BDR.forEach(r => {
+    if (r.so <= 0) return;
+    const e = cierre(r.acc, r.fecha); if (!e) return;
+    const u = get(e, r.acc, r.pos, r.modelo); const k = kPro(r.pro);
+    const x = u.rep.get(k) || { cod: r.pro, q: 0 }; x.q += r.so; u.rep.set(k, x);
+    if (!u.sup) u.sup = r.sup;
+    const pk = e + '|' + kAP(r.acc, r.pos); const m = posRep.get(pk) || new Map(); const y = m.get(k) || { cod: r.pro, q: 0 }; y.q += r.so; m.set(k, y); posRep.set(pk, m);
+  });
+  UNITS = [...U.values()].map(u => {
+    const cob = COBP.get(kAP(u.acc, u.pos));
+    u.supNom = cob ? (cob.sup || u.sup) : u.sup; u.cta = CTA.get(norm(u.acc)) || 'OM'; u.cobPros = cob ? cob.pros : [];
+    u.repTot = [...u.rep.values()].reduce((s, x) => s + x.q, 0); u.flags = [];
+    u.alloc = new Map();
+    if (u.O === 0) { u.metodo = 'solo'; }
+    else {
+      let pesos = [...u.rep.values()].filter(x => x.q > 0).map(x => ({ k: kPro(x.cod), cod: x.cod, w: x.q })); u.metodo = 'prop';
+      if (!pesos.length) {
+        const pm = posRep.get(u.fecha + '|' + kAP(u.acc, u.pos));
+        if (pm && pm.size) { pesos = [...pm.values()].map(x => ({ k: kPro(x.cod), cod: x.cod, w: x.q })); u.metodo = 'posp'; }
+      }
+      if (!pesos.length) {
+        if (u.cobPros.length) { pesos = u.cobPros.map(c => ({ k: kPro(c), cod: c, w: 1 })); u.metodo = 'pare'; }
+        else { pesos = [{ k: 'sinasignar', cod: 'SIN ASIGNAR', w: 1 }]; u.metodo = 'sina'; }
+      }
+      const sg = u.O < 0 ? -1 : 1, r = repartir(Math.abs(u.O), pesos);   // los ajustes negativos del oficial (devoluciones) se reparten igual, con signo
+      pesos.forEach(p => { if (r[p.k] > 0) u.alloc.set(p.k, { cod: p.cod, q: sg * r[p.k] }); });
+      if (u.O < 0) u.flags.push('Ajuste negativo del oficial (devolución)');
+    }
+    if (cob && cob.pros.length) [...u.rep.values()].forEach(x => { if (!cob.pros.map(kPro).includes(kPro(x.cod))) u.flags.push(`${nomPro(x.cod)} no figura en la cobertura de este POS`); });
+    u.revisar = u.metodo !== 'prop' || u.flags.length > 0;
+    return u;
+  }).sort((a, b) => b.fecha.localeCompare(a.fecha) || a.pos.localeCompare(b.pos, 'es') || a.modelo.localeCompare(b.modelo));
+}
+/* asignación vigente de una unidad: la corregida si existe, si no la calculada */
+function asignacion(u) {
+  const o = OVR[u.key]; if (!o) return u.alloc;
+  const m = new Map(); Object.entries(o).forEach(([k, v]) => { if (v.q !== 0) m.set(k, v); }); return m;
+}
+
+/* ══════════ FILTROS ══════════ */
+function iniciarFiltros() {
+  const fs = UNITS.map(u => u.fecha).sort(); const max = fs[fs.length - 1] || hoyLima();
+  $('f-hasta').value = max; $('f-desde').value = max.slice(0, 8) + '01';
+  const ctas = [...new Set(UNITS.map(u => u.cta))].sort();
+  $('f-cta').innerHTML = '<option value="">Todas</option>' + ctas.map(c => `<option>${esc(c)}</option>`).join('');
+  ['f-desde', 'f-hasta', 'f-cta', 'f-sup', 'f-est'].forEach(i => $(i).addEventListener('change', render));
+  $('f-pos').addEventListener('input', render);
+}
+function poblarSup() {
+  const prev = $('f-sup').value, l = [...new Set(UNITS.map(u => u.supNom || '(sin supervisor)'))].sort((a, b) => a.localeCompare(b, 'es'));
+  $('f-sup').innerHTML = '<option value="">Todos</option>' + l.map(s => `<option>${esc(s)}</option>`).join(''); if (l.includes(prev)) $('f-sup').value = prev;
+}
+const enRango = u => (!$('f-desde').value || u.fecha >= $('f-desde').value) && (!$('f-hasta').value || u.fecha <= $('f-hasta').value);
+const estadoDe = u => OVR[u.key] ? 'cor' : (u.revisar ? 'rev' : 'ok');
+function filtradas(conEstado) {
+  const sup = $('f-sup').value, cta = $('f-cta').value, pos = $('f-pos').value.trim(), est = conEstado ? $('f-est').value : '';
+  return UNITS.filter(u => enRango(u) && (!cta || u.cta === cta) && (!sup || (u.supNom || '(sin supervisor)') === sup) && (!pos || nm(u.pos).includes(nm(pos))) && (!est || estadoDe(u) === est));
+}
+
+/* ══════════ RENDER ══════════ */
+function render() {
+  if ($('app').style.display !== 'block') return;
+  const tab = document.querySelector('.tab.on').dataset.t;
+  if (tab === 'resumen') renderResumen(); else if (tab === 'rev') renderRev(); else renderDesc();
+}
+function renderResumen() {
+  const L = filtradas(false), pend = L.filter(u => estadoDe(u) === 'rev'), cor = L.filter(u => estadoDe(u) === 'cor');
+  const tO = L.reduce((s, u) => s + u.O, 0), tR = L.reduce((s, u) => s + u.repTot, 0);
+  const asig = L.reduce((s, u) => s + [...asignacion(u).values()].reduce((a, x) => a + x.q, 0), 0);
+  const sinA = L.reduce((s, u) => s + [...asignacion(u).entries()].filter(([k]) => k === 'sinasignar').reduce((a, [, x]) => a + x.q, 0), 0);
+  $('fstatus').innerHTML = `<b>${L.length}</b> casos (fecha × POS × modelo)`;
+  const kp = (v, l, c) => `<div class="kpi ${c || ''}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  $('kpis').innerHTML = kp(fmt(tO), 'SO oficial', 'so') + kp(fmt(tR), 'SO reportado (Corte 3)') + kp((tR - tO > 0 ? '+' : '') + fmt(tR - tO), 'Diferencia reportado − oficial', Math.abs(tR - tO) < 1 ? 'ok' : 'w') + kp(fmt(asig), 'Asignado a promotores', 'ok') +
+    kp(fmt(sinA), 'Sin asignar', sinA ? 'mal' : 'ok') + kp(pend.length, 'Casos por revisar', pend.length ? 'w' : 'ok') + kp(cor.length, 'Corregidos a mano');
+  const av = [];
+  if (Math.abs(asig - tO) > 0.5) av.push(['mal', `El total asignado (${fmt(asig)}) no coincide con el oficial (${fmt(tO)}). Revisa las correcciones.`]);
+  else av.push(['ok', `Todo el SO oficial del rango (${fmt(tO)} unidades) está asignado a promotores.`]);
+  $('av-resumen').innerHTML = av.map(([c, m]) => `<div class="aviso ${c}">${esc(m)}</div>`).join('');
+  const met = {}; L.forEach(u => { const m = met[u.metodo] = met[u.metodo] || { q: 0, n: 0 }; m.q += u.O; m.n++; });
+  $('t-met').innerHTML = Object.keys(METODOS).filter(k => met[k]).map(k => `<tr><td><span class="chip ${METODOS[k][2]}">${METODOS[k][0]}</span></td><td>${METODOS[k][1]}</td><td class="n">${fmt(met[k].q)}</td><td class="n">${met[k].n}</td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px">Sin casos en el rango.</td></tr>';
+  const ps = new Map(); L.forEach(u => { const s = u.supNom || '(sin supervisor)'; const x = ps.get(s) || { s, o: 0, r: 0, p: 0, c: 0 }; x.o += u.O; x.r += u.repTot; if (estadoDe(u) === 'rev') x.p++; if (estadoDe(u) === 'cor') x.c++; ps.set(s, x); });
+  $('t-sup').innerHTML = [...ps.values()].sort((a, b) => b.p - a.p || a.s.localeCompare(b.s, 'es')).map(x => `<tr><td><b>${esc(x.s)}</b></td><td class="n">${fmt(x.o)}</td><td class="n">${fmt(x.r)}</td><td class="n">${x.r - x.o > 0 ? '+' : ''}${fmt(x.r - x.o)}</td><td class="n">${x.p}</td><td class="n">${x.c}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px">Sin casos.</td></tr>';
+}
+function filaRev(u) {
+  const as = asignacion(u), est = estadoDe(u);
+  const codigos = new Map();   // todos los promotores posibles de la fila
+  [...as.entries()].forEach(([k, v]) => codigos.set(k, v.cod));
+  [...u.rep.entries()].forEach(([k, v]) => codigos.set(k, v.cod));
+  u.cobPros.forEach(c => codigos.set(kPro(c), c));
+  if (u.metodo === 'sina' || as.has('sinasignar')) codigos.set('sinasignar', 'SIN ASIGNAR');
+  const obs = [`<span class="chip ${METODOS[u.metodo][2]}">${METODOS[u.metodo][0]}</span>`, ...u.flags.map(f => `<span class="chip b">${esc(f)}</span>`)];
+  if (est === 'cor') obs.unshift('<span class="chip g">Corregido</span>');
+  const inputs = [...codigos.entries()].map(([k, cod]) => {
+    const rep = u.rep.get(k); const v = as.get(k) ? as.get(k).q : 0;
+    return `<label title="${rep ? 'Reportó ' + rep.q : 'No reportó'}">${esc(nomPro(cod))}${rep ? ` <small style="color:var(--muted)">(rep. ${fmt(rep.q)})</small>` : ''}<input type="number" step="1" class="qin" data-k="${esc(k)}" data-c="${esc(cod)}" value="${v}"></label>`;
+  }).join('');
+  return `<tr data-key="${esc(u.key)}"><td>${fCorta(u.fecha)}</td><td>${esc(u.cta)}</td><td><b>${esc(u.pos)}</b><br><small style="color:var(--muted)">${esc(u.supNom || '')}</small></td><td>${esc(u.modelo)}</td><td class="n">${fmt(u.repTot)}</td><td class="n"><b>${fmt(u.O)}</b></td><td>${obs.join('')}</td>` +
+    `<td><div class="asg">${inputs}</div><div class="suma ok" data-o="${u.O}">Suma ${fmt(u.O)} de ${fmt(u.O)}</div></td><td><button class="cbtn" data-a="g" disabled>Guardar</button>${OVR[u.key] ? '<button class="cbtn sec2" data-a="r">Restaurar</button>' : ''}</td></tr>`;
+}
+function renderRev() {
+  const L = filtradas(true); VISTA = L;
+  $('fstatus').innerHTML = `<b>${L.length}</b> casos`;
+  $('rev-hint').innerHTML = `Cada fila es una unidad oficial (fecha × POS × modelo). La asignación propuesta ya reparte el oficial entre los promotores; si algo está mal, cambia los números (la suma debe dar el oficial) y toca <b>Guardar</b>. Mostrando ${Math.min(L.length, MAX_FILAS)} de ${L.length}${L.length > MAX_FILAS ? ' — filtra por supervisor, carga o POS para ver el resto' : ''}.`;
+  $('t-rev').innerHTML = L.slice(0, MAX_FILAS).map(filaRev).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--good);font-weight:700;padding:18px">✔ No hay casos en este estado.</td></tr>';
+}
+/* edición en la tabla */
+document.addEventListener('input', e => {
+  if (!e.target.classList.contains('qin')) return;
+  const tr = e.target.closest('tr'), s = tr.querySelector('.suma'), o = +s.dataset.o;
+  const tot = [...tr.querySelectorAll('.qin')].reduce((a, i) => a + (parseFloat(i.value) || 0), 0);
+  e.target.classList.add('edit');
+  const ok = Math.abs(tot - o) < 1e-6;
+  s.textContent = `Suma ${fmt(tot)} de ${fmt(o)}`; s.className = 'suma ' + (ok ? 'ok' : 'mal');
+  tr.querySelector('[data-a=g]').disabled = !ok;
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const tr = b.closest('tr'), key = tr.dataset.key;
+  if (b.dataset.a === 'g') {
+    const o = {}; tr.querySelectorAll('.qin').forEach(i => { const q = parseFloat(i.value) || 0; if (q !== 0) o[i.dataset.k] = { cod: i.dataset.c, q }; });
+    OVR[key] = o; if (guardarOvr()) aviso('Corrección guardada ✓');
+  } else { delete OVR[key]; guardarOvr(); aviso('Se restauró el reparto automático'); }
+  const u = UNITS.find(x => x.key === key);
+  if (document.querySelector('#f-est').value && estadoDe(u) !== document.querySelector('#f-est').value) tr.remove(); else tr.outerHTML = filaRev(u);
+});
+
+/* ══════════ DESCARGAS ══════════ */
+function filasFinal() {
+  const L = UNITS.filter(enRango), out = [];
+  L.forEach(u => asignacion(u).forEach((v, k) => { if (v.q !== 0) out.push({ u, cod: v.cod, k, q: v.q }); }));
+  return { L, out };
+}
+function renderDesc() {
+  const { L, out } = filasFinal(), tO = L.reduce((s, u) => s + u.O, 0), tA = out.reduce((s, x) => s + x.q, 0);
+  const pend = L.filter(u => estadoDe(u) === 'rev').length, cor = L.filter(u => estadoDe(u) === 'cor').length;
+  $('desc-info').innerHTML = `Rango <b>${fCorta($('f-desde').value || '—')}</b> a <b>${fCorta($('f-hasta').value || '—')}</b>: <b>${out.length}</b> filas de promotor · SO validado <b>${fmt(tA)}</b> de <b>${fmt(tO)}</b> oficial` +
+    (Math.abs(tA - tO) > 0.5 ? ` <span class="chip b">no coincide: revisa las correcciones</span>` : ` <span class="chip g">cuadra con el oficial</span>`) + `<br>${pend} casos aún por revisar (se descargan con el reparto automático) · ${cor} corregidos a mano.`;
+  const n = Object.keys(OVR).length; $('cor-info').textContent = n ? `${n} correcciones guardadas en este navegador.` : 'Todavía no hay correcciones guardadas.';
+  $('fstatus').innerHTML = '';
+}
+function datosExport() {
+  const { L, out } = filasFinal();
+  const so = out.map(x => [x.u.fecha, x.u.acc, x.u.pos, x.cod, x.u.modelo, x.q]).sort((a, b) => a[0].localeCompare(b[0]) || a[2].localeCompare(b[2]) || a[3].localeCompare(b[3]));
+  const det = out.map(x => [x.u.fecha, x.u.acc, x.u.pos, x.u.supNom, x.cod, nomPro(x.cod), x.u.modelo, x.q, x.u.O, x.u.repTot, OVR[x.u.key] ? 'Corregido a mano' : METODOS[x.u.metodo][0], x.u.flags.join(' · ')]);
+  const pen = L.filter(u => estadoDe(u) === 'rev').map(u => [u.fecha, u.acc, u.pos, u.supNom, u.modelo, u.O, u.repTot, METODOS[u.metodo][0], u.flags.join(' · ')]);
+  return { so, det, pen };
+}
+function descargarExcel() {
+  const { so, det, pen } = datosExport(); if (!so.length) { aviso('No hay filas en el rango'); return; }
+  const wb = XLSX.utils.book_new(), add = (n, h, r) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([h, ...r]), n);
+  add('so_validado', ['fecha', 'account_vv', 'pos_vv', 'user_vw_pro', 'group_model', 'qty'], so);
+  add('detalle', ['fecha', 'account_vv', 'pos_vv', 'supervisor', 'user_vw_pro', 'promotor', 'group_model', 'qty', 'oficial_unidad', 'reportado_unidad', 'metodo', 'observaciones'], det);
+  add('pendientes', ['fecha', 'account_vv', 'pos_vv', 'supervisor', 'group_model', 'oficial', 'reportado', 'metodo', 'observaciones'], pen);
+  XLSX.writeFile(wb, `so_validado_${$('f-desde').value}_a_${$('f-hasta').value}.xlsx`);
+}
+function descargarJs() {
+  const { so } = datosExport(); if (!so.length) { aviso('No hay filas en el rango'); return; }
+  const gen = new Date().toLocaleString('sv-SE', { timeZone: TZ }).slice(0, 16);
+  bajar(`/* Generado por validador.html el ${gen} (hora Lima). Cada fila: [fecha, account_vv, pos_vv, user_vw_pro, group_model, qty]. No editar a mano. */\nwindow.VALIDADO_VIVO = {\n "generado": ${JSON.stringify(gen)},\n "desde": ${JSON.stringify($('f-desde').value)},\n "hasta": ${JSON.stringify($('f-hasta').value)},\n "columnas": ["fecha", "account_vv", "pos_vv", "user_vw_pro", "group_model", "qty"],\n "so": [\n${so.map(r => '  ' + JSON.stringify(r)).join(',\n')}\n ]\n};\n`, 'validado.js', 'text/javascript;charset=utf-8');
+}
+const descargarCorr = () => bajar(JSON.stringify(OVR), `correcciones_validacion_${hoyLima()}.json`, 'application/json');
+async function cargarCorr(inp) { const f = inp.files[0]; if (!f) return; try { const o = JSON.parse(await f.text()); Object.assign(OVR, o); guardarOvr(); aviso('Correcciones cargadas ✓'); renderDesc(); } catch (e) { aviso('Archivo inválido'); } inp.value = ''; }
+function borrarCorr() { if (!Object.keys(OVR).length) return; if (!confirm('¿Borrar todas las correcciones guardadas?')) return; OVR = {}; guardarOvr(); render(); }
+
+(function iniciar() { let p = ''; try { p = sessionStorage.getItem('vivo_valid_pin') || ''; } catch (e) {} if (p) { PIN = p; cargar(true); } $('pin').focus(); })();
+</script>
+</body>
+</html>
