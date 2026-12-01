@@ -149,7 +149,7 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
       <div class="kpi"><div class="v" id="k-cp">0</div><div class="l">CV_p</div></div>
       <div class="kpi"><div class="v" id="k-cr">0</div><div class="l">CV_r</div></div>
     </div>
-    <div class="sec">Avance del mes (último corte de cada día, hasta la fecha elegida)</div>
+    <div class="sec">Avance del mes (último corte de cada promotor por día, hasta la fecha elegida)</div>
     <div class="kpis">
       <div class="kpi so"><div class="v" id="k-mso">0</div><div class="l">SO del mes</div></div>
       <div class="kpi"><div class="v" id="k-mtg">0</div><div class="l">Meta del mes</div></div>
@@ -265,7 +265,7 @@ function prepararCobertura() {
 
 /* Ventas (Sheet BD vía Apps Script) */
 const enriquecer = o => { o.proK = kPro(o.pro); o.region = regionDe(o.zone); o.grupo = grupoDe(o.accInt); o.posK = kPos(o.zone, o.accVv, o.pos); return o; };
-/* Los cortes son ACUMULADOS: el Corte 2 trae todo lo vendido hasta ese momento (incluye el Corte 1) y el Corte 3 es el total del día.
+/* Los cortes son ACUMULADOS POR PROMOTOR: el Corte 2 de un promotor trae todo lo que vendió hasta ese momento (incluye su Corte 1) y el Corte 3 es su total del día.
    Por eso, con "Todos los cortes", el SO de cada promotor y modelo es el de su último corte cargado ese día (no se suman los cortes).
    El SK es uno solo por POS y modelo (el formulario carga un SK por POS, aunque haya dos promotores): en cada corte se queda un único valor. */
 function marcarSkUlt(arr) {
@@ -279,7 +279,7 @@ function marcarSkUlt(arr) {
   arr.forEach(r => {
     r.skC = skUno.get(kSk(r) + '|' + r.corte) === r ? r.sk : 0;          // SK del corte, una sola vez por POS y modelo
     r.skUlt = r.corte === ultSk.get(kSk(r)) ? r.skC : 0;                 // SK del último corte del día
-    r.soUlt = r.corte === ultSo.get(kSo(r)) ? r.so : 0;                  // SO del último corte del día (acumulado)
+    r.soUlt = r.corte === ultSo.get(kSo(r)) ? r.so : 0;                  // SO del último corte del promotor y modelo en el día (acumulado)
   });
   return arr;
 }
@@ -698,16 +698,17 @@ function renderCal() {
 }
 
 /* ── Calidad de datos · SO entre cortes ──
-   Los cortes son acumulados: lo que se cargó en un corte tiene que seguir (como mínimo) en los cortes siguientes del mismo día.
-   Se revisa por POS × promotor × modelo. Si el POS no cargó un corte posterior, se observa solo si ya pasó (día anterior o ya hay un corte después). */
+   Los cortes son acumulados por promotor: lo que un promotor cargó en un corte tiene que estar, como mínimo, en sus cortes siguientes del mismo día.
+   Se revisa por POS × promotor × modelo. Igual o más ventas → bien. Menos → se observa.
+   Si el promotor no cargó un corte posterior, se observa solo si ya pasó (día anterior, o el POS ya tiene un corte después). */
 let CALTAB = 'sk';
 function irCal(c) { CALTAB = c; document.querySelectorAll('.stab').forEach(b => b.classList.toggle('on', b.dataset.c === c)); $('cal-sk').style.display = c === 'sk' ? '' : 'none'; $('cal-so').style.display = c === 'so' ? '' : 'none'; render(); }
 function renderCalSo() {
   const D = F.fecha, pasado = D < hoyLima(), sup = r => (r && (r.nomSup || r.sup)) || '—';
   const dia = VREP.filter(r => r.fecha === D && r.corte >= 1 && r.corte <= 3 && geoOk(r) && proOkV(r));
-  const cortesPos = new Map(), m = new Map();
+  const cortesPro = new Map(), cortesPos = new Map(), m = new Map();
+  VREP.forEach(r => { if (r.fecha !== D) return; const kp = r.posK + '|' + r.proK; if (!cortesPro.has(kp)) cortesPro.set(kp, new Set()); cortesPro.get(kp).add(r.corte); if (!cortesPos.has(r.posK)) cortesPos.set(r.posK, new Set()); cortesPos.get(r.posK).add(r.corte); });
   dia.forEach(r => {
-    if (!cortesPos.has(r.posK)) cortesPos.set(r.posK, new Set()); cortesPos.get(r.posK).add(r.corte);
     if (!r.proK) return;
     const k = r.posK + '|' + r.proK + '|' + norm(r.modelo);
     const x = m.get(k) || { posK: r.posK, pos: r.pos, zone: r.zone, pro: r.pro, proK: r.proK, mod: r.modelo, c: [null, null, null, null] };
@@ -715,22 +716,20 @@ function renderCalSo() {
   });
   const res = []; let nRev = 0;
   m.forEach(x => {
-    const cs = cortesPos.get(x.posK), maxC = Math.max(...cs);
     if (![1, 2, 3].some(c => (x.c[c] || 0) > 0)) return;
     nRev++;
-    const obs = [];
+    const cs = cortesPro.get(x.posK + '|' + x.proK), maxPos = Math.max(...cortesPos.get(x.posK)), obs = [];
     for (const c of [2, 3]) {
-      const prev = Math.max(0, ...[1, 2].filter(p => p < c).map(p => x.c[p] || 0)), pc = [1, 2].filter(p => p < c && (x.c[p] || 0) === prev && prev > 0).pop();
-      if (!prev) continue;
-      if (!cs.has(c)) { if (pasado || maxC > c) obs.push([`El POS no cargó el Corte ${c} (en el Corte ${pc} tenía ${fmt(prev)})`, c === 3 ? 'bad' : 'warn']); continue; }
-      const cur = x.c[c];
-      if (cur === null) obs.push([`En el Corte ${c} no aparece la venta del Corte ${pc} (${fmt(prev)})`, 'bad']);
-      else if (cur < prev) obs.push([`El Corte ${c} (${fmt(cur)}) es menor que el Corte ${pc} (${fmt(prev)})`, 'bad']);
+      const prev = Math.max(0, ...[1, 2].filter(p => p < c).map(p => x.c[p] || 0)); if (!prev) continue;
+      const pc = [1, 2].filter(p => p < c && (x.c[p] || 0) === prev).pop();
+      if (!cs.has(c)) { if (pasado || maxPos > c || Math.max(...cs) > c) obs.push([`No cargó el Corte ${c} (en el Corte ${pc} tenía ${fmt(prev)})`, c === 3 ? 'bad' : 'warn']); continue; }
+      const cur = x.c[c] || 0;
+      if (cur < prev) obs.push([x.c[c] === null ? `En el Corte ${c} no aparece la venta del Corte ${pc} (${fmt(prev)})` : `El Corte ${c} (${fmt(cur)}) tiene menos que el Corte ${pc} (${fmt(prev)})`, 'bad']);
     }
     if (obs.length) res.push({ x, obs });
   });
   res.sort((a, b) => a.x.zone.localeCompare(b.x.zone, 'es') || a.x.pos.localeCompare(b.x.pos, 'es') || a.x.mod.localeCompare(b.x.mod, 'es'));
-  $('calso-hint').innerHTML = `Revisión del <b>${fCorta(D)}</b> (siempre lo reportado). Los cortes son <b>acumulados</b>: si en el Corte 1 cargan venta, en el Corte 2 debe estar como mínimo esa venta, y lo del Corte 2 debe estar en el Corte 3. Se revisa por POS × promotor × modelo. Respeta región, cuenta, zona, POS y promotor.` + (pasado ? '' : ' Como es hoy, un corte que todavía no se cargó no se observa.');
+  $('calso-hint').innerHTML = `Revisión del <b>${fCorta(D)}</b> (siempre lo reportado). Los cortes son <b>acumulados por promotor</b>: si en el Corte 1 un promotor carga venta, en su Corte 2 debe estar como mínimo esa venta, y lo del Corte 2 en el Corte 3. Igual o más ventas no se observa. Se revisa por POS × promotor × modelo. Respeta región, cuenta, zona, POS y promotor.` + (pasado ? '' : ' Como es hoy, un corte que todavía no se cargó no se observa.');
   $('qs-n').textContent = `· ${nRev} promotor × modelo con venta · ${res.length} observados`;
   const nomP = x => { const i = PRO.get(x.proK); return (i && i.nom) || x.pro; };
   const c = v => v === null ? '<span style="color:var(--muted)">—</span>' : fmt(v);
