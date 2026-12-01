@@ -10,8 +10,6 @@
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js" defer></script>
 <!-- datos.js: la cobertura que genera el analista (misma que lee el reporte de corte) -->
 <script>document.write('<script src="datos.js?v=' + Date.now() + '"><\/script>');</script>
-<!-- oficial.js: SO y SK oficial cruzados (lo genera el analista en la pestaña "SO / SK oficial"); es opcional -->
-<script>document.write('<script src="oficial.js?v=' + Date.now() + '"><\/script>');</script>
 <style>
 :root { --bg:#f4f6ff; --bg2:#eaeefc; --surface:#fff; --border:#d4daff; --ink:#0d1540; --ink2:#2d3a6e; --muted:#7a85b8; --accent:#1e46e6;
   --good:#1a6b3a; --good-bg:#e8f5ed; --warn:#b87800; --warn-bg:#fef3d0; --bad:#b3261e; --bad-bg:#fdeceb; }
@@ -100,7 +98,6 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
     <button class="tab" data-t="detalle" onclick="irTab('detalle')">Detalle de BD</button>
     <button class="tab" data-t="seg" onclick="irTab('seg')">Seguimiento</button>
     <button class="tab" data-t="cal" id="tab-cal" onclick="irTab('cal')" style="display:none">Calidad de datos</button>
-    <button class="tab" data-t="val" id="tab-val" onclick="irTab('val')" style="display:none">Validación</button>
     <button class="tab" data-t="acc" id="tab-acc" onclick="irTab('acc')" style="display:none">Accesos</button>
   </div>
 </div>
@@ -186,18 +183,6 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
     <p class="hint" id="cal-hint"></p>
     <div class="sec">Stock vs día anterior <span id="q3-n"></span></div>
     <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>POS</th><th>Modelo</th><th class="n">Stock inicial</th><th class="n">SO del día</th><th class="n">Esperado</th><th class="n">Reportado</th><th class="n">Dif.</th><th>Estado</th></tr></thead><tbody id="t-q3"></tbody></table></div>
-  </div>
-
-  <!-- ═══ VALIDACIÓN vs OFICIAL ═══ -->
-  <div class="pane" id="p-val">
-    <p class="hint" id="val-hint"></p>
-    <div class="kpis" id="val-kpis"></div>
-    <div class="secrow"><div class="sec">Diferencias por supervisor</div><button class="cbtn alt" onclick="copiarTodoVal()">Copiar mensajes de todos (WhatsApp)</button></div>
-    <div class="tw"><table><thead><tr><th>Supervisor</th><th class="n">POS comparados</th><th class="n">SO cuadra</th><th class="n">SO con diferencia</th><th class="n">SK cuadra</th><th class="n">SK con diferencia</th><th></th></tr></thead><tbody id="t-val-sup"></tbody></table></div>
-    <div class="sec">POS con diferencias</div>
-    <div class="tw"><table><thead><tr><th>POS</th><th>Supervisor</th><th class="n">SO reportado</th><th class="n">SO oficial</th><th class="n">Dif. SO</th><th class="n">SK reportado</th><th class="n">SK oficial</th><th class="n">Dif. SK</th><th>Estado</th></tr></thead><tbody id="t-val-pos"></tbody></table></div>
-    <div class="sec">Diferencias por modelo</div>
-    <div class="tw"><table><thead><tr><th>POS</th><th>Modelo</th><th>Tipo</th><th class="n">Reportado</th><th class="n">Oficial</th><th class="n">Dif.</th></tr></thead><tbody id="t-val-mod"></tbody></table></div>
   </div>
 
   <!-- ═══ ACCESOS (solo analista y especialista) ═══ -->
@@ -302,7 +287,7 @@ async function cargar(primera) {
     }
     try { sessionStorage.setItem('vivo_dash_pin', PIN); } catch (e) {}
     PUESTO = j.puesto || '';
-    $('tab-acc').style.display = $('tab-cal').style.display = $('tab-val').style.display = /analista|especialista/.test(norm(PUESTO)) ? '' : 'none';
+    $('tab-acc').style.display = $('tab-cal').style.display = /analista|especialista/.test(norm(PUESTO)) ? '' : 'none';
     prepararVentas(j.campos, j.rows);
     $('gate').style.display = 'none'; $('estado').style.display = 'none';
     $('app').style.display = 'block'; $('tabs').style.display = 'flex'; $('btn-act').style.display = ''; $('btn-salir').style.display = '';
@@ -324,7 +309,7 @@ function salir() {
   try { sessionStorage.removeItem('vivo_dash_pin'); } catch (e) {}
   $('btn-act').style.display = 'none'; $('btn-salir').style.display = 'none';
   $('dot').classList.add('off'); $('upd').textContent = 'Sin datos';
-  $('estado').style.display = 'none'; $('tab-acc').style.display = 'none'; $('tab-cal').style.display = 'none'; $('tab-val').style.display = 'none';
+  $('estado').style.display = 'none'; $('tab-acc').style.display = 'none'; $('tab-cal').style.display = 'none';
   irTab('resumen');
   mostrarGate('');
   $('pin').focus();
@@ -411,7 +396,6 @@ function render() {
   else if (tab === 'detalle') renderDetalle();
   else if (tab === 'seg') renderSeg();
   else if (tab === 'cal') renderCal();
-  else if (tab === 'val') renderVal();
   else cargarAccesos();
 }
 
@@ -571,129 +555,7 @@ function copiarSup(i) { copiar(msgSup(SEG[i]), 'Mensaje copiado ✓'); }
 function copiarTodo() { if (!SEG.length) { aviso('No hay promotores sin venta'); return; } copiar(SEG.map(msgSup).join('\n\n———\n\n'), 'Mensajes copiados ✓'); }
 
 
-/* ══════════ VALIDACIÓN vs OFICIAL ══════════ */
-const kAP = (a, p) => norm(a) + '|' + norm(p);
-let VMSG = [];
-const copiarVal = i => copiar(VMSG[i], 'Mensaje copiado ✓');
-const copiarTodoVal = () => VMSG.length ? copiar(VMSG.join('\n\n———\n\n'), 'Mensajes copiados ✓') : aviso('No hay diferencias para avisar');
-const diaSemana = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };   // 0 = domingo, 1 = lunes
 const sg = n => (n > 0 ? '+' : '') + fmt(n);
-
-function renderVal() {
-  const O = window.OFICIAL_VIVO; VMSG = [];
-  const vacio = () => { ['val-kpis', 't-val-sup', 't-val-pos', 't-val-mod'].forEach(i => $(i).innerHTML = ''); };
-  if (!O || !Array.isArray(O.so) || !Array.isArray(O.sk)) {
-    $('val-hint').innerHTML = '<b>Todavía no hay datos oficiales.</b> El analista debe generar <code>oficial.js</code> en el panel (pestaña "SO / SK oficial") y subirlo a GitHub junto a <code>datos.js</code>.';
-    vacio(); return;
-  }
-  const fecha = F.fecha, cuentas = new Set((O.cuentas || []).map(norm));
-  /* Disponibilidad por cuenta (cada cuenta llega en días distintos): el SO cubre el rango de su archivo; el stock, las fechas que trae.
-     Lunes: si el stock del lunes no está pero sí el del domingo, el cierre del domingo es el final. */
-  const disp = new Map(), fuentes = O.fuentes || null;
-  const dsp = a => { const k = norm(a); if (!disp.has(k)) disp.set(k, { soR: [], soF: new Set(), soSem: false, skF: new Set(), skRef: '', soHasta: '', skUlt: '' }); return disp.get(k); };
-  if (fuentes) Object.values(fuentes).forEach(fu => (fu.cuentas || []).forEach(a => { const d = dsp(a); if (fu.tipo === 'so') { d.soR.push([fu.desde, fu.hasta]); (fu.fechas || []).forEach(x => d.soF.add(x)); if (fu.periodo === 'semanal') d.soSem = true; if (!d.soHasta || fu.hasta > d.soHasta) d.soHasta = fu.hasta; } else { (fu.fechas || []).forEach(x => d.skF.add(x)); const u = (fu.fechas || []).slice().sort().pop() || ''; if (u > d.skUlt) d.skUlt = u; } }));
-  else {   // oficial.js antiguo, sin fuentes: se deduce de las filas
-    O.so.forEach(x => { const d = dsp(x[1]); d.soR.push([x[0], x[0]]); d.soF.add(x[0]); if (x[0] > d.soHasta) d.soHasta = x[0]; });
-    O.sk.forEach(x => { const d = dsp(x[1]); d.skF.add(x[0]); if (x[0] > d.skUlt) d.skUlt = x[0]; });
-  }
-  let notaSk = '';
-  disp.forEach(d => { d.skRef = d.skF.has(fecha) ? fecha : ((diaSemana(fecha) === 1 && d.skF.has(sumaDias(fecha, -1))) ? sumaDias(fecha, -1) : ''); });
-  const soAv = a => { const d = disp.get(norm(a)); return !!d && d.soR.some(([i, h]) => fecha >= i && fecha <= h) && (!d.soSem || d.soF.has(fecha) || diaSemana(fecha) === 0); };   // semanal: solo la fecha de cierre (una semana sin filas es una semana en 0)
-  const soSemana = a => { const d = disp.get(norm(a)); return !!d && d.soSem; };
-  /* carga semanal: cada fecha del oficial es el total desde la fecha anterior (+1) hasta ella; la semana se corta a fin de mes (ej. 31/10 y luego 01/11) */
-  const iniSemana = a => { const d = disp.get(norm(a)); const lim = sumaDias(fecha, -6); let prev = ''; if (d) d.soF.forEach(x => { if (x < fecha && x > prev) prev = x; }); return prev && sumaDias(prev, 1) > lim ? sumaDias(prev, 1) : lim; };
-  const skAv = a => { const d = disp.get(norm(a)); return !!d && !!d.skRef; };
-  const refDe = a => (disp.get(norm(a)) || {}).skRef || fecha;
-  if ([...disp.values()].some(d => d.skRef && d.skRef !== fecha)) notaSk = ' · <b>Stock oficial: cierre del domingo</b> (se toma como final) en las cuentas que no traen el del lunes';
-
-  const COBAP = new Map(); COB.forEach(r => { const k = kAP(r.accVv, r.pos); if (!COBAP.has(k)) COBAP.set(k, r); });
-  const P = new Map();
-  const get = (acc, pos) => { const k = kAP(acc, pos); let x = P.get(k); if (!x) { x = { k, acc, pos, cob: COBAP.get(k), rep: false, ofSo: false, ofSk: false, so: new Map(), sk: new Map(), geo: null }; P.set(k, x); } return x; };
-  const add = (m, mod, key, v) => { const k = norm(mod); const e = m.get(k) || { mod, r: 0, o: 0 }; e[key] += v; m.set(k, e); };
-  VENTAS.forEach(r => {
-    if (!cuentas.has(norm(r.accVv))) return;
-    const enSemana = soSemana(r.accVv) && r.fecha >= iniSemana(r.accVv) && r.fecha <= fecha;
-    if (r.fecha !== fecha && !enSemana) return;
-    const x = get(r.accVv, r.pos); x.rep = true; if (!x.geo) x.geo = { region: r.region, zone: r.zone, grupo: r.grupo, accVv: r.accVv, pos: r.pos, sup: r.sup };
-    add(x.so, r.modelo, 'r', r.so); if (r.fecha === fecha) add(x.sk, r.modelo, 'r', r.skUlt);
-  });
-  O.so.forEach(([f, a, p, m, q]) => { if (f !== fecha) return; const x = get(a, p); x.ofSo = true; add(x.so, m, 'o', q); });
-  O.sk.forEach(([f, a, p, m, q]) => { if (f !== refDe(a)) return; const x = get(a, p); x.ofSk = true; add(x.sk, m, 'o', q); });
-
-  const filas = [], bySup = new Map(), mod = [];
-  P.forEach(x => {
-    const g = x.cob ? { region: x.cob.region, zone: x.cob.zone, grupo: x.cob.grupo, accVv: x.cob.accVv, pos: x.cob.pos } : (x.geo || { region: '', zone: '', grupo: grupoDe(x.acc), accVv: String(x.acc).toUpperCase(), pos: x.pos });
-    if (!geoOk(g)) return;
-    const supNom = x.cob ? (x.cob.nomSup || x.cob.sup) : (x.geo ? x.geo.sup : '(POS sin cobertura ni reporte)');
-    const calc = (m, hay) => {
-      let rows = [...m.values()]; if (F.modelo) rows = rows.filter(e => e.mod === F.modelo);
-      const r = rows.reduce((s, e) => s + e.r, 0), o = rows.reduce((s, e) => s + e.o, 0);
-      const dm = rows.filter(e => Math.abs(e.r - e.o) > 1e-9);
-      return { r, o, d: r - o, dm, st: !hay ? 'na' : (dm.length ? 'dif' : 'ok') };
-    };
-    const so = calc(x.so, soAv(x.acc)), sk = calc(x.sk, skAv(x.acc));
-    const f = { x, sup: supNom, so, sk };
-    filas.push(f);
-    if (!bySup.has(supNom)) bySup.set(supNom, { sup: supNom, n: 0, soOk: 0, soDif: 0, skOk: 0, skDif: 0, lista: [] });
-    const b = bySup.get(supNom); b.n++;
-    if (so.st === 'ok') b.soOk++; else if (so.st === 'dif') b.soDif++;
-    if (sk.st === 'ok') b.skOk++; else if (sk.st === 'dif') b.skDif++;
-    if (so.st === 'dif' || sk.st === 'dif') b.lista.push(f);
-    [['SO', so], ['SK', sk]].forEach(([t, c]) => c.dm.forEach(e => mod.push({ pos: x.pos, mod: e.mod, t, r: e.r, o: e.o, d: e.r - e.o })));
-  });
-
-  const sum = (k, c) => filas.filter(f => f[k].st !== 'na').reduce((s, f) => s + f[k][c], 0);
-  const soHay = filas.some(f => f.so.st !== 'na'), skHay = filas.some(f => f.sk.st !== 'na');
-  const pct = (a, b) => (a + b) ? Math.round(a / (a + b) * 100) + '%' : '—';
-  const nSoOk = filas.filter(f => f.so.st === 'ok').length, nSoDif = filas.filter(f => f.so.st === 'dif').length;
-  const nSkOk = filas.filter(f => f.sk.st === 'ok').length, nSkDif = filas.filter(f => f.sk.st === 'dif').length;
-  const kp = (v, l, c) => `<div class="kpi ${c || ''}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
-  $('val-kpis').innerHTML = kp(filas.length, 'POS comparados') + kp(soHay ? fmt(sum('so', 'r')) : '—', 'SO reportado (POS comparables)', 'so') + kp(soHay ? fmt(sum('so', 'o')) : '—', 'SO oficial') + kp(soHay ? sg(sum('so', 'd')) : '—', 'Diferencia SO') + kp(soHay ? pct(nSoOk, nSoDif) : '—', 'POS que cuadran (SO)', 'ok') +
-    kp(skHay ? fmt(sum('sk', 'r')) : '—', 'Stock reportado (POS comparables)') + kp(skHay ? fmt(sum('sk', 'o')) : '—', 'Stock oficial') + kp(skHay ? sg(sum('sk', 'd')) : '—', 'Diferencia stock') + kp(skHay ? pct(nSkOk, nSkDif) : '—', 'POS que cuadran (stock)', 'ok');
-  const estadoCta = a => {
-    const d = disp.get(norm(a)) || { soR: [], skF: new Set(), skUlt: '', soHasta: '', skRef: '', soSem: false };
-    const so = !d.soR.length ? '<span style="color:var(--bad)">SO sin cargar</span>' : (soAv(a) ? (d.soSem ? `SO semanal ✓ (del ${fCorta(iniSemana(a)).slice(0, 5)} al ${fCorta(fecha).slice(0, 5)})` : `SO ✓ hasta ${fCorta(d.soHasta).slice(0, 5)}`) : d.soSem ? `<span style="color:var(--warn);font-weight:700">SO semanal: elegí el domingo de cierre (última ${fCorta(d.soHasta).slice(0, 5)})</span>` : `<span style="color:var(--warn);font-weight:700">SO solo hasta ${fCorta(d.soHasta).slice(0, 5)} (no se valida ${fCorta(fecha).slice(0, 5)})</span>`);
-    const sk = !d.skF.size ? '<span style="color:var(--bad)">stock sin cargar</span>' : (skAv(a) ? `stock ✓ ${fCorta(d.skRef).slice(0, 5)}` : `<span style="color:var(--warn);font-weight:700">stock solo hasta ${fCorta(d.skUlt).slice(0, 5)} (no se valida ${fCorta(fecha).slice(0, 5)})</span>`);
-    return so + ' · ' + sk;
-  };
-  let lineas;
-  if (fuentes) {   // una línea por carga (claro / entel / om), no por cada account_vv
-    const porCta = {};
-    Object.values(fuentes).forEach(fu => { (porCta[fu.cuenta] = porCta[fu.cuenta] || { accs: [] }).accs.push(...(fu.cuentas || [])); });
-    lineas = ['claro', 'entel', 'om'].map(c => {
-      const g = porCta[c], nom = c.toUpperCase();
-      if (!g || !g.accs.length) return `<b>${nom}</b>: <span style="color:var(--bad)">sin cargar</span>`;
-      const accs = [...new Set(g.accs)];
-      return `<b>${nom}</b>${c === 'om' ? ' <small>(' + accs.length + ' cuentas)</small>' : ''}: ${estadoCta(accs[0])}`;
-    });
-  } else lineas = (O.cuentas || []).slice().sort().map(a => `<b>${esc(a)}</b>: ${estadoCta(a)}`);
-  $('val-hint').innerHTML = `Compara el <b>día completo ${fCorta(fecha)}</b> (suma de todos los cortes; el filtro de corte no aplica) contra el oficial, generado el ${esc(O.generado || '')}. Stock reportado = el del último corte del día.${notaSk}<br>` +
-    `Cobertura del oficial por cuenta — ${lineas.join(' &nbsp;|&nbsp; ') || 'sin cuentas'}.<br>Solo se validan las cuentas y fechas que cubre cada archivo; respeta región, zona, POS y modelo.`;
-
-  const sups = [...bySup.values()].sort((a, b) => (b.soDif + b.skDif) - (a.soDif + a.skDif) || a.sup.localeCompare(b.sup, 'es'));
-  const dm = fCorta(fecha).slice(0, 5);
-  $('t-val-sup').innerHTML = sups.map(b => {
-    let btn = '';
-    if (b.lista.length && !b.sup.startsWith('(')) {
-      const l = b.lista.slice().sort((p, q) => (Math.abs(q.so.d) + Math.abs(q.sk.d)) - (Math.abs(p.so.d) + Math.abs(p.sk.d))).map(f => {
-        const t = []; const tx = (n, c) => `${n}: reportó ${fmt(c.r)}, oficial ${fmt(c.o)}` + (Math.abs(c.d) < 1e-9 ? ' (el total coincide pero difiere por modelo)' : ''); if (f.so.st === 'dif') t.push(tx('SO', f.so)); if (f.sk.st === 'dif') t.push(tx('Stock', f.sk));
-        return `• ${f.x.pos} — ${t.join(' · ')}`;
-      });
-      VMSG.push(`Hola ${primerNombre(b.sup)} 👋\nAl validar el ${dm} contra la data oficial hay diferencias en estos POS:\n${l.join('\n')}\nPor favor revisa lo que reportaron. ¡Gracias!`);
-      btn = `<button class="cbtn alt" onclick="copiarVal(${VMSG.length - 1})">Copiar</button>`;
-    }
-    return `<tr><td><b>${esc(b.sup)}</b></td><td class="n">${b.n}</td><td class="n">${b.soOk}</td><td class="n ${b.soDif ? 'cz' : ''}">${b.soDif}</td><td class="n">${b.skOk}</td><td class="n ${b.skDif ? 'cz' : ''}">${b.skDif}</td><td>${btn}</td></tr>`;
-  }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px">Sin POS para comparar con estos filtros. ¿El oficial trae esa fecha y cuenta?</td></tr>';
-
-  const dif = filas.filter(f => f.so.st === 'dif' || f.sk.st === 'dif').sort((a, b) => (Math.abs(b.so.d) + Math.abs(b.sk.d)) - (Math.abs(a.so.d) + Math.abs(a.sk.d)));
-  const dc = (c, st) => st === 'na' ? '<td class="n">—</td>' : `<td class="n ${st === 'dif' ? 'cz' : 'cp'}">${st === 'dif' ? sg(c) : '0'}</td>`;
-  $('t-val-pos').innerHTML = dif.slice(0, 400).map(f => `<tr><td>${esc(f.x.pos)}</td><td>${esc(f.sup)}</td><td class="n">${fmt(f.so.r)}</td><td class="n">${f.so.st === 'na' ? '—' : fmt(f.so.o)}</td>${dc(f.so.d, f.so.st)}<td class="n">${fmt(f.sk.r)}</td><td class="n">${f.sk.st === 'na' ? '—' : fmt(f.sk.o)}</td>${dc(f.sk.d, f.sk.st)}<td>${f.x.rep ? '<span class="chip st">Con diferencias</span>' : '<span class="chip" style="background:var(--bad-bg);color:var(--bad)">Sin reporte del supervisor</span>'}</td></tr>`).join('')
-    + (dif.length > 400 ? `<tr><td colspan="9" style="text-align:center;color:var(--muted)">… y ${dif.length - 400} POS más (filtra por región, zona o POS)</td></tr>` : '')
-    || '<tr><td colspan="9" style="text-align:center;color:var(--good);font-weight:700;padding:16px">✔ Todo cuadra con el oficial</td></tr>';
-  mod.sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
-  $('t-val-mod').innerHTML = mod.slice(0, 600).map(m => `<tr><td>${esc(m.pos)}</td><td>${esc(m.mod)}</td><td>${m.t}</td><td class="n">${fmt(m.r)}</td><td class="n">${fmt(m.o)}</td><td class="n cz">${sg(m.d)}</td></tr>`).join('')
-    || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px">Sin diferencias por modelo.</td></tr>';
-}
 
 /* ══════════ CALIDAD DE DATOS ══════════ */
 function renderCal() {
