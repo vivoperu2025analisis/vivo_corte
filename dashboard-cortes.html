@@ -311,7 +311,7 @@ async function cargar(primera) {
     $('gate').style.display = 'none'; $('estado').style.display = 'none';
     $('app').style.display = 'block'; $('tabs').style.display = 'flex'; $('btn-act').style.display = ''; $('btn-salir').style.display = '';
     $('dot').classList.remove('off');
-    $('upd').textContent = `${j.usuario || ''} · Actualizado ${new Date().toLocaleTimeString('es-PE', { timeZone: TZ })}`;
+    $('upd').textContent = `${j.usuario || ''} · ${j.puesto || 'sin puesto'} · Actualizado ${new Date().toLocaleTimeString('es-PE', { timeZone: TZ })}`;
     if (!$('f-fecha').value) $('f-fecha').value = hoyLima();
     ajustarLayout(true);
     poblarFiltros(); render();
