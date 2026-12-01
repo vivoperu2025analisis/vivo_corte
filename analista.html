@@ -107,7 +107,7 @@ select { font-family:'Exo 2',sans-serif; font-size:13px; font-weight:600; paddin
   <div class="grid2">
     <div class="card">
       <h3>📍 Libro Cobertura_Promotores</h3>
-      <p>Pestaña <code>Nueva Cobertura</code> (sin tabla dinámica): <code>Supervisor</code> <code>Zone</code> <code>Account_vv</code> <code>Account_int</code> <code>POS_vv</code> <code>Status_coverage</code> <code>DNI</code> <code>First_Name</code> <code>HC_Plan</code> <code>HC_Real</code> <code>HC_Tg</code> <code>Fecha de entrada vv</code>.
+      <p>Pestaña <code>Nueva Cobertura</code> (sin tabla dinámica): <code>Supervisor</code> <code>Zone</code> <code>Account_vv</code> <code>Account_int</code> <code>POS_vv</code> <code>Status_coverage</code> <code>DNI</code> <code>First_Name</code> <code>HC_Plan</code> <code>HC_Real</code> <code>HC_Tg</code> <code>Fecha de entrada vv</code> <code>id_ruta</code>.
          Pestaña <code>Supervisor</code>: <code>Cv_name</code> (= columna Supervisor de Nueva Cobertura) → <code>DNI</code>. Pestaña <code>CESES</code> para el análisis de ceses.
          Las filas <i>Open</i> se ignoran si el POS ya tiene promotor; las filas de supervisor no cuentan como POS.</p>
       <div class="btns"><button onclick="document.getElementById('f-cv').click()">⬆ Cargar cobertura</button></div>
@@ -147,6 +147,11 @@ select { font-family:'Exo 2',sans-serif; font-size:13px; font-weight:600; paddin
       <div class="tbl"><h4>Zonas — POS</h4><div class="scroll"><table id="t-pos"></table></div></div>
     </div>
     <div class="tbl" style="margin-top:16px"><h4>POS repetidos — Cobertura Temporal</h4><div class="scroll"><table id="t-temporal"></table></div></div>
+    <div class="label">Validaciones de cobertura</div>
+    <div class="tbl"><h4>1 · POS con 2 o más promotores planeados (HC_P)<small id="n-hcp"></small></h4><div class="scroll"><table id="t-hcp"></table></div><div class="nota" style="padding:10px 14px;border-top:1px solid var(--border)">HC_P del POS = suma de HC_Plan de todas sus filas (zona + cuenta + POS).</div></div>
+    <div class="tbl" style="margin-top:16px"><h4>2 · DNI en 2 o más rutas (id_ruta)<small id="n-rutas"></small></h4><div class="scroll"><table id="t-rutas"></table></div><div class="nota" style="padding:10px 14px;border-top:1px solid var(--border)">Un promotor debería estar en una sola ruta. Se cuentan los id_ruta distintos de sus filas.</div></div>
+    <div class="tbl" style="margin-top:16px"><h4>3 · DNI cuyo HC_R no suma 1<small id="n-hcr"></small></h4><div class="scroll"><table id="t-hcr"></table></div><div class="nota" style="padding:10px 14px;border-top:1px solid var(--border)">La suma de HC_Real de todas las filas de un DNI debe ser exactamente 1 (ni decimal, ni 0, ni más de 1).</div></div>
+    <div class="btns" style="margin-top:12px"><button class="sec" id="btn-val" onclick="descargarValidaciones()" disabled>⬇ Exportar validaciones a Excel</button></div>
     <div class="tbl" style="margin-top:16px;max-width:520px"><h4>Modelos por cuenta</h4><div class="scroll"><table id="t-modelos"></table></div></div>
   </div>
 
@@ -340,6 +345,7 @@ async function cargarCobertura(input) {
                    tg: numCel(f, 'HC_Tg'), hcPlan: numCel(f, 'HC_Plan'), hcReal: numCel(f, 'HC_Real'),
                    tipo: getCol(f, ['Tipo']).toUpperCase(), canal: getCol(f, ['Canal']), depto: getCol(f, ['Departamento']),
                    cargo: getCol(f, ['Possition_SalesLand']).toUpperCase(), ingreso: aISO(getRaw(f, ['Fecha de entrada vv'])),
+                   ruta: getCol(f, ['id_ruta', 'id ruta', 'ruta']),
                    temporal: getCol(f, ['Cobertura Temporal']), noCons: esNoConsiderar(getCol(f, ['Cobertura Temporal'])) });
     });
     if (!filas.length) throw new Error('No se encontraron filas válidas.');
@@ -488,12 +494,81 @@ function descargarPlantillaModelos() {
 /* ═════ PESTAÑA BD: vista previa y validaciones ═════ */
 const fmtN = x => String(+(+x).toFixed(2));
 const fmtP = x => isFinite(x) ? (x * 100).toFixed(1) + '%' : '—';
+
+/* ── Validaciones de cobertura (tablas 1, 2 y 3 del Paso 3) ── */
+const UMBRAL_HCP = 2;     // POS con HC_P >= 2
+const UMBRAL_RUTAS = 2;   // DNI en >= 2 rutas distintas
+let VALID = null;
+function calcularValidaciones() {
+  if (!COB) return null;
+  const r3 = x => Math.round(x * 1000) / 1000;
+  // 1. HC_P por POS
+  const pos = new Map();
+  COB.forEach(f => {
+    const k = [f.zone, f.acc, f.pos].join('|');
+    if (!pos.has(k)) pos.set(k, { zone: f.zone, sup: f.sup, acc: f.accInt, pos: f.pos, plan: 0, real: 0, dnis: new Set(), filas: 0 });
+    const o = pos.get(k); o.plan += f.hcPlan; o.real += f.hcReal; o.filas++; if (f.dni) o.dnis.add(f.dni);
+  });
+  const hcp = [...pos.values()].filter(o => r3(o.plan) >= UMBRAL_HCP)
+    .map(o => ({ zone: o.zone, sup: o.sup, acc: o.acc, pos: o.pos, plan: r3(o.plan), real: r3(o.real), pro: o.dnis.size, filas: o.filas }))
+    .sort((a, b) => b.plan - a.plan || zNat(a.zone, b.zone));
+  // 2 y 3. Por DNI
+  const dni = new Map();
+  COB.filter(f => f.dni).forEach(f => {
+    if (!dni.has(f.dni)) dni.set(f.dni, { dni: f.dni, nombre: (f.apellido + ' ' + f.nombre).trim(), zonas: new Set(), sups: new Set(), rutas: new Set(), pos: [], real: 0 });
+    const o = dni.get(f.dni); o.zonas.add(f.zone); o.sups.add(f.sup); if (f.ruta) o.rutas.add(f.ruta);
+    o.real += f.hcReal; o.pos.push(`${f.pos} (${fmtN(f.hcReal)})`);
+  });
+  const base = o => ({ dni: o.dni, nombre: o.nombre, zona: [...o.zonas].join(' / '), sup: [...o.sups].join(' / ') });
+  const hayRuta = COB.some(f => f.ruta);
+  const rutas = [...dni.values()].filter(o => o.rutas.size >= UMBRAL_RUTAS)
+    .map(o => ({ ...base(o), n: o.rutas.size, rutas: [...o.rutas].sort(zNat).join(' · '), npos: o.pos.length }))
+    .sort((a, b) => b.n - a.n || zNat(a.zona, b.zona));
+  const hcr = [...dni.values()].filter(o => Math.abs(r3(o.real) - 1) > 0.0005)
+    .map(o => { const s = r3(o.real); return { ...base(o), suma: s, estado: s === 0 ? 'Suma 0' : !Number.isInteger(s) ? 'Decimal' : 'Mayor a 1', detalle: o.pos.join(' · ') }; })
+    .sort((a, b) => a.estado.localeCompare(b.estado) || zNat(a.zona, b.zona));
+  return { hcp, rutas, hcr, hayRuta, totalDni: dni.size };
+}
+function tablaVal(id, cols, rows, vacio) {
+  document.getElementById(id).innerHTML = '<tr>' + cols.map(c => `<th class="${c.n ? 'n' : ''}">${esc(c.h)}</th>`).join('') + '</tr>' +
+    (rows.length ? rows.map(r => '<tr>' + cols.map(c => `<td class="${c.n ? 'n' : ''}">${c.f ? c.f(r[c.k], r) : esc(r[c.k])}</td>`).join('') + '</tr>').join('')
+                 : `<tr><td colspan="${cols.length}" style="color:var(--ok);font-weight:600">${esc(vacio)}</td></tr>`);
+}
+const COLS_HCP = [{ h: 'Zona', k: 'zone' }, { h: 'Supervisor', k: 'sup' }, { h: 'Cuenta', k: 'acc' }, { h: 'POS', k: 'pos' }, { h: 'HC_P', k: 'plan', n: true }, { h: 'HC_R', k: 'real', n: true }, { h: 'Promotores', k: 'pro', n: true }, { h: 'Filas', k: 'filas', n: true }];
+const COLS_RUTAS = [{ h: 'DNI', k: 'dni' }, { h: 'Nombre', k: 'nombre' }, { h: 'Zona', k: 'zona' }, { h: 'Supervisor', k: 'sup' }, { h: 'N° rutas', k: 'n', n: true }, { h: 'id_ruta', k: 'rutas' }, { h: 'Filas', k: 'npos', n: true }];
+const COLS_HCR = [{ h: 'DNI', k: 'dni' }, { h: 'Nombre', k: 'nombre' }, { h: 'Zona', k: 'zona' }, { h: 'Supervisor', k: 'sup' }, { h: 'Suma HC_R', k: 'suma', n: true },
+  { h: 'Problema', k: 'estado', f: v => `<span class="tag no">${esc(v)}</span>` }, { h: 'POS (HC_R de cada fila)', k: 'detalle' }];
+function pintarValidaciones() {
+  const V = VALID;
+  document.getElementById('btn-val').disabled = !V;
+  if (!V) { ['t-hcp', 't-rutas', 't-hcr'].forEach(id => document.getElementById(id).innerHTML = ''); ['n-hcp', 'n-rutas', 'n-hcr'].forEach(id => document.getElementById(id).textContent = ''); return; }
+  document.getElementById('n-hcp').textContent = `${V.hcp.length} POS`;
+  document.getElementById('n-rutas').textContent = V.hayRuta ? `${V.rutas.length} DNI` : 'sin columna id_ruta';
+  document.getElementById('n-hcr').textContent = `${V.hcr.length} de ${V.totalDni} DNI`;
+  tablaVal('t-hcp', COLS_HCP, V.hcp, `✓ Ningún POS tiene HC_P de ${UMBRAL_HCP} o más.`);
+  if (V.hayRuta) tablaVal('t-rutas', COLS_RUTAS, V.rutas, `✓ Ningún DNI está en ${UMBRAL_RUTAS} o más rutas.`);
+  else document.getElementById('t-rutas').innerHTML = '<tr><td style="color:var(--warn);font-weight:600">No encontré la columna id_ruta en Nueva Cobertura (o está vacía).</td></tr>';
+  tablaVal('t-hcr', COLS_HCR, V.hcr, '✓ Todos los DNI suman HC_R = 1.');
+}
+function descargarValidaciones() {
+  if (!VALID) return;
+  const wb = XLSX.utils.book_new();
+  [['POS HC_P 2+', COLS_HCP, VALID.hcp], ['DNI 2+ rutas', COLS_RUTAS, VALID.rutas], ['DNI HC_R distinto de 1', COLS_HCR, VALID.hcr]].forEach(([nom, cols, rows]) => {
+    const ws = XLSX.utils.aoa_to_sheet([cols.map(c => c.h), ...rows.map(r => cols.map(c => r[c.k]))]);
+    const c = cols.findIndex(x => x.k === 'dni');
+    if (c >= 0) for (let i = 1; i <= rows.length; i++) { const a = ws[XLSX.utils.encode_cell({ r: i, c })]; if (a) { a.t = 's'; a.z = '@'; } }
+    ws['!cols'] = cols.map(x => ({ wch: x.k === 'detalle' || x.k === 'rutas' ? 50 : Math.max(10, x.h.length + 2) }));
+    XLSX.utils.book_append_sheet(wb, ws, nom);
+  });
+  XLSX.writeFile(wb, `validaciones_cobertura_${hoyLima()}.xlsx`);
+}
 function actualizarVistaPrevia() {
   document.getElementById('preview').style.display = (BLOQUES || MODELOS) ? 'block' : 'none';
   document.getElementById('btn-gen').disabled = !BLOQUES;
   document.getElementById('btn-codes').disabled = !BLOQUES;
   const avisos = []; let stats = [];
   SIN_CODIGO = { pro: [], sup: [] };
+  VALID = null;
 
   const BJ = COB ? armarBloquesDe(COB.filter(f => !f.noCons)) : [];      // POS tal como irán al datos.js (sin "No considerar")
   if (BLOQUES) {
@@ -515,6 +590,12 @@ function actualizarVistaPrevia() {
     if (supMulti.length) avisos.push({ tipo: 'warn', t: `Supervisores en más de una zona: ${supMulti.join('; ')}` });
     const ncFilas = COB.filter(f => f.noCons).length;
     if (ncFilas) { const ncB = BLOQUES.filter(b => b.filas === b.filasNC).length; avisos.push({ tipo: 'warn', t: `Cobertura Temporal = "No considerar": ${ncFilas} filas (${ncB} POS completos) no irán en el datos.js: ${BLOQUES.filter(b => b.filasNC).map(b => `${b.pos} [${b.zone}]`).join(', ')}.` }); }
+    VALID = calcularValidaciones();
+    if (VALID.hcp.length) avisos.push({ tipo: 'warn', t: `${VALID.hcp.length} POS con HC_P de ${UMBRAL_HCP} o más (ver tabla 1 de Validaciones).` });
+    if (!VALID.hayRuta) avisos.push({ tipo: 'warn', t: 'No encontré la columna id_ruta en Nueva Cobertura: no se puede validar DNI en varias rutas.' });
+    else if (VALID.rutas.length) avisos.push({ tipo: 'warn', t: `${VALID.rutas.length} DNI están en ${UMBRAL_RUTAS} o más rutas (ver tabla 2 de Validaciones).` });
+    if (VALID.hcr.length) avisos.push({ tipo: 'warn', t: `${VALID.hcr.length} DNI cuyo HC_R no suma 1 (${VALID.hcr.filter(r => r.estado === 'Decimal').length} con decimal). Ver tabla 3 de Validaciones.` });
+    if (!VALID.hcp.length && VALID.hayRuta && !VALID.rutas.length && !VALID.hcr.length) avisos.push({ tipo: 'ok', t: '✓ Validaciones de cobertura sin observaciones (HC_P por POS, rutas por DNI y HC_R = 1).' });
     if (DQ.dniAjust.length) { const u = new Set(DQ.dniAjust.map(d => d.de + '>' + d.a)); avisos.push({ tipo: 'ok', t: `DNI normalizados a texto de 8 dígitos: ${u.size} (ej. ${[...new Map(DQ.dniAjust.map(d => [d.de, d])).values()].slice(0, 4).map(d => d.de + ' → ' + d.a).join(', ')}). Detalle en la pestaña Análisis.` }); }
 
     if (!SUPS.length) avisos.push({ tipo: 'warn', t: 'No se leyó la pestaña Supervisor del libro: no se puede obtener el DNI ni el user_vw de los supervisores.' });
@@ -568,6 +649,7 @@ function actualizarVistaPrevia() {
       (rep.length ? rep.flatMap(l => l.map(b => { const t = [...b.temporales].join(' / '), nc = b.filas === b.filasNC;
         return `<tr><td>${esc(b.acc)}</td><td>${esc(b.pos)}</td><td>${esc(b.zone)}</td><td>${esc(b.sup)}</td><td>${t ? esc(t) : '<span style="color:var(--muted)">(vacío)</span>'}</td><td>${nc ? '<span class="tag no">No</span>' : 'Sí'}</td></tr>`; })).join('') : '<tr><td colspan="6">No hay POS repetidos entre supervisores</td></tr>');
   } else ['t-zonas', 't-pos'].forEach(id => document.getElementById(id).innerHTML = vacio), document.getElementById('t-temporal').innerHTML = '';
+  pintarValidaciones();
   document.getElementById('t-modelos').innerHTML = MODELOS
     ? '<tr><th>Cuenta</th><th class="n">Modelos</th></tr>' + Object.entries(MODELOS).map(([c, l]) => `<tr><td>${esc(c)}</td><td class="n">${l.length}</td></tr>`).join('') : vacio;
 }
