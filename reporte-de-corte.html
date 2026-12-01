@@ -342,8 +342,11 @@ select:disabled { opacity: .75; cursor: not-allowed; }
 const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwSKc4xiqX0oIqNOk5xngSVaGlnJlDYPBcfGqoi49JuOFh84V9uY3Xk6GsSfpHAQOfBUg/exec';
 
 /* Reglas de corte: el supervisor SIEMPRE carga Corte 3; el promotor elige 1 o 2. */
-const CORTE_SUPERVISOR = 'Corte 3';
-const CORTES_PROMOTOR = ['Corte 1', 'Corte 2', 'Corte 3'];
+const CORTES_SUPERVISOR = ['Corte 1', 'Corte 2', 'Corte 3'];   // el supervisor elige el corte que va a cargar
+const CORTES_PROMOTOR = ['Corte 1', 'Corte 2', 'Corte 3'];     // (solo se usa si PERMITIR_PROMOTORES = true)
+
+/* Ingreso de promotores: DESACTIVADO por ahora. Para volver a activarlo, cambia false por true. */
+const PERMITIR_PROMOTORES = false;
 
 /* Zona horaria de Perú (UTC-5, sin horario de verano). Todas las fechas de la
    página se calculan con esta zona, NO con la del dispositivo ni con UTC. */
@@ -444,6 +447,9 @@ function ingresar() {
   if (SUPERVISORES.has(k)) {
     rol = 'sup'; user = SUPERVISORES.get(k);
     filas = FILAS.filter(f => llave(f.sup) === k);
+  } else if (PROMOTORES.has(k) && !PERMITIR_PROMOTORES) {
+    msg.textContent = 'El ingreso de promotores está desactivado. Ingresá con el usuario de tu supervisor.'; msg.className = 'login-msg err';
+    return;
   } else if (PROMOTORES.has(k)) {
     rol = 'pro'; user = PROMOTORES.get(k);
     filas = FILAS.filter(f => f.pro.some(c => llave(c) === k));
@@ -485,9 +491,9 @@ function mostrarSesion() {
   /* Corte: supervisor fijo en Corte 3; promotor elige 1 o 2. */
   const sel = $('corte');
   if (sesion.rol === 'sup') {
-    sel.innerHTML = `<option>${CORTE_SUPERVISOR}</option>`;
-    sel.value = CORTE_SUPERVISOR; sel.disabled = true;
-    $('corte-hint').textContent = 'Los supervisores siempre cargan Corte 3.';
+    sel.innerHTML = '<option value="">— Seleccioná —</option>' + CORTES_SUPERVISOR.map(c => `<option>${c}</option>`).join('');
+    sel.disabled = false;
+    $('corte-hint').textContent = '';
   } else {
     sel.innerHTML = '<option value="">— Seleccioná —</option>' + CORTES_PROMOTOR.map(c => `<option>${c}</option>`).join('');
     sel.disabled = false;
@@ -724,7 +730,7 @@ function openConfirmModal() {
   $('modal-user').textContent = `${sesion.user} (${sesion.rol === 'sup' ? 'supervisor' : 'promotor'})`;
   $('modal-fecha').textContent = fechaLarga($('fecha').value);
   $('modal-corte').textContent = $('corte').value;
-  $('edit-corte').style.display = sesion.rol === 'sup' ? 'none' : '';   // el corte del supervisor no se edita
+  $('edit-corte').style.display = '';
   $('modal-pos').textContent = posDone;
   $('modal-so').textContent = totalSo.toLocaleString('es-PE');
   $('modal-stock').textContent = totalSk.toLocaleString('es-PE');
