@@ -97,10 +97,10 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
   <h1>Ventas por <span>corte</span></h1>
   <div class="tabs" id="tabs" style="display:none">
     <button class="tab on" data-t="resumen" onclick="irTab('resumen')">Resumen</button>
-    <button class="tab" data-t="detalle" onclick="irTab('detalle')">Detalle POS</button>
+    <button class="tab" data-t="detalle" onclick="irTab('detalle')">Detalle de BD</button>
     <button class="tab" data-t="seg" onclick="irTab('seg')">Seguimiento</button>
     <button class="tab" data-t="cal" id="tab-cal" onclick="irTab('cal')" style="display:none">Calidad de datos</button>
-    <button class="tab" data-t="val" onclick="irTab('val')">Validación</button>
+    <button class="tab" data-t="val" id="tab-val" onclick="irTab('val')" style="display:none">Validación</button>
     <button class="tab" data-t="acc" id="tab-acc" onclick="irTab('acc')" style="display:none">Accesos</button>
   </div>
 </div>
@@ -157,16 +157,9 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
       <div class="card"><h3>SO por región</h3><div class="cv"><canvas id="c-region"></canvas></div></div>
       <div class="card"><h3>SO por corte (día seleccionado)</h3><div class="cv"><canvas id="c-corte"></canvas></div></div>
     </div>
-    <div class="grid2">
-      <div class="card"><h3>SO / SK por modelo (top 8)</h3><div class="cv"><canvas id="c-modelo"></canvas></div></div>
-      <div class="card"><h3>Avance por cuenta (SO vs meta del día)</h3><div class="cv"><canvas id="c-cuenta"></canvas></div></div>
-    </div>
-    <div class="grid2">
-      <details class="card zc" open><summary>SO por zona</summary><div class="cv" id="h-zso"><canvas id="c-zso"></canvas></div></details>
-      <details class="card zc" open><summary>SK por zona</summary><div class="cv" id="h-zsk"><canvas id="c-zsk"></canvas></div></details>
-    </div>
-    <div class="sec">Tabla 1 — Detalle por zona y cuenta</div>
-    <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>Account_int</th><th>Account_vv</th><th class="n">SO</th><th class="n">Stock</th><th class="n">tg_day</th><th class="n">A/R_day</th><th class="n">CV_p</th><th class="n">CV_r</th></tr></thead><tbody id="t1"></tbody></table></div>
+    <div class="card" style="margin-bottom:24px"><h3>Avance por cuenta (SO + diferencia = meta del día)</h3><div class="cv"><canvas id="c-cuenta"></canvas></div></div>
+    <div class="card" style="margin-bottom:24px"><h3>SO / SK por modelo</h3><div class="cv" id="h-modelo"><canvas id="c-modelo"></canvas></div></div>
+    <details class="card zc" open style="margin-bottom:24px"><summary>SO y SK por zona</summary><div class="cv" id="h-z" style="overflow-x:auto;height:360px"><div id="h-z-in" style="position:relative;height:100%"><canvas id="c-z"></canvas></div></div></details>
   </div>
 
   <!-- ═══ DETALLE ═══ -->
@@ -185,7 +178,7 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
     <div class="tw"><table><thead><tr><th>Supervisor</th><th>Zona</th><th class="n">Sin venta</th><th>Promotores</th><th></th></tr></thead><tbody id="t-sin"></tbody></table></div>
     <div class="sec">Top 10 promotores con más ventas</div>
     <div class="filters" style="margin-bottom:12px"><div class="field"><label>Período</label><select id="f-per"><option value="dia">Día seleccionado</option><option value="mes">Mes del día seleccionado</option></select></div></div>
-    <div class="tw"><table><thead><tr><th>#</th><th>Promotor</th><th>Supervisor</th><th>Zona</th><th>Account_int</th><th class="n">POS</th><th class="n">SO</th><th style="width:22%"></th></tr></thead><tbody id="t-top"></tbody></table></div>
+    <div class="tw"><table><thead><tr><th>#</th><th>Promotor</th><th>Supervisor</th><th>Zona</th><th>Account_int</th><th class="n">POS</th><th class="n">SO</th><th class="n" id="th-top-tg">tg_day</th><th class="n" id="th-top-ar">A/R_day</th><th style="width:16%"></th></tr></thead><tbody id="t-top"></tbody></table></div>
   </div>
 
   <!-- ═══ CALIDAD DE DATOS ═══ -->
@@ -222,7 +215,7 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
 
 <script>
 /* ══════════ CONFIGURACIÓN ══════════ */
-const APPS_URL = 'https://script.google.com/macros/s/AKfycbwSKc4xiqX0oIqNOk5xngSVaGlnJlDYPBcfGqoi49JuOFh84V9uY3Xk6GsSfpHAQOfBUg/exec';
+const APPS_URL = 'https://script.google.com/macros/s/AKfycbxs69g66F3apE2ra9uVq-f49QYMgE3fTv3XqT68NmC6XDXqPGO-0dSp56HdSukn9sSMDg/exec';
 const AUTO_REFRESH_SECONDS = 600;
 const TZ = 'America/Lima';
 const GRUPOS = ['ENTEL', 'CLARO', 'RETAIL', 'OM'];       // account_int: ENTEL / CLARO / RETAIL / todo lo demás = OM
@@ -313,7 +306,7 @@ async function cargar(primera) {
     }
     try { sessionStorage.setItem('vivo_dash_pin', PIN); } catch (e) {}
     PUESTO = j.puesto || '';
-    $('tab-acc').style.display = $('tab-cal').style.display = /analista|especialista/.test(norm(PUESTO)) ? '' : 'none';
+    $('tab-acc').style.display = $('tab-cal').style.display = $('tab-val').style.display = /analista|especialista/.test(norm(PUESTO)) ? '' : 'none';
     prepararVentas(j.campos, j.rows);
     $('gate').style.display = 'none'; $('estado').style.display = 'none';
     $('app').style.display = 'block'; $('tabs').style.display = 'flex'; $('btn-act').style.display = ''; $('btn-salir').style.display = '';
@@ -335,7 +328,7 @@ function salir() {
   try { sessionStorage.removeItem('vivo_dash_pin'); } catch (e) {}
   $('btn-act').style.display = 'none'; $('btn-salir').style.display = 'none';
   $('dot').classList.add('off'); $('upd').textContent = 'Sin datos';
-  $('estado').style.display = 'none'; $('tab-acc').style.display = 'none'; $('tab-cal').style.display = 'none';
+  $('estado').style.display = 'none'; $('tab-acc').style.display = 'none'; $('tab-cal').style.display = 'none'; $('tab-val').style.display = 'none';
   irTab('resumen');
   mostrarGate('');
   $('pin').focus();
@@ -446,17 +439,6 @@ function renderResumen(v, cob) {
   $('k-mar').textContent = (tgMes > 0 ? Math.round(soMes / tgMes * 100) : (soMes > 0 ? 100 : 0)) + '%';
   $('k-mex').textContent = Math.round(+F.fecha.slice(8, 10) / diasMes(F.fecha) * 100) + '%';
 
-  /* Tabla 1: zona + account_int + account_vv */
-  const g = new Map();
-  const nodo = (z, ai, av) => { const k = norm(z) + '|' + norm(ai) + '|' + norm(av); if (!g.has(k)) g.set(k, { zone: z, accInt: ai, accVv: av, sups: new Set(), so: 0, sk: 0, tg: 0, cp: 0, cr: 0 }); return g.get(k); };
-  cob.forEach(r => { const n = nodo(r.zone, r.accInt, r.accVv); if (r.nomSup || r.sup) n.sups.add(r.nomSup || r.sup); n.tg += metaDe(r); n.cp += cvP(r); n.cr += cvR(r); });
-  v.forEach(r => { const n = nodo(r.zone, r.accInt, r.accVv); n.so += r.so; n.sk += skv(r); });
-  const filas = [...g.values()].sort((a, b) => b.so - a.so);
-  const T = filas.reduce((t, f) => (t.so += f.so, t.sk += f.sk, t.tg += f.tg, t.cp += f.cp, t.cr += f.cr, t), { so: 0, sk: 0, tg: 0, cp: 0, cr: 0 });
-  const ar1 = f => f.tg > 0 ? f.so / f.tg * 100 : (f.so > 0 ? 100 : 0);
-  $('t1').innerHTML = filas.map(f => `<tr><td>${esc(f.zone)}</td><td>${esc([...f.sups].join(' / ') || '—')}</td><td>${esc(f.accInt)}</td><td>${esc(f.accVv)}</td><td class="n ${cls(f.so)}">${fmt(f.so)}</td><td class="n ${cls(f.sk)}">${fmt(f.sk)}</td><td class="n">${fmt(f.tg)}</td><td class="n">${pill(ar1(f))}</td><td class="n">${f.cp}</td><td class="n">${f.cr}</td></tr>`).join('')
-    + `<tr class="tot"><td>Total</td><td></td><td></td><td></td><td class="n">${fmt(T.so)}</td><td class="n">${fmt(T.sk)}</td><td class="n">${fmt(T.tg)}</td><td class="n">${pill(ar1(T))}</td><td class="n">${T.cp}</td><td class="n">${T.cr}</td></tr>`;
-
   graficos(v, cob);
 }
 
@@ -482,50 +464,62 @@ function graficos(v, cob) {
   ['Corte 1', 'Corte 2', 'Corte 3'].forEach(c => { if (!mCor[c]) mCor[c] = { ENTEL: 0, CLARO: 0, RETAIL: 0, OM: 0 }; });
   dibujar('c-corte', stack(['Corte 1', 'Corte 2', 'Corte 3'], mCor));
 
-  /* Modelo */
+  /* Modelo: todos, ordenados por SO (la altura crece con la cantidad de modelos) */
   const pm = {}; v.forEach(r => { if (!r.modelo) return; (pm[r.modelo] = pm[r.modelo] || { so: 0, sk: 0 }); pm[r.modelo].so += r.so; pm[r.modelo].sk += skv(r); });
-  const me = Object.entries(pm).sort((a, b) => b[1].so - a[1].so).slice(0, 8);
+  const me = Object.entries(pm).sort((a, b) => b[1].so - a[1].so || b[1].sk - a[1].sk);
+  $('h-modelo').style.height = Math.max(240, me.length * 44 + 70) + 'px';
   dibujar('c-modelo', { type: 'bar', data: { labels: me.map(e => e[0]), datasets: [{ label: 'SO', data: me.map(e => e[1].so), backgroundColor: '#1e46e6', borderRadius: 5, maxBarThickness: 16 }, { label: 'SK', data: me.map(e => e[1].sk), backgroundColor: '#1a6b3a', borderRadius: 5, maxBarThickness: 16 }] },
     options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: leg, datalabels: { anchor: 'end', align: 'end', color: '#0d1540', font: { weight: '700', size: 10 }, formatter: x => fmt(x) } }, scales: { x: { beginAtZero: true, grid: { color: '#eaeefc' } }, y: { grid: { display: false } } } }, plugins: [ChartDataLabels] });
 
-  /* Avance por cuenta */
+  /* Avance por cuenta: en la MISMA columna van el SO y la diferencia que falta para llegar a la meta (SO + diferencia = meta) */
   const soG = {}, tgG = {}; GRUPOS.forEach(gr => { soG[gr] = 0; tgG[gr] = 0; });
   v.forEach(r => soG[r.grupo] += r.so); cob.forEach(r => tgG[r.grupo] += metaDe(r));
-  dibujar('c-cuenta', { type: 'bar', data: { labels: GRUPOS, datasets: [{ label: 'SO', data: GRUPOS.map(x => soG[x]), backgroundColor: '#1e46e6', borderRadius: 5, maxBarThickness: 36 }, { label: 'Meta del día', data: GRUPOS.map(x => tgG[x]), backgroundColor: '#c9d1ff', borderRadius: 5, maxBarThickness: 36 }] },
-    options: { maintainAspectRatio: false, plugins: { legend: leg, datalabels: { anchor: 'end', align: 'end', color: '#0d1540', font: { weight: '700', size: 10 }, formatter: x => fmt(x) } }, scales: { y: { beginAtZero: true, grid: { color: '#eaeefc' } }, x: { grid: { display: false } } } }, plugins: [ChartDataLabels] });
+  dibujar('c-cuenta', { type: 'bar', data: { labels: GRUPOS.map(x => `${x} · meta ${fmt(tgG[x])}`), datasets: [
+      { label: 'SO', data: GRUPOS.map(x => soG[x]), backgroundColor: '#1e46e6', borderRadius: 5, maxBarThickness: 70, stack: 'a' },
+      { label: 'Diferencia (falta para la meta)', data: GRUPOS.map(x => Math.max(0, tgG[x] - soG[x])), backgroundColor: '#c9d1ff', borderRadius: 5, maxBarThickness: 70, stack: 'a' }] },
+    options: { maintainAspectRatio: false, plugins: { legend: leg, datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'center', align: 'center', color: c => c.datasetIndex === 0 ? '#fff' : '#0d1540', font: { weight: '700', size: 11 }, formatter: x => fmt(x) },
+      tooltip: { callbacks: { footer: its => { const i = its[0].dataIndex, g = GRUPOS[i]; return `Meta del día: ${fmt(tgG[g])}` + (soG[g] > tgG[g] ? ` · superó la meta por ${fmt(soG[g] - tgG[g])}` : ''); } } } },
+      scales: { y: { stacked: true, beginAtZero: true, grid: { color: '#eaeefc' } }, x: { stacked: true, grid: { display: false } } } }, plugins: [ChartDataLabels] });
 
-  /* Zonas (barras horizontales apiladas) */
-  const mZso = apilado(v, r => r.zone, r => r.so), mZsk = apilado(v, r => r.zone, r => skv(r));
-  const zonas = Object.keys(mZso).sort((a, b) => a.localeCompare(b, 'es'));
-  const alto = Math.max(240, zonas.length * 26 + 60); $('h-zso').style.height = alto + 'px'; $('h-zsk').style.height = alto + 'px';
-  const zcfg = m => stack(zonas, m, { indexAxis: 'y', scales: { x: { stacked: true, beginAtZero: true, grid: { color: '#eaeefc' } }, y: { stacked: true, grid: { display: false } } } });
-  dibujar('c-zso', zcfg(mZso)); dibujar('c-zsk', zcfg(mZsk));
+  /* Zonas: un solo gráfico vertical a todo el ancho, SO y SK por zona */
+  const mZ = {}; v.forEach(r => { if (!r.zone) return; const z = mZ[r.zone] = mZ[r.zone] || { so: 0, sk: 0 }; z.so += r.so; z.sk += skv(r); });
+  const zonas = Object.keys(mZ).sort((a, b) => a.localeCompare(b, 'es'));
+  const wz = $('h-z').clientWidth || 900; $('h-z-in').style.width = Math.max(wz, zonas.length * 64) + 'px';
+  dibujar('c-z', { type: 'bar', data: { labels: zonas, datasets: [{ label: 'SO', data: zonas.map(z => mZ[z].so), backgroundColor: '#1e46e6', borderRadius: 4, maxBarThickness: 30 }, { label: 'SK', data: zonas.map(z => mZ[z].sk), backgroundColor: '#1a6b3a', borderRadius: 4, maxBarThickness: 30 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: leg, datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'end', align: 'end', color: '#0d1540', font: { weight: '700', size: 10 }, formatter: x => fmt(x) } }, scales: { y: { beginAtZero: true, grid: { color: '#eaeefc' } }, x: { grid: { display: false } } } }, plugins: [ChartDataLabels] });
 }
 
 /* ══════════ DETALLE POS ══════════ */
 function renderDetalle() {
   const dias = Array.from({ length: 7 }, (_, i) => sumaDias(F.fecha, -i));
   const base = ventasBase().filter(r => (!F.corte || r.corte === +F.corte) && dias.includes(r.fecha));
-  const cab = (idH1, idH2, fijas) => {
-    $(idH1).innerHTML = fijas.map(c => `<th rowspan="2" class="${c.n ? 'n' : ''}">${c.t}</th>`).join('') + dias.map(d => `<th class="n sep" colspan="2">${fCorta(d)}</th>`).join('');
-    $(idH2).innerHTML = dias.map(() => '<th class="n sep">SO</th><th class="n">SK</th>').join('');
+  const cab = (idH1, idH2, fijas, conAR) => {
+    $(idH1).innerHTML = fijas.map(c => `<th rowspan="2" class="${c.n ? 'n' : ''}">${c.t}</th>`).join('') + dias.map(d => `<th class="n sep" colspan="${conAR ? 3 : 2}">${fCorta(d)}</th>`).join('');
+    $(idH2).innerHTML = dias.map(() => conAR ? '<th class="n sep">SO</th><th class="n">A/R_day</th><th class="n">SK</th>' : '<th class="n sep">SO</th><th class="n">SK</th>').join('');
   };
-  const celdas = f => dias.map(d => { const x = f.d[d] || { so: 0, sk: 0 }; return `<td class="n sep ${cls(x.so)}">${fmt(x.so)}</td><td class="n ${cls(x.sk)}">${fmt(x.sk)}</td>`; }).join('');
+  /* meta del día de un POS en una fecha: tg_day de cada promotor = meta mensual ÷ días de ese mes, hacia arriba */
+  const tgDia = (mets, d) => mets.reduce((t, m) => t + Math.ceil(m / diasMes(d)), 0);
+  const celdas = (f, conAR) => dias.map(d => {
+    const x = f.d[d] || { so: 0, sk: 0 };
+    let ar = '';
+    if (conAR) { const t = tgDia(f.mets || [], d); ar = `<td class="n">${t > 0 ? pill(x.so / t * 100) : (x.so > 0 ? pill(100) : '—')}</td>`; }
+    return `<td class="n sep ${cls(x.so)}">${fmt(x.so)}</td>${ar}<td class="n ${cls(x.sk)}">${fmt(x.sk)}</td>`;
+  }).join('');
   const acum = (map, key, init, r) => { const n = map.get(key) || (map.set(key, init), init); const x = n.d[r.fecha] || (n.d[r.fecha] = { so: 0, sk: 0 }); x.so += r.so; x.sk += skv(r); };
 
   /* Tabla 2: todos los POS de la cobertura (también los que no cargaron) */
   const m2 = new Map();
-  cobDe().forEach(r => m2.set(r.posK, { zone: r.zone, accInt: r.accInt, accVv: r.accVv, pos: r.pos, cp: cvP(r), cr: cvR(r), d: {} }));
-  base.forEach(r => acum(m2, r.posK, { zone: r.zone, accInt: r.accInt, accVv: r.accVv, pos: r.pos, cp: 0, cr: 0, d: {} }, r));
+  cobDe().forEach(r => m2.set(r.posK, { zone: r.zone, accInt: r.accInt, accVv: r.accVv, pos: r.pos, cp: cvP(r), cr: cvR(r), mets: idxPro(r).map(i => r.tgPro[i]), d: {} }));
+  base.forEach(r => acum(m2, r.posK, { zone: r.zone, accInt: r.accInt, accVv: r.accVv, pos: r.pos, cp: 0, cr: 0, mets: [], d: {} }, r));
   const f2 = [...m2.values()].sort((a, b) => a.zone.localeCompare(b.zone, 'es') || a.pos.localeCompare(b.pos, 'es'));
-  cab('t2h1', 't2h2', [{ t: 'Zona' }, { t: 'Account_int' }, { t: 'Account_vv' }, { t: 'POS' }, { t: 'CV_p', n: 1 }, { t: 'CV_r', n: 1 }]);
-  $('t2').innerHTML = f2.map(f => `<tr><td>${esc(f.zone)}</td><td>${esc(f.accInt)}</td><td>${esc(f.accVv)}</td><td>${esc(f.pos)}</td><td class="n">${f.cp}</td><td class="n">${f.cr}</td>${celdas(f)}</tr>`).join('');
+  cab('t2h1', 't2h2', [{ t: 'Zona' }, { t: 'Account_int' }, { t: 'Account_vv' }, { t: 'POS' }, { t: 'tg_day', n: 1 }, { t: 'CV_p', n: 1 }, { t: 'CV_r', n: 1 }], true);
+  $('t2').innerHTML = f2.map(f => `<tr><td>${esc(f.zone)}</td><td>${esc(f.accInt)}</td><td>${esc(f.accVv)}</td><td>${esc(f.pos)}</td><td class="n">${tgDia(f.mets, F.fecha)}</td><td class="n">${f.cp}</td><td class="n">${f.cr}</td>${celdas(f, true)}</tr>`).join('');
 
   const m3 = new Map();
   base.forEach(r => acum(m3, r.posK + '|' + norm(r.modelo), { zone: r.zone, accInt: r.accInt, accVv: r.accVv, pos: r.pos, modelo: r.modelo, d: {} }, r));
   const f3 = [...m3.values()].sort((a, b) => a.zone.localeCompare(b.zone, 'es') || a.pos.localeCompare(b.pos, 'es') || a.modelo.localeCompare(b.modelo, 'es'));
   cab('t3h1', 't3h2', [{ t: 'Zona' }, { t: 'Account_int' }, { t: 'Account_vv' }, { t: 'POS' }, { t: 'Modelo' }]);
-  $('t3').innerHTML = f3.map(f => `<tr><td>${esc(f.zone)}</td><td>${esc(f.accInt)}</td><td>${esc(f.accVv)}</td><td>${esc(f.pos)}</td><td>${esc(f.modelo)}</td>${celdas(f)}</tr>`).join('');
+  $('t3').innerHTML = f3.map(f => `<tr><td>${esc(f.zone)}</td><td>${esc(f.accInt)}</td><td>${esc(f.accVv)}</td><td>${esc(f.pos)}</td><td>${esc(f.modelo)}</td>${celdas(f, false)}</tr>`).join('');
 }
 
 /* ══════════ SEGUIMIENTO ══════════ */
@@ -556,9 +550,13 @@ function renderSeg() {
   const tp = new Map();
   vt.forEach(r => { if (!r.proK || r.so <= 0) return; if (!tp.has(r.proK)) tp.set(r.proK, { k: r.proK, cod: r.pro, so: 0, pos: new Set(), zonas: new Set(), grupos: new Set(), sup: r.sup }); const n = tp.get(r.proK); n.so += r.so; n.pos.add(r.posK); n.zonas.add(r.zone); n.grupos.add(r.grupo); });
   const top = [...tp.values()].sort((a, b) => b.so - a.so).slice(0, 10), mx = top.length ? top[0].so : 1;
+  /* meta del promotor: suma de sus metas en la cobertura (con los filtros de arriba). Día: tg_day (cada meta ÷ días del mes, hacia arriba); mes: tg */
+  const dm = diasMes(F.fecha), metaPro = new Map();
+  COB.filter(geoOk).forEach(r => r.pro.forEach((c, i) => { const k = kPro(c); if (/^sin\s*c/i.test(c)) return; const m = r.tgPro[i] || 0; metaPro.set(k, (metaPro.get(k) || 0) + (per === 'dia' ? Math.ceil(m / dm) : m)); }));
+  $('th-top-tg').textContent = per === 'dia' ? 'tg_day' : 'tg'; $('th-top-ar').textContent = per === 'dia' ? 'A/R_day' : 'A/R_month';
   $('t-top').innerHTML = top.length ? top.map((p, i) => { const inf = PRO.get(p.k);
-    return `<tr><td>${i + 1}</td><td><b>${esc(inf && inf.nom ? inf.nom : p.cod)}</b></td><td>${esc(inf ? (inf.nomSup || inf.sup) : p.sup)}</td><td>${esc([...p.zonas].join(', '))}</td><td>${esc([...p.grupos].join(', '))}</td><td class="n">${p.pos.size}</td><td class="n"><b>${fmt(p.so)}</b></td><td><div class="bar" style="width:${Math.max(2, p.so / mx * 100)}%"></div></td></tr>`; }).join('')
-    : '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px">Sin ventas en este período.</td></tr>';
+    return `<tr><td>${i + 1}</td><td><b>${esc(inf && inf.nom ? inf.nom : p.cod)}</b></td><td>${esc(inf ? (inf.nomSup || inf.sup) : p.sup)}</td><td>${esc([...p.zonas].join(', '))}</td><td>${esc([...p.grupos].join(', '))}</td><td class="n">${p.pos.size}</td><td class="n"><b>${fmt(p.so)}</b></td>${(() => { const t = metaPro.get(p.k) || 0; return `<td class="n">${fmt(t)}</td><td class="n">${t > 0 ? pill(p.so / t * 100) : '—'}</td>`; })()}<td><div class="bar" style="width:${Math.max(2, p.so / mx * 100)}%"></div></td></tr>`; }).join('')
+    : '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:18px">Sin ventas en este período.</td></tr>';
 }
 
 /* Mensaje listo para pegar en WhatsApp */
