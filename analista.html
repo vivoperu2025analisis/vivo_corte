@@ -84,6 +84,8 @@ select { font-family:'Exo 2',sans-serif; font-size:13px; font-weight:600; paddin
 .ayuda { background:#fffbe6; border:1px solid #f0dc8a; border-left:4px solid #e0b300; border-radius:10px; padding:12px 16px; margin:-4px 0 16px; font-size:13px; line-height:1.55; color:#5c4600; }
 .ayuda ul { margin:6px 0 0 18px; } .ayuda li { margin:3px 0; }
 .stat[title] { cursor:help; }
+.grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; } @media (max-width:900px) { .grid3 { grid-template-columns:1fr; } }
+.card .estado { white-space:pre-line; word-break:break-word; }
 </style>
 </head>
 <body>
@@ -91,6 +93,7 @@ select { font-family:'Exo 2',sans-serif; font-size:13px; font-weight:600; paddin
 <div class="tabs">
   <button class="tab on" id="b-bd" onclick="irTab('bd')">BD</button>
   <button class="tab" id="b-analisis" onclick="irTab('analisis')">Análisis</button>
+  <button class="tab" id="b-oficial" onclick="irTab('oficial')">SO / SK oficial</button>
 </div>
 
 <div id="tab-bd">
@@ -163,6 +166,42 @@ select { font-family:'Exo 2',sans-serif; font-size:13px; font-weight:600; paddin
 </div>
 </div>
 
+<div id="tab-oficial" style="display:none">
+<div class="hero">
+  <h1><span>SO y SK oficial</span>: una carga por cuenta</h1>
+  <p>Cada archivo se carga por separado (<b>so_claro</b>, <b>so_entel</b>, <b>so_om</b>, <b>sk_claro</b>, <b>sk_entel</b>, <b>sk_om</b>) porque llegan en días distintos. Lo que cargues <b>se guarda en este navegador</b>: si una cuenta no se actualiza esta semana, queda su última carga y el dashboard solo valida las fechas que esa cuenta cubre.</p>
+</div>
+<div class="main">
+  <div class="label">Paso 1 — Archivos oficiales por cuenta</div>
+  <div class="aviso warn" style="margin-bottom:14px"><b>Formato (igual para SO y SK):</b> hoja <code>so</code> / <code>sk</code> con <code>Fecha</code> <code>POS</code> <code>id_vv</code> <code>id_mf</code> <code>Quantity</code> (o <code>qty</code>) y las dos columnas que agregás vos: <b><code>account_vv</code></b> y <b><code>pos_vv</code></b> (así se llaman en el reporte de corte). El SK además trae <code>group_model</code>; el SO toma el modelo del SK por <code>id_mf</code> (o de su propia columna <code>group_model</code>, si la tiene). No se usa la cobertura: un POS sin cobertura también se valida. Cargar de nuevo en la misma casilla reemplaza lo anterior de esa cuenta.</div>
+  <div id="of-grid" class="grid3"></div>
+  <div id="of-vacio" class="aviso warn" style="margin-top:14px">Todavía no hay ningún archivo oficial cargado.</div>
+  <div id="of-prev" style="display:none">
+    <div class="label">Paso 2 — Revisar el match</div>
+    <div class="stats" id="of-stats"></div>
+    <div class="avisos" id="of-avisos"></div>
+    <div class="tbl"><h4>Resumen por carga</h4><div class="scroll"><table id="t-of-res"></table></div></div>
+    <div class="tbl" style="margin-top:16px"><h4>Filas sin account_vv / pos_vv</h4><div class="scroll"><table id="t-of-sin"></table></div></div>
+  </div>
+  <div class="label">Paso 3 — Generar y publicar</div>
+  <div class="card">
+    <div class="btns">
+      <button class="big" id="btn-of" onclick="generarOficialJs()" disabled>⬇ Generar oficial.js</button>
+      <button class="big sec" id="btn-ofxls" onclick="descargarConsolidado()" disabled>⬇ Excel consolidado</button>
+      <button class="big sec" id="btn-ofsin" onclick="descargarSinMatch()" disabled>⬇ Filas sin account_vv / pos_vv</button>
+    </div>
+    <div class="field" style="max-width:320px;margin-top:6px"><label style="font-size:11px;font-weight:700;color:var(--muted)">Incluir los últimos (días, desde la fecha más reciente cargada)</label><input type="number" id="of-dias" value="45" min="7" max="400" style="padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font:inherit"></div>
+    <div class="nota" style="font-size:12px;color:var(--muted)">Deja el oficial.js liviano: la validación solo mira lo reciente. Una carga semanal (fechas cada 7 días) se detecta sola.</div>
+    <div class="estado" id="e-of"></div>
+    <ol class="pasos">
+      <li><b>oficial.js</b> junta todas las cargas guardadas y anota de cada una el archivo, cuándo se cargó y hasta qué fecha llega. Sin datos personales.</li>
+      <li>En GitHub: <b>Add file → Upload files</b> y subí <code>oficial.js</code> junto a <code>datos.js</code>. Cada vez que cargues una cuenta nueva, generá y subí el <code>oficial.js</code> completo otra vez.</li>
+      <li>El dashboard de cortes (pestaña <b>Validación</b>) compara cada cuenta solo en las fechas que su archivo cubre y te muestra hasta cuándo llega cada una.</li>
+    </ol>
+  </div>
+</div>
+</div>
+
 <div id="tab-analisis" style="display:none">
 <div class="hero">
   <h1><span>Análisis</span> de cobertura y ceses</h1>
@@ -192,7 +231,7 @@ let T_USER = new Map();  // DNI (8 dígitos, texto) -> {vw, idur, nombre, ps}
 let ZONA_SUP = new Map();// norm(supervisor) -> zona (según Nueva Cobertura)
 let DQ = { dniAjust: [] };
 let SIN_CODIGO = { pro: [], sup: [] };
-let UBI = { id: new Map(), ap: new Map(), dep: new Map() };   // v_pos: id_vv / (cuenta|POS) / departamento -> región y distrito
+let UBI = { id: new Map(), ap: new Map(), dep: new Map(), vv: new Map() };   // v_pos: id_vv / (cuenta|POS) / departamento -> región y distrito
 const TZ = 'America/Lima';
 
 /* ═════ AUXILIARES ═════ */
@@ -275,7 +314,7 @@ async function cargarCobertura(input) {
       { id: 'ces', nombre: ['CESES', 'CESE'], estricta: true, clave: [['Supervisor'], ['DNI'], ['FECHA DE CESE(ULTIMO DIA LABORADO)', 'Fecha de cese']] },
       { id: 'vpos', nombre: ['v_pos'], estricta: true, clave: [['id_vv'], ['district'], ['region']] }
     ]);
-    UBI = { id: new Map(), ap: new Map(), dep: new Map() };
+    UBI = { id: new Map(), ap: new Map(), dep: new Map(), vv: new Map() };
     if (r.vpos && !r.vpos.error) r.vpos.filas.forEach(f => {
       const reg = getCol(f, ['region']), dis = getCol(f, ['district']);
       if (!reg || /^(peru|virtual)$/i.test(reg)) return;                  // POS online / sin ubicación
@@ -824,10 +863,166 @@ function descargarAnalisis() {
   XLSX.writeFile(wb, `analisis_${hoyLima()}.xlsx`);
 }
 function irTab(t) {
-  ['bd', 'analisis'].forEach(x => { document.getElementById('tab-' + x).style.display = x === t ? 'block' : 'none'; document.getElementById('b-' + x).classList.toggle('on', x === t); });
+  ['bd', 'analisis', 'oficial'].forEach(x => { document.getElementById('tab-' + x).style.display = x === t ? 'block' : 'none'; document.getElementById('b-' + x).classList.toggle('on', x === t); });
   if (t === 'analisis') renderAnalisis();
+  if (t === 'oficial') renderOficial();
   window.scrollTo(0, 0);
 }
+
+/* ═════ SO / SK OFICIAL (una carga por cuenta) ═════ */
+const OF_CUENTAS = [['claro', 'Claro'], ['entel', 'Entel'], ['om', 'OM (resto de cuentas)']];
+const OF_SLOTS = ['so', 'sk'].flatMap(t => OF_CUENTAS.map(([c]) => t + '_' + c));
+const OF_KEY = 'vivo_oficial_v1';
+let OFI = {};            // slot -> { archivo, cargado, filas:[{fecha,posOf,idVv,idMf,groupModel,model,accVv,posVv,qty}] }
+let OFI_RES = null;
+const fdm2 = f => f ? f.slice(8, 10) + '/' + f.slice(5, 7) : '';
+const nowLima = () => new Date().toLocaleString('sv-SE', { timeZone: TZ }).slice(0, 16);
+
+function guardarOficial() {
+  try {
+    const o = {}; Object.entries(OFI).forEach(([k, a]) => { o[k] = { archivo: a.archivo, cargado: a.cargado, filas: a.filas.map(f => [f.fecha, f.posOf, f.idVv, f.idMf, f.groupModel, f.model, f.accVv, f.posVv, f.qty]) }; });
+    localStorage.setItem(OF_KEY, JSON.stringify(o)); return true;
+  } catch (e) { return false; }
+}
+function restaurarOficial() {
+  try {
+    const o = JSON.parse(localStorage.getItem(OF_KEY) || '{}');
+    Object.entries(o).forEach(([k, a]) => { if (OF_SLOTS.includes(k)) OFI[k] = { archivo: a.archivo, cargado: a.cargado, filas: a.filas.map(r => ({ fecha: r[0], posOf: r[1], idVv: r[2], idMf: r[3], groupModel: r[4], model: r[5], accVv: r[6], posVv: r[7], qty: r[8] })) }; });
+  } catch (e) { OFI = {}; }
+}
+function pintarSlots(msgs) {
+  msgs = msgs || {};
+  document.getElementById('of-grid').innerHTML = OF_SLOTS.map(slot => {
+    const [t, c] = slot.split('_'), nom = OF_CUENTAS.find(x => x[0] === c)[1], a = OFI[slot];
+    let est = 'Sin cargar', cls = '';
+    if (a) { const fs = a.filas.map(f => f.fecha).sort(); est = `✓ ${a.archivo}\n${a.filas.length} filas · ${fdm2(fs[0])}–${fdm2(fs[fs.length - 1])} · ${new Set(a.filas.map(f => f.posOf)).size} POS\nCargado ${a.cargado}`; cls = ' ok'; }
+    if (msgs[slot]) { est = '✕ ' + msgs[slot] + (a ? '\n(se mantiene la carga anterior)' : ''); cls = ' err'; }
+    return `<div class="card"><h3>${t === 'so' ? '🛒 SO' : '📦 SK'} ${nom}</h3><div class="btns"><button onclick="document.getElementById('f-of-${slot}').click()">⬆ ${slot}</button><button class="sec" onclick="quitarOficial('${slot}')" ${a ? '' : 'disabled'}>Quitar</button></div><input type="file" id="f-of-${slot}" accept=".xlsx,.xlsm,.xls" hidden onchange="cargarOficial(this,'${slot}')"><div class="estado${cls}">${esc(est)}</div></div>`;
+  }).join('');
+}
+async function cargarOficial(input, slot) {
+  const file = input.files[0]; if (!file) return;
+  const tipo = slot.split('_')[0], msgs = {};
+  const clave = (tipo === 'so' ? [['fecha'], ['pos'], ['quantity', 'qty', 'cantidad']] : [['fecha'], ['pos'], ['qty', 'quantity', 'cantidad']]).concat([['account_vv'], ['pos_vv']]);
+  try {
+    const r = (await leerHojas(file, [{ id: 'h', nombre: [tipo], clave }])).h;
+    if (!r || r.error) throw new Error(r ? r.error : 'no encontré la hoja');
+    const filas = [];
+    r.filas.forEach(f => {
+      const fecha = aISO(getRaw(f, ['fecha'])) || String(getCol(f, ['fecha_2'])).slice(0, 10);
+      const posOf = getCol(f, ['pos']); if (!fecha || !posOf) return;
+      const q = parseFloat(String(getRaw(f, tipo === 'so' ? ['quantity', 'qty', 'cantidad'] : ['qty', 'quantity', 'cantidad'])).replace(',', '.')); if (isNaN(q)) return;
+      filas.push({ fecha, posOf, idVv: String(getRaw(f, ['id_vv'])).trim(), idMf: String(getRaw(f, ['id_mf'])).trim(), groupModel: getCol(f, ['group_model']), model: getCol(f, ['model', 'modelo']),
+                   accVv: getCol(f, ['account_vv']).toUpperCase(), posVv: getCol(f, ['pos_vv']), qty: q });
+    });
+    if (!filas.length) throw new Error('no encontré filas válidas.');
+    OFI[slot] = { archivo: file.name, cargado: nowLima(), filas };
+    if (!guardarOficial()) msgs._guardar = 'No se pudo guardar en este navegador: no cierres esta pestaña hasta generar el oficial.js.';
+  } catch (err) { msgs[slot] = err.message + (/account_vv|pos_vv/.test(err.message) ? ' Agregá las columnas account_vv y pos_vv a la hoja (una por fila, igual que en el reporte de corte).' : ''); }
+  input.value = '';
+  renderOficial(msgs);
+  if (msgs._guardar) setEstado('e-of', '⚠ ' + msgs._guardar, '');
+}
+function quitarOficial(slot) { delete OFI[slot]; guardarOficial(); pintarSlots(); renderOficial(); }
+
+/* cada fila usa el account_vv y pos_vv de su archivo; el SO toma el modelo del SK por id_mf */
+function cruzarOficial() {
+  const gm = new Map();
+  Object.values(OFI).forEach(a => a.filas.forEach(f => { if (f.idMf && f.groupModel && !gm.has(f.idMf)) gm.set(f.idMf, f.groupModel); }));
+  const res = { slots: {}, sinMatch: new Map(), sinModelo: new Map(), avisos: [], n: 0, ok: 0 };
+  Object.entries(OFI).forEach(([slot, a]) => {
+    const tipo = slot.split('_')[0], cuenta = slot.split('_')[1];
+    const S = res.slots[slot] = { slot, archivo: a.archivo, cargado: a.cargado, filas: a.filas.length, ok: 0, sinMod: 0, sinMatch: new Set(), cuentas: new Set(), fechas: new Set(), agg: new Map() };
+    a.filas.forEach(f => {
+      res.n++; S.fechas.add(f.fecha);
+      const acc = f.accVv, pos = f.posVv;
+      if (!(acc && pos)) { const k = slot + '|' + f.posOf + '|' + f.idVv; const x = res.sinMatch.get(k) || { slot, posOf: f.posOf, idVv: f.idVv, filas: 0, qty: 0 }; x.filas++; x.qty += f.qty; res.sinMatch.set(k, x); S.sinMatch.add(f.posOf); return; }
+      S.cuentas.add(acc);
+      const modelo = f.groupModel || gm.get(f.idMf) || '';
+      if (!modelo) { S.sinMod++; const k = f.idMf || f.model || '(vacío)'; const x = res.sinModelo.get(k) || { id: k, model: f.model, filas: 0, slots: new Set() }; x.filas++; x.slots.add(slot); res.sinModelo.set(k, x); return; }
+      res.ok++; S.ok++;
+      const key = [f.fecha, acc, pos, modelo].join('\u0001');
+      S.agg.set(key, (S.agg.get(key) || 0) + f.qty);
+    });
+    /* cada casilla debería traer solo su cuenta */
+    const raros = [...S.cuentas].filter(c => { const u = norm(c); return cuenta === 'claro' ? u !== 'claro' : cuenta === 'entel' ? u !== 'entel' : (u === 'claro' || u === 'entel'); });
+    if (raros.length) res.avisos.push(['warn', `${slot}: trae filas de ${raros.slice(0, 4).join(', ')}, que no corresponden a esa casilla. ¿Cargaste el archivo en la cuenta equivocada?`]);
+  });
+  return res;
+}
+function renderOficial(msgs) {
+  pintarSlots(msgs);
+  const hay = Object.keys(OFI).length > 0;
+  document.getElementById('of-vacio').style.display = hay ? 'none' : '';
+  document.getElementById('of-prev').style.display = hay ? '' : 'none';
+  document.getElementById('btn-of').disabled = !hay; document.getElementById('btn-ofsin').disabled = !hay; document.getElementById('btn-ofxls').disabled = !hay;
+  if (!hay) { OFI_RES = null; return; }
+  const r = OFI_RES = cruzarOficial();
+  const sinFilas = [...r.sinMatch.values()].reduce((s, x) => s + x.filas, 0);
+  document.getElementById('of-stats').innerHTML = [
+    ['Cargas', Object.keys(OFI).length + ' de 6'], ['Filas', r.n], ['Con match y modelo', `${r.ok} (${r.n ? Math.round(r.ok / r.n * 100) : 0}%)`],
+    ['POS sin account_vv/pos_vv', new Set([...r.sinMatch.values()].map(x => x.posOf)).size], ['id_mf sin group_model', r.sinModelo.size]
+  ].map(([l, v]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+  const av = [...r.avisos];
+  const sinDatos = OF_SLOTS.filter(s => !OFI[s]);
+  if (sinDatos.length) av.push(['warn', `Sin cargar: ${sinDatos.join(', ')}. Esas cuentas no se validarán en el dashboard hasta que las cargues.`]);
+  if (r.sinMatch.size) av.push(['warn', `${new Set([...r.sinMatch.values()].map(x => x.posOf)).size} POS (${sinFilas} filas) tienen account_vv o pos_vv vacío: no entran al oficial.js. Descargá la lista, completala en tu archivo y volvé a cargarlo.`]);
+  if (r.sinModelo.size) av.push(['warn', `${[...r.sinModelo.values()].reduce((n, x) => n + x.filas, 0)} filas sin group_model (id_mf ej. ${[...r.sinModelo.values()].slice(0, 3).map(x => x.id).join(', ')}; cargas: ${[...new Set([...r.sinModelo.values()].flatMap(x => [...x.slots]))].join(', ')}): no entran. Cargá el SK de esa cuenta para que el SO tome el modelo de ahí, o agregá la columna group_model.`]);
+  if (!av.length) av.push(['ok', 'Todas las filas tienen account_vv, pos_vv y modelo.']);
+  document.getElementById('of-avisos').innerHTML = av.map(([t, m]) => `<div class="aviso ${t}">${esc(m)}</div>`).join('');
+  const tb = (rows, head, fn, vacio) => `<thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.slice(0, 300).map(fn).join('') : `<tr><td colspan="${head.length}" style="text-align:center;color:var(--muted);padding:14px">${vacio}</td></tr>`}</tbody>`;
+  document.getElementById('t-of-res').innerHTML = tb(OF_SLOTS.filter(s => r.slots[s]).map(s => r.slots[s]), ['Carga', 'Archivo', 'Cargado', 'Filas', 'Fechas', 'Cuentas (account_vv)', 'Completas', 'Sin account_vv/pos_vv', 'Sin group_model'], x => { const fs = [...x.fechas].sort(); return `<tr><td><b>${x.slot}</b></td><td>${esc(x.archivo)}</td><td>${esc(x.cargado)}</td><td>${x.filas}</td><td>${fdm2(fs[0])}–${fdm2(fs[fs.length - 1])}</td><td>${esc([...x.cuentas].join(', ') || '—')}</td><td>${x.filas ? Math.round(x.ok / x.filas * 1000) / 10 : 0}%</td><td>${x.filas - x.ok - x.sinMod}</td><td>${x.sinMod}</td></tr>`; }, '—');
+  document.getElementById('t-of-sin').innerHTML = tb([...r.sinMatch.values()].sort((a, b) => b.qty - a.qty), ['Carga', 'POS', 'id_vv', 'Filas', 'Cantidad'], x => `<tr><td>${x.slot}</td><td>${esc(x.posOf)}</td><td>${esc(x.idVv)}</td><td>${x.filas}</td><td>${x.qty}</td></tr>`, '✔ Todos los POS oficiales tienen match');
+}
+function descargarSinMatch() {
+  if (!OFI_RES) return;
+  const filas = [['carga', 'pos', 'id_vv', 'account_vv', 'pos_vv', 'filas', 'cantidad'], ...[...OFI_RES.sinMatch.values()].sort((a, b) => a.slot.localeCompare(b.slot) || a.posOf.localeCompare(b.posOf)).map(x => [x.slot, x.posOf, x.idVv, '', '', x.filas, x.qty])];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(filas), 'pos_sin_match');
+  XLSX.writeFile(wb, `pos_oficial_sin_match_${hoyLima()}.xlsx`);
+}
+/* Junta todas las cargas en filas [fecha, account_vv, pos_vv, group_model, qty], recortadas a los últimos N días. */
+function consolidarOficial() {
+  const r = OFI_RES || cruzarOficial();
+  const arr = m => [...m.entries()].map(([k, q]) => { const [f, a, p, md] = k.split('\u0001'); return [f, a, p, md, Math.round(q * 1000) / 1000]; });
+  const todas = Object.values(r.slots).flatMap(S => [...S.fechas]).sort();
+  const maxF = todas[todas.length - 1] || '';
+  const dias = Math.max(7, parseInt(document.getElementById('of-dias').value, 10) || 45);
+  const desde = maxF ? new Date(new Date(maxF + 'T12:00:00Z').getTime() - (dias - 1) * 864e5).toISOString().slice(0, 10) : '';
+  let so = [], sk = []; const fuentes = {};
+  Object.values(r.slots).forEach(S => {
+    const tipo = S.slot.split('_')[0], fs = [...S.fechas].sort();
+    const gaps = fs.slice(1).map((f, i) => Math.round((new Date(f) - new Date(fs[i])) / 864e5));
+    const semanal = fs.length >= 3 && gaps.filter(g => g >= 5).length >= gaps.length * 0.6;   // fechas cada ~7 días (la semana puede cortarse a fin de mes)
+    const filas = arr(S.agg).filter(x => x[0] >= desde);
+    (tipo === 'so' ? so : sk).push(...filas);
+    const fv = fs.filter(f => f >= desde);
+    fuentes[S.slot] = { tipo, cuenta: S.slot.split('_')[1], periodo: semanal ? 'semanal' : 'diario', archivo: S.archivo, cargado: S.cargado, desde: fv[0] || fs[0], hasta: fs[fs.length - 1], fechas: fv, cuentas: [...S.cuentas].sort(), filas: filas.length };
+  });
+  const ord = (x, y) => x[0].localeCompare(y[0]) || x[1].localeCompare(y[1]) || x[2].localeCompare(y[2]);
+  so.sort(ord); sk.sort(ord);
+  return { r, so, sk, fuentes, desde, maxF, dias };
+}
+function generarOficialJs() {
+  const { r, so, sk, fuentes, desde } = consolidarOficial();
+  if (!so.length && !sk.length) { setEstado('e-of', '✕ No hay filas para generar.', 'err'); return; }
+  const generado = nowLima();
+  const cuentas = [...new Set([...so, ...sk].map(x => x[1]))].sort();
+  const cont = `/* Generado por analista.html el ${generado} (hora Lima): SO y SK oficial, un archivo por cuenta. Cada fila de so y sk es [fecha, account_vv, pos_vv, group_model, qty]. No editar a mano. */\n` +
+    `window.OFICIAL_VIVO = {\n "generado": ${JSON.stringify(generado)},\n "desde": ${JSON.stringify(desde)},\n "columnas": ["fecha", "account_vv", "pos_vv", "group_model", "qty"],\n "cuentas": ${JSON.stringify(cuentas)},\n "fuentes": ${JSON.stringify(fuentes, null, 1)},\n "so": [\n${so.map(x => '  ' + JSON.stringify(x)).join(',\n')}\n ],\n "sk": [\n${sk.map(x => '  ' + JSON.stringify(x)).join(',\n')}\n ]\n};\n`;
+  descargar(cont, 'oficial.js', 'text/javascript;charset=utf-8');
+  const lost = r.sinMatch.size + r.sinModelo.size, falt = OF_SLOTS.filter(s => !OFI[s]);
+  const sem = Object.values(fuentes).filter(f => f.periodo === 'semanal').map(f => `${f.tipo}_${f.cuenta}`);
+  setEstado('e-of', `✓ oficial.js generado (${generado}): ${so.length} filas SO y ${sk.length} de SK desde ${fdm2(desde)} · cargas: ${Object.keys(fuentes).join(', ')}` + (sem.length ? ` · semanales: ${sem.join(', ')}` : '') + (falt.length ? ` · sin cargar: ${falt.join(', ')}` : '') + (lost ? ` · ⚠ ${r.sinMatch.size} POS sin account_vv/pos_vv y ${r.sinModelo.size} id_mf sin group_model quedaron fuera.` : ''), lost ? '' : 'ok');
+}
+function descargarConsolidado() {
+  const { so, sk } = consolidarOficial();
+  const wb = XLSX.utils.book_new(), cab = ['fecha', 'account_vv', 'pos_vv', 'group_model', 'qty'];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cab, ...so]), 'so');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cab, ...sk]), 'sk');
+  XLSX.writeFile(wb, `oficial_consolidado_${hoyLima()}.xlsx`);
+}
+restaurarOficial();
+
 actualizarVistaPrevia();
 
 </script>
