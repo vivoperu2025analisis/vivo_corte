@@ -184,12 +184,8 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
   <!-- ═══ CALIDAD DE DATOS ═══ -->
   <div class="pane" id="p-cal">
     <p class="hint" id="cal-hint"></p>
-    <div class="sec">POS sin carga <span id="q1-n"></span></div>
-    <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>Account_int</th><th>Account_vv</th><th>POS</th><th>Promotores</th></tr></thead><tbody id="t-q1"></tbody></table></div>
-    <div class="sec">POS con venta y sin stock <span id="q2-n"></span></div>
-    <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>Account_int</th><th>POS</th><th class="n">SO</th></tr></thead><tbody id="t-q2"></tbody></table></div>
-    <div class="sec">POS que venden con modelos sin stock registrado <span id="q3-n"></span></div>
-    <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>POS</th><th class="n">SO</th><th>Modelos sin stock</th></tr></thead><tbody id="t-q3"></tbody></table></div>
+    <div class="sec">Stock vs día anterior <span id="q3-n"></span></div>
+    <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>POS</th><th>Modelo</th><th class="n">Stock inicial</th><th class="n">SO del día</th><th class="n">Esperado</th><th class="n">Reportado</th><th class="n">Dif.</th><th>Estado</th></tr></thead><tbody id="t-q3"></tbody></table></div>
   </div>
 
   <!-- ═══ VALIDACIÓN vs OFICIAL ═══ -->
@@ -701,39 +697,46 @@ function renderVal() {
 
 /* ══════════ CALIDAD DE DATOS ══════════ */
 function renderCal() {
-  const cobG = COB.filter(geoOk);
-  const dia = VENTAS.filter(r => geoOk(r) && r.fecha === F.fecha && (!F.corte || r.corte === +F.corte));
-  $('cal-hint').innerHTML = `Revisión del <b>${fCorta(F.fecha)}</b>${F.corte ? ' · <b>Corte ' + F.corte + '</b>' : ' · todos los cortes'}. Respeta región, cuenta, zona y POS (no modelo ni promotor). El stock "sin registrar" significa 0 o que no se ingresó.`;
+  /* Lógica: el stock que se carga es el stock FINAL del día; ese stock es con el que se empieza a trabajar al día siguiente.
+     Stock esperado de hoy = stock final del último día con stock − ventas de los días posteriores hasta hoy (normalmente, solo las de hoy).
+     Se compara con el stock final reportado hoy (el del último corte). Solo se evalúan los POS que cargaron algo hoy. */
+  const D = F.fecha, desde = sumaDias(D, -7);
   const sup = r => (r && (r.nomSup || r.sup)) || '—';
-  const conDato = new Set(dia.map(r => r.posK));
-
-  const q1 = cobG.filter(r => !conDato.has(r.posK)).sort((a, b) => a.zone.localeCompare(b.zone, 'es') || a.pos.localeCompare(b.pos, 'es'));
-  $('q1-n').textContent = `· ${q1.length} de ${cobG.length}`;
-  $('t-q1').innerHTML = q1.length ? q1.map(r => `<tr><td>${esc(r.zone)}</td><td>${esc(sup(r))}</td><td>${esc(r.accInt)}</td><td>${esc(r.accVv)}</td><td>${esc(r.pos)}</td><td>${r.pro.length ? r.pro.map((c, i) => `<span class="chip">${esc(r.nomPro[i] || c)}</span>`).join('') : '<span class="chip st">Open</span>'}</td></tr>`).join('')
-    : '<tr><td colspan="6" style="text-align:center;color:var(--good);font-weight:700;padding:16px">Todos los POS tienen carga ✓</td></tr>';
-
-  const per = new Map();
-  dia.forEach(r => {
-    if (!per.has(r.posK)) per.set(r.posK, { posK: r.posK, pos: r.pos, zone: r.zone, accInt: r.accInt, accVv: r.accVv, so: 0, sk: 0, mod: new Map() });
-    const n = per.get(r.posK); n.so += r.so; n.sk += skv(r); n.mod.set(norm(r.modelo), (n.mod.get(norm(r.modelo)) || 0) + skv(r));
+  const pos = new Map();   // posK → { fechas: Map fecha → Map modelo → {mod, sk, so} }
+  VENTAS.forEach(r => {
+    if (r.fecha > D || r.fecha < desde || !geoOk(r)) return;
+    let n = pos.get(r.posK); if (!n) { n = { posK: r.posK, pos: r.pos, zone: r.zone, f: new Map() }; pos.set(r.posK, n); }
+    let fm = n.f.get(r.fecha); if (!fm) { fm = new Map(); n.f.set(r.fecha, fm); }
+    const k = norm(r.modelo), e = fm.get(k) || { mod: r.modelo, sk: 0, so: 0 }; e.sk += r.skUlt; e.so += r.so; fm.set(k, e);
   });
-  const vende = [...per.values()].filter(n => n.so > 0);
-  const q2 = vende.filter(n => n.sk === 0).sort((a, b) => b.so - a.so);
-  $('q2-n').textContent = `· ${q2.length}`;
-  $('t-q2').innerHTML = q2.length ? q2.map(n => `<tr><td>${esc(n.zone)}</td><td>${esc(sup(COBMAP.get(n.posK)))}</td><td>${esc(n.accInt)}</td><td>${esc(n.pos)}</td><td class="n">${fmt(n.so)}</td></tr>`).join('')
-    : '<tr><td colspan="5" style="text-align:center;color:var(--good);font-weight:700;padding:16px">Ningún POS con venta está sin stock ✓</td></tr>';
-
-  const MOD = (window.DATOS_VIVO && window.DATOS_VIVO.modelos) || {};
-  const q3 = [];
-  vende.filter(n => n.sk > 0).forEach(n => {
-    const lista = MOD[n.accVv] || MOD[n.accInt] || [];
-    const faltan = lista.filter(m => !(n.mod.get(norm(m)) > 0));
-    if (faltan.length) q3.push({ n, faltan });
+  const res = []; let nOk = 0, nPos = 0;
+  pos.forEach(n => {
+    const hoy = n.f.get(D); if (!hoy) return;                                   // no cargó hoy: eso se ve en Seguimiento
+    nPos++;
+    let B = ''; n.f.forEach((fm, f) => { if (f < D && f > B && [...fm.values()].some(e => e.sk > 0)) B = f; });
+    const base = B ? n.f.get(B) : null;
+    const mods = new Set([...hoy.keys(), ...(base ? [...base.entries()].filter(([, e]) => e.sk > 0).map(([k]) => k) : [])]);
+    mods.forEach(k => {
+      const h = hoy.get(k), b = base ? base.get(k) : null, mod = (h && h.mod) || (b && b.mod) || '';
+      let vend = 0; n.f.forEach((fm, f) => { if (B ? (f > B && f <= D) : f === D) { const e = fm.get(k); if (e) vend += e.so; } });
+      const ini = b ? b.sk : 0, rep = h ? h.sk : 0;
+      if (!ini && !rep && !vend) return;
+      const raw = ini - vend, esp = Math.max(0, raw), dif = rep - esp;
+      let est, ord;
+      if (!B) { est = ['Sin stock de días anteriores', 'warn']; ord = 5; }
+      else if (Math.abs(dif) < 1e-9) { nOk++; return; }
+      else if (dif > 0) { est = rep > ini ? ['Posible ingreso de mercadería', 'warn'] : ['No descontó las ventas', 'bad']; ord = rep > ini ? 3 : 2; }
+      else { est = rep === 0 ? ['Sin stock reportado', 'bad'] : ['Menor al esperado', 'bad']; ord = rep === 0 ? 1 : 2; }
+      res.push({ n, mod, B, ini, vend, esp, rep, dif, est, ord });
+    });
   });
-  q3.sort((a, b) => b.n.so - a.n.so);
-  $('q3-n').textContent = `· ${q3.length}`;
-  $('t-q3').innerHTML = q3.length ? q3.map(({ n, faltan }) => `<tr><td>${esc(n.zone)}</td><td>${esc(sup(COBMAP.get(n.posK)))}</td><td>${esc(n.pos)}</td><td class="n">${fmt(n.so)}</td><td>${faltan.map(m => `<span class="chip">${esc(m)}</span>`).join('')}</td></tr>`).join('')
-    : '<tr><td colspan="5" style="text-align:center;color:var(--good);font-weight:700;padding:16px">Sin hallazgos ✓</td></tr>';
+  res.sort((a, b) => a.ord - b.ord || Math.abs(b.dif) - Math.abs(a.dif) || a.n.pos.localeCompare(b.n.pos, 'es'));
+  const obs = res.filter(x => x.B).length, sinB = res.length - obs;
+  $('cal-hint').innerHTML = `Revisión del <b>${fCorta(D)}</b>. Respeta región, cuenta, zona y POS (no corte, modelo ni promotor). El stock cargado es el <b>stock final del día</b>: con ese stock se empieza a trabajar el día siguiente. Por eso el <b>stock esperado = stock inicial − SO del día</b>. Stock inicial: el último día con stock cargado del POS (hasta 7 días atrás).`;
+  $('q3-n').textContent = `· ${nPos} POS evaluados · ${nOk} modelos cuadran · ${obs} observados` + (sinB ? ` · ${sinB} sin base` : '');
+  const col = c => c === 'bad' ? 'var(--bad)' : 'var(--warn)';
+  $('t-q3').innerHTML = res.length ? res.slice(0, 500).map(x => `<tr><td>${esc(x.n.zone)}</td><td>${esc(sup(COBMAP.get(x.n.posK)))}</td><td>${esc(x.n.pos)}</td><td>${esc(x.mod)}</td><td class="n">${x.B ? fmt(x.ini) + ` <small style="color:var(--muted)">${fCorta(x.B).slice(0, 5)}</small>` : '—'}</td><td class="n">${fmt(x.vend)}</td><td class="n">${x.B ? fmt(x.esp) : '—'}</td><td class="n"><b>${fmt(x.rep)}</b></td><td class="n">${x.B ? sg(x.dif) : '—'}</td><td style="color:${col(x.est[1])};font-weight:700">${x.est[0]}</td></tr>`).join('') + (res.length > 500 ? `<tr><td colspan="10" style="text-align:center;color:var(--muted)">… y ${res.length - 500} más (filtra por región, zona o POS)</td></tr>` : '')
+    : '<tr><td colspan="10" style="text-align:center;color:var(--good);font-weight:700;padding:16px">El stock cuadra en todos los POS evaluados ✓</td></tr>';
 }
 
 /* ══════════ ACCESOS (solo analista y especialista) ══════════ */
