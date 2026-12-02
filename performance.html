@@ -602,7 +602,7 @@ async function cargarTodo() {
     }
     const V = window.VALIDADO_VIVO;
     document.getElementById('badge-fuente').textContent = USA_VALIDADO
-      ? `SO y SK validados (validado.js del ${V.generado}) · oficial hasta ${[...new Set(Object.values(V.cobertura_so || {}).map(c => c.hasta))].sort().map(f => f.split('-').reverse().join('/')).join(', ') || '—'}, luego último corte reportado`
+      ? `SO y SK validados (validado.js del ${V.generado}) · oficial hasta ${[...new Set(Object.values(V.cobertura_so || {}).map(c => c.hasta))].sort().map(f => f.split('-').reverse().join('/')).join(', ') || '—'}, luego Corte 3 reportado`
       : 'Corte 3 únicamente (sin validado.js)';
 
     poblarFiltros();
