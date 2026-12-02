@@ -394,16 +394,17 @@ function armarBloquesDe(filas) {
   const m = new Map();
   filas.forEach(f => {
     const k = [f.zone, f.acc, f.pos].join('|');
-    if (!m.has(k)) m.set(k, { sup: f.sup, zone: f.zone, acc: f.acc, accInt: f.accInt, pos: f.pos, tg: 0, pros: [], supsExtra: new Set(), temporales: new Set(), filasNC: 0, filas: 0 });
+    if (!m.has(k)) m.set(k, { sup: f.sup, zone: f.zone, acc: f.acc, accInt: f.accInt, pos: f.pos, tg: 0, hcP: 0, hcR: 0, pros: [], supsExtra: new Set(), temporales: new Set(), filasNC: 0, filas: 0 });
     const b = m.get(k);
     if (f.sup !== b.sup) b.supsExtra.add(f.sup);
     b.tg = Math.max(b.tg, f.tg);
     b.filas++; if (f.noCons) b.filasNC++;
+    b.hcP += f.hcPlan; b.hcR += f.hcReal;                         // CV del POS: HC_Plan y HC_Real (un promotor de ruta suma su fracción en cada POS)
     if (f.temporal) b.temporales.add(f.temporal);
     if (f.dni) {                                                   // la meta (HC_Tg) es de cada promotor en el POS
       const ex = b.pros.find(p => p.dni === f.dni);
-      if (ex) ex.tg = Math.max(ex.tg, f.tg);
-      else b.pros.push({ dni: f.dni, nombre: f.nombre, apellido: f.apellido, ingreso: f.ingreso, tg: f.tg });
+      if (ex) { ex.tg = Math.max(ex.tg, f.tg); ex.hcR += f.hcReal; }
+      else b.pros.push({ dni: f.dni, nombre: f.nombre, apellido: f.apellido, ingreso: f.ingreso, tg: f.tg, hcR: f.hcReal });
     }
   });
   return [...m.values()].sort((a, b) => a.zone.localeCompare(b.zone, 'es', { numeric: true }) || a.acc.localeCompare(b.acc) || a.pos.localeCompare(b.pos, 'es'));
@@ -690,10 +691,14 @@ function generarDatosJs() {
     o.nomPro = b.pros.map(p => nombreCorto(p));       // primer apellido + primer nombre (según t_user)
     o.tgPro = b.pros.map(p => p.tg);                 // meta (HC_Tg) de cada promotor en este POS, mismo orden que pro
     o.tg = b.tg;
+    const r3 = x => Math.round(x * 1000) / 1000;
+    o.cvP = r3(b.hcP);                               // CV_p del POS = suma de HC_Plan
+    o.cvR = r3(b.hcR);                               // CV_r del POS = suma de HC_Real
+    o.hcPro = b.pros.map(p => r3(p.hcR));            // HC_Real de cada promotor en este POS, mismo orden que pro
     return o;
   });
   const contenido =
-    `/* Generado por analista.html el ${generado} (hora Lima) desde la pestaña "Nueva Cobertura". No editar a mano. Sin DNI. Con primer apellido y primer nombre (nomPro) y meta de cada promotor (tgPro). */\n` +
+    `/* Generado por analista.html el ${generado} (hora Lima) desde la pestaña "Nueva Cobertura". No editar a mano. Sin DNI. Con primer apellido y primer nombre (nomPro), meta de cada promotor (tgPro), CV del POS (cvP = HC_Plan, cvR = HC_Real) y HC_Real de cada promotor (hcPro). */\n` +
     `window.DATOS_VIVO = {\n "generado": ${JSON.stringify(generado)},\n "filas": [\n${filas.map(f => '  ' + JSON.stringify(f)).join(',\n')}\n ],\n` +
     ` "modelos": ${JSON.stringify(MODELOS || {}, null, 1)}\n};\n`;
   descargar(contenido, 'datos.js', 'text/javascript;charset=utf-8');
