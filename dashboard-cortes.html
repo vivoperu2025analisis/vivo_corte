@@ -146,8 +146,7 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
       <div class="kpi"><div class="v" id="k-pt">0</div><div class="l"># POS total</div></div>
       <div class="kpi"><div class="v" id="k-pv">0</div><div class="l">POS con venta</div></div>
       <div class="kpi"><div class="v" id="k-ps">0</div><div class="l">POS con stock</div></div>
-      <div class="kpi"><div class="v" id="k-cp">0</div><div class="l">CV_p</div></div>
-      <div class="kpi"><div class="v" id="k-cr">0</div><div class="l">CV_r</div></div>
+      <div class="kpi"><div class="v" id="k-cv">0</div><div class="l">CV_r / CV_p</div></div>
     </div>
     <div class="sec">Avance del mes (último corte de cada promotor por día, hasta la fecha elegida)</div>
     <div class="kpis">
@@ -190,12 +189,12 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
     <div id="cal-sk">
       <p class="hint" id="cal-hint"></p>
       <div class="sec">Stock vs SK oficial <span id="q3-n"></span></div>
-      <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>POS</th><th>Modelo</th><th class="n">Stock base</th><th class="n">Ventas desde la base</th><th class="n">Esperado</th><th class="n">Reportado</th><th class="n">Dif.</th><th>Estado</th></tr></thead><tbody id="t-q3"></tbody></table></div>
+      <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>Account_vv</th><th>POS</th><th>Modelo</th><th class="n">Stock base</th><th class="n">Ventas desde la base</th><th class="n">Esperado</th><th class="n">Reportado</th><th class="n">Dif.</th><th>Estado</th></tr></thead><tbody id="t-q3"></tbody></table></div>
     </div>
     <div id="cal-so" style="display:none">
       <p class="hint" id="calso-hint"></p>
       <div class="sec">SO Corte 2 vs Corte 1 <span id="qs-n"></span></div>
-      <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>POS</th><th>user_vw</th><th>Modelo</th><th class="n">Corte 1</th><th class="n">Corte 2</th><th>Observación</th></tr></thead><tbody id="t-qs"></tbody></table></div>
+      <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>Account_vv</th><th>POS</th><th>user_vw</th><th>Modelo</th><th class="n">Corte 1</th><th class="n">Corte 2</th><th>Observación</th></tr></thead><tbody id="t-qs"></tbody></table></div>
     </div>
   </div>
 
@@ -240,7 +239,7 @@ const num = v => { const n = typeof v === 'number' ? v : parseFloat(String(v).re
 function aviso(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => e.classList.remove('on'), 2200); }
 
 /* ══════════ ESTADO ══════════ */
-let PIN = '', PUESTO = '', VENTAS = [], VREP = [], COB = [], COBMAP = new Map(), PRO = new Map(), charts = {}, timer = null, POS_EXACT = new Set(), SEG = [];
+let FALTA_BD = [], PIN = '', PUESTO = '', VENTAS = [], VREP = [], COB = [], COBMAP = new Map(), PRO = new Map(), charts = {}, timer = null, POS_EXACT = new Set(), SEG = [];
 
 /* Cobertura (datos.js): un registro por POS con sus promotores y la meta de cada uno */
 function prepararCobertura() {
@@ -253,6 +252,8 @@ function prepararCobertura() {
     const r = { sup: f.sup, nomSup: f.nomSup || '', zone: f.zone, region: regionDe(f.zone), accVv: String(f.acc || '').toUpperCase(), accInt: String(f.accInt || f.acc || '').toUpperCase(),
       pos: f.pos, posK: kPos(f.zone, f.acc, f.pos), pro, tgPro, nomPro: (Array.isArray(f.nomPro) ? f.nomPro : []).map(nomBonito) };
     r.grupo = grupoDe(r.accInt);
+    r.hcPro = Array.isArray(f.hcPro) ? pro.map((_, i) => num(f.hcPro[i])) : null;   // HC_Real de cada promotor en el POS (datos.js nuevo)
+    r.cvPv = f.cvP !== undefined ? num(f.cvP) : null;                               // CV_p del POS = suma de HC_Plan
     COB.push(r); COBMAP.set(r.posK, r);
     pro.forEach((c, i) => {
       if (/^sin\s*c/i.test(c)) return;
@@ -260,6 +261,9 @@ function prepararCobertura() {
       if (!PRO.has(k)) PRO.set(k, { cod: c, nom: r.nomPro[i] || '', sup: r.sup, nomSup: r.nomSup });
     });
   });
+  /* datos.js anterior (sin HC): cada promotor se reparte en partes iguales entre los POS que cubre, así la suma da promotores y no POS × promotor */
+  const nPos = new Map(); COB.forEach(r => r.pro.forEach(c => nPos.set(kPro(c), (nPos.get(kPro(c)) || 0) + 1)));
+  COB.forEach(r => { if (!r.hcPro) r.hcPro = r.pro.map(c => 1 / (nPos.get(kPro(c)) || 1)); if (r.cvPv === null) r.cvPv = r.hcPro.reduce((s, x) => s + x, 0) + (r.pro.length ? 0 : 1); });
   return COB.length > 0;
 }
 
@@ -285,8 +289,10 @@ function marcarSkUlt(arr) {
 }
 function prepararVentas(campos, rows) {
   const ix = n => campos.indexOf(n);
+  const falta = ['fecha', 'corte', 'account_vv', 'pos_vv', 'so', 'sk', 'group_model', 'user_vw_pro', 'account_int'].filter(n => ix(n) < 0);
+  FALTA_BD = falta; if (falta.length) console.warn('Hoja BD: no encontré las columnas', falta, 'en', campos);
   VREP = marcarSkUlt(rows.map(r => {
-    const g = n => r[ix(n)];
+    const g = n => ix(n) < 0 ? '' : r[ix(n)];
     const corte = parseInt(String(g('corte')).replace(/\D/g, '')) || 0;
     return enriquecer({ fecha: String(g('fecha')).slice(0, 10), corte, sup: String(g('user_vw_sup') ?? '').trim(), pro: String(g('user_vw_pro') ?? '').trim().replace(/\.0+$/, ''),
       zone: String(g('zone') ?? '').trim(), accVv: String(g('account_vv') ?? '').trim().toUpperCase(), accInt: String(g('account_int') ?? '').trim().toUpperCase(),
@@ -449,8 +455,9 @@ const cobDe = () => COB.filter(r => geoOk(r) && (!F.promotor || idxPro(r).length
 /* Meta del día: tg_day de cada promotor y POS = meta mensual ÷ días del mes de la fecha, redondeada hacia arriba. */
 const metaDe = r => { const d = diasMes(F.fecha); return idxPro(r).reduce((s, i) => s + Math.ceil(r.tgPro[i] / d), 0); };
 const metaMes = r => idxPro(r).reduce((s, i) => s + r.tgPro[i], 0);
-const cvP = r => F.promotor ? idxPro(r).length : (r.pro.length || 1);      // cobertura planeada = promotores + Open
-const cvR = r => idxPro(r).length;                                          // cobertura real = solo promotores activos
+/* CV = HC del POS (de la cobertura): un promotor de ruta cuenta su fracción en cada POS, así el total da promotores y no POS × promotor */
+const cvR = r => idxPro(r).reduce((s, i) => s + (r.hcPro[i] || 0), 0);     // cobertura real = HC_Real de los promotores activos
+const cvP = r => F.promotor ? cvR(r) : r.cvPv;                              // cobertura planeada = HC_Plan del POS (incluye Open)
 
 /* ══════════ RENDER ══════════ */
 function render() {
@@ -461,7 +468,7 @@ function render() {
   $('fbox').style.display = tab === 'acc' ? 'none' : '';
   $('fsum').textContent = `Filtros · ${fCorta(F.fecha).slice(0, 5)} · ${F.corte ? 'Corte ' + F.corte : 'Todos los cortes'}` + (hayValidado() ? (modoVal() ? ' · Validados' : ' · Reportados') : '');
   const v = ventasDe(), cob = cobDe();
-  $('fstatus').innerHTML = `<b>${v.length}</b> filas de ventas · <b>${cob.length}</b> POS en cobertura` + (modoVal() ? `<br>${textoCobertura()}` : '');
+  $('fstatus').innerHTML = (FALTA_BD.length ? `<span style="color:var(--bad);font-weight:700">⚠ En la hoja BD no encontré la columna ${FALTA_BD.join(', ')}: el encabezado debe llamarse exactamente así.</span><br>` : '') + `<b>${v.length}</b> filas de ventas · <b>${cob.length}</b> POS en cobertura` + (modoVal() ? `<br>${textoCobertura()}` : '');
   if (tab === 'resumen') renderResumen(v, cob);
   else if (tab === 'detalle') renderDetalle();
   else if (tab === 'seg') renderSeg();
@@ -482,11 +489,10 @@ function renderResumen(v, cob) {
   const ar = tg > 0 ? so / tg * 100 : (so > 0 ? 100 : 0);
   $('k-so').textContent = fmt(so); $('k-sk').textContent = fmt(sk); $('k-tg').textContent = fmt(tg);
   $('k-ar').textContent = Math.round(ar) + '%';
-  $('k-pt').textContent = cob.length;
+  $('k-pt').textContent = new Set(cob.map(r => r.posK)).size;   // POS únicos (account_vv + POS): un POS con dos supervisores cuenta una vez
   $('k-pv').textContent = new Set(v.filter(r => sov(r) > 0).map(r => r.posK)).size;
   $('k-ps').textContent = new Set(v.filter(r => skv(r) > 0).map(r => r.posK)).size;
-  $('k-cp').textContent = cob.reduce((s, r) => s + cvP(r), 0);
-  $('k-cr').textContent = cob.reduce((s, r) => s + cvR(r), 0);
+  $('k-cv').textContent = `${fmt(cob.reduce((s, r) => s + cvR(r), 0))} / ${fmt(cob.reduce((s, r) => s + cvP(r), 0))}`;
 
   /* Avance del mes: todos los cortes, del día 1 a la fecha elegida, contra la meta mensual */
   const mes = F.fecha.slice(0, 7);
@@ -566,11 +572,13 @@ function renderDetalle() {
 
   /* Tabla 2: todos los POS de la cobertura (también los que no cargaron) */
   const m2 = new Map();
-  cobDe().forEach(r => m2.set(r.posK, { zone: r.zone, accInt: r.accInt, accVv: r.accVv, pos: r.pos, cp: cvP(r), cr: cvR(r), mets: idxPro(r).map(i => r.tgPro[i]), d: {} }));
+  cobDe().forEach(r => { const x = m2.get(r.posK);   // un POS que figura dos veces en la cobertura (dos supervisores) se junta en una fila
+    if (x) { x.cp += cvP(r); x.cr += cvR(r); x.mets.push(...idxPro(r).map(i => r.tgPro[i])); return; }
+    m2.set(r.posK, { zone: r.zone, accInt: r.accInt, accVv: r.accVv, pos: r.pos, cp: cvP(r), cr: cvR(r), mets: idxPro(r).map(i => r.tgPro[i]), d: {} }); });
   base.forEach(r => acum(m2, r.posK, { zone: r.zone, accInt: r.accInt, accVv: r.accVv, pos: r.pos, cp: 0, cr: 0, mets: [], d: {} }, r));
   const f2 = [...m2.values()].sort((a, b) => a.zone.localeCompare(b.zone, 'es') || a.pos.localeCompare(b.pos, 'es'));
   cab('t2h1', 't2h2', [{ t: 'Zona' }, { t: 'Account_int' }, { t: 'Account_vv' }, { t: 'POS' }, { t: 'tg_day', n: 1 }, { t: 'CV_p', n: 1 }, { t: 'CV_r', n: 1 }], true);
-  $('t2').innerHTML = f2.map(f => `<tr><td>${esc(f.zone)}</td><td>${esc(f.accInt)}</td><td>${esc(f.accVv)}</td><td>${esc(f.pos)}</td><td class="n">${tgDia(f.mets, F.fecha)}</td><td class="n">${f.cp}</td><td class="n">${f.cr}</td>${celdas(f, true)}</tr>`).join('');
+  $('t2').innerHTML = f2.map(f => `<tr><td>${esc(f.zone)}</td><td>${esc(f.accInt)}</td><td>${esc(f.accVv)}</td><td>${esc(f.pos)}</td><td class="n">${tgDia(f.mets, F.fecha)}</td><td class="n">${fmt(f.cp)}</td><td class="n">${fmt(f.cr)}</td>${celdas(f, true)}</tr>`).join('');
 
   const m3 = new Map();
   base.forEach(r => acum(m3, r.posK + '|' + norm(r.modelo), { zone: r.zone, accInt: r.accInt, accVv: r.accVv, pos: r.pos, modelo: r.modelo, d: {} }, r));
@@ -649,7 +657,7 @@ function renderCal() {
   const pos = new Map();   // posK → { fechas: Map fecha → Map modelo → {mod, sk, so} } (solo Corte 3 reportado)
   VREP.forEach(r => {
     if (r.corte !== 3 || r.fecha > D || r.fecha < desde || !geoOk(r)) return;
-    let n = pos.get(r.posK); if (!n) { n = { posK: r.posK, pos: r.pos, zone: r.zone, ca: norm(r.accVv), f: new Map() }; pos.set(r.posK, n); }
+    let n = pos.get(r.posK); if (!n) { n = { posK: r.posK, pos: r.pos, zone: r.zone, accVv: r.accVv, ca: norm(r.accVv), f: new Map() }; pos.set(r.posK, n); }
     let fm = n.f.get(r.fecha); if (!fm) { fm = new Map(); n.f.set(r.fecha, fm); }
     const k = norm(r.modelo), e = fm.get(k) || { mod: r.modelo, sk: 0, so: 0 }; e.sk = Math.max(e.sk, r.sk); e.so += r.so; fm.set(k, e);   // SK: uno por POS; SO: suma de promotores
   });
@@ -693,8 +701,8 @@ function renderCal() {
   $('q3-n').textContent = `· ${nPos} POS evaluados (${nOf} con SK oficial) · ${nOk} modelos cuadran · ${obs} observados` + (sinB ? ` · ${sinB} sin base` : '');
   const col = c => c === 'bad' ? 'var(--bad)' : 'var(--warn)';
   const tag = x => x.tipo === 'oficial' ? (x.exacto ? 'oficial hoy' : 'oficial') : x.tipo === 'corregido' ? 'corregido' : 'reportado';
-  $('t-q3').innerHTML = res.length ? res.slice(0, 500).map(x => `<tr><td>${esc(x.n.zone)}</td><td>${esc(sup(COBMAP.get(x.n.posK)))}</td><td>${esc(x.n.pos)}</td><td>${esc(x.mod)}</td><td class="n">${x.base ? fmt(x.ini) + ` <small style="color:var(--muted)">${fCorta(x.base).slice(0, 5)} · ${tag(x)}</small>` : '—'}</td><td class="n">${x.exacto ? '—' : fmt(x.vend)}</td><td class="n">${x.base ? fmt(x.esp) : '—'}</td><td class="n"><b>${fmt(x.rep)}</b></td><td class="n">${x.base ? sg(x.dif) : '—'}</td><td style="color:${col(x.est[1])};font-weight:700">${x.est[0]}</td></tr>`).join('') + (res.length > 500 ? `<tr><td colspan="10" style="text-align:center;color:var(--muted)">… y ${res.length - 500} más (filtra por región, zona o POS)</td></tr>` : '')
-    : '<tr><td colspan="10" style="text-align:center;color:var(--good);font-weight:700;padding:16px">El stock cuadra en todos los POS evaluados ✓</td></tr>';
+  $('t-q3').innerHTML = res.length ? res.slice(0, 500).map(x => `<tr><td>${esc(x.n.zone)}</td><td>${esc(sup(COBMAP.get(x.n.posK)))}</td><td>${esc(x.n.accVv)}</td><td>${esc(x.n.pos)}</td><td>${esc(x.mod)}</td><td class="n">${x.base ? fmt(x.ini) + ` <small style="color:var(--muted)">${fCorta(x.base).slice(0, 5)} · ${tag(x)}</small>` : '—'}</td><td class="n">${x.exacto ? '—' : fmt(x.vend)}</td><td class="n">${x.base ? fmt(x.esp) : '—'}</td><td class="n"><b>${fmt(x.rep)}</b></td><td class="n">${x.base ? sg(x.dif) : '—'}</td><td style="color:${col(x.est[1])};font-weight:700">${x.est[0]}</td></tr>`).join('') + (res.length > 500 ? `<tr><td colspan="11" style="text-align:center;color:var(--muted)">… y ${res.length - 500} más (filtra por región, zona o POS)</td></tr>` : '')
+    : '<tr><td colspan="11" style="text-align:center;color:var(--good);font-weight:700;padding:16px">El stock cuadra en todos los POS evaluados ✓</td></tr>';
 }
 
 /* ── Calidad de datos · SO entre cortes ──
@@ -711,7 +719,7 @@ function renderCalSo() {
   dia.forEach(r => {
     if (!r.proK) return;
     const k = r.posK + '|' + r.proK + '|' + norm(r.modelo);
-    const x = m.get(k) || { posK: r.posK, pos: r.pos, zone: r.zone, pro: r.pro, proK: r.proK, mod: r.modelo, c: [null, null, null] };
+    const x = m.get(k) || { posK: r.posK, pos: r.pos, zone: r.zone, accVv: r.accVv, pro: r.pro, proK: r.proK, mod: r.modelo, c: [null, null, null] };
     x.c[r.corte] = (x.c[r.corte] || 0) + r.so; m.set(k, x);
   });
   const res = []; let nRev = 0;
@@ -726,8 +734,8 @@ function renderCalSo() {
   $('calso-hint').innerHTML = `Revisión del <b>${fCorta(D)}</b> (siempre lo reportado). Solo se valida el <b>Corte 2 contra el Corte 1</b>: como los cortes son acumulados por promotor, en el Corte 2 debe estar como mínimo lo que cargó en el Corte 1. <b>Menos ventas se observa; igual o más, no.</b> Si el promotor aún no cargó el Corte 2, no se valida. El SO del <b>Corte 3 no se valida</b>: lo enviado se toma como correcto. Se revisa por POS × promotor × modelo y respeta región, cuenta, zona, POS y promotor.`;
   $('qs-n').textContent = `· ${nRev} promotor × modelo comparados (venta en Corte 1 y Corte 2 cargado) · ${res.length} observados`;
   const c = v => v === null ? '<span style="color:var(--muted)">—</span>' : fmt(v);
-  $('t-qs').innerHTML = res.length ? res.slice(0, 500).map(({ x, obs }) => `<tr><td>${esc(x.zone)}</td><td>${esc(sup(COBMAP.get(x.posK)))}</td><td>${esc(x.pos)}</td><td style="white-space:nowrap">${esc(x.pro)}</td><td>${esc(x.mod)}</td><td class="n">${c(x.c[1])}</td><td class="n"><b>${c(x.c[2])}</b></td><td style="color:var(--bad);font-weight:700">${esc(obs)}</td></tr>`).join('') + (res.length > 500 ? `<tr><td colspan="8" style="text-align:center;color:var(--muted)">… y ${res.length - 500} más (filtra por región, zona o POS)</td></tr>` : '')
-    : '<tr><td colspan="8" style="text-align:center;color:var(--good);font-weight:700;padding:16px">El Corte 2 mantiene las ventas del Corte 1 ✓</td></tr>';
+  $('t-qs').innerHTML = res.length ? res.slice(0, 500).map(({ x, obs }) => `<tr><td>${esc(x.zone)}</td><td>${esc(sup(COBMAP.get(x.posK)))}</td><td>${esc(x.accVv)}</td><td>${esc(x.pos)}</td><td style="white-space:nowrap">${esc(x.pro)}</td><td>${esc(x.mod)}</td><td class="n">${c(x.c[1])}</td><td class="n"><b>${c(x.c[2])}</b></td><td style="color:var(--bad);font-weight:700">${esc(obs)}</td></tr>`).join('') + (res.length > 500 ? `<tr><td colspan="9" style="text-align:center;color:var(--muted)">… y ${res.length - 500} más (filtra por región, zona o POS)</td></tr>` : '')
+    : '<tr><td colspan="9" style="text-align:center;color:var(--good);font-weight:700;padding:16px">El Corte 2 mantiene las ventas del Corte 1 ✓</td></tr>';
 }
 
 /* ══════════ ACCESOS (solo analista y especialista) ══════════ */
