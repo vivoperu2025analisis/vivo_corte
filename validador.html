@@ -114,7 +114,9 @@ tr.pend td { background:#fffbea; }
     <div class="field"><label>Promotor (buscar)</label><input type="text" id="f-promotor" list="dl-pro" placeholder="Nombre o código…" autocomplete="off"></div>
     <div class="field"><label>Modelo</label><select id="f-modelo"><option value="">Todos</option></select></div>
     <div class="field" id="fw-est"><label>Estado</label><select id="f-est"><option value="rev">Por revisar</option><option value="cor">Corregidos</option><option value="ok">Sin observaciones</option><option value="">Todos</option></select></div>
-    <div class="field" id="fw-ste" style="display:none"><label>Estado del stock</label><select id="f-ste"><option value="obs">Por revisar</option><option value="cor">Corregidos a mano</option><option value="ok">Correctos</option><option value="">Todos</option><option value="sin">Sin reporte de stock</option><option value="nodesc">No descontó ventas</option><option value="menor">Menor al esperado</option><option value="ing">Posible ingreso</option><option value="mayor">Mayor al oficial</option><option value="nobase">Sin SK oficial base</option></select></div>
+    <div class="field fw-st" style="display:none"><label>Cambio manual</label><select id="f-stm"><option value="">Todos</option><option value="si">Con cambio manual</option><option value="no">Sin cambio manual</option></select></div>
+    <div class="field fw-st" style="display:none"><label>Pendiente</label><select id="f-stp"><option value="si">Pendientes</option><option value="no">No pendientes</option><option value="sg">Sin guardar (amarillo)</option><option value="">Todos</option></select></div>
+    <div class="field fw-st" style="display:none"><label>Observación</label><select id="f-sto"><option value="">Todas</option><option value="ok">Correcto</option><option value="sin">Sin reporte de stock</option><option value="nodesc">No descontó ventas</option><option value="menor">Menor al esperado</option><option value="ing">Posible ingreso</option><option value="mayor">Mayor al oficial</option><option value="nobase">Sin SK oficial base</option></select></div>
     <div class="fstatus" id="fstatus"></div>
     <datalist id="dl-pos"></datalist><datalist id="dl-pro"></datalist>
   </div>
@@ -143,8 +145,9 @@ tr.pend td { background:#fffbea; }
     <div class="sec">Por supervisor</div>
     <div class="tw"><table><thead><tr><th>Supervisor</th><th class="n">Evaluados</th><th class="n">Correctos</th><th class="n">Por revisar</th><th class="n">Sin reporte</th><th class="n">No descontó</th><th class="n">Menor</th><th class="n">Posible ingreso</th><th class="n">Corregidos</th></tr></thead><tbody id="t-st-sup"></tbody></table></div>
     <div class="sec">Detalle (fecha × POS × modelo)</div>
+    <div class="barsave"><span class="cnt" id="n-sel" style="color:var(--ink2)">0 seleccionadas</span><button class="cbtn sec2 bsel" onclick="aplicarSel('esp')" disabled>Usar Esp. en seleccionadas</button><button class="cbtn sec2 bsel" onclick="aplicarSel('rep')" disabled>Usar Rep. en seleccionadas</button><button class="cbtn sec2 bsel" onclick="limpiarSel()" disabled>Quitar selección</button></div>
     <div class="barsave"><button class="cbtn" id="b-skall" onclick="guardarTodoSk()" disabled>💾 Guardar todos los cambios</button><button class="cbtn sec2" id="b-skdes" onclick="descartarSk()" style="display:none">Descartar cambios</button><span class="cnt" id="n-skall"></span><button class="cbtn sec2" onclick="descargarStock()" style="margin-left:auto">⬇ Excel de stock</button></div>
-    <div class="tw"><table><thead><tr><th>Fecha</th><th>Carga</th><th>Supervisor</th><th>POS</th><th>Modelo</th><th class="n">SK base</th><th>Base</th><th class="n">Ventas rep.</th><th class="n">Esperado</th><th class="n">Reportado</th><th class="n">Dif.</th><th>Estado</th><th>SK validado</th></tr></thead><tbody id="t-st"></tbody></table></div>
+    <div class="tw"><table><thead><tr><th style="width:28px"><input type="checkbox" id="ck-all" title="Seleccionar todas las filas del filtro"></th><th>Fecha</th><th>Carga</th><th>Supervisor</th><th>POS</th><th>Modelo</th><th class="n">SK base</th><th>Base</th><th class="n">Ventas rep.</th><th class="n">Esperado</th><th class="n">Reportado</th><th class="n">Dif.</th><th>Estado</th><th>SK validado</th></tr></thead><tbody id="t-st"></tbody></table></div>
   </div>
 
   <div class="pane" id="p-desc">
@@ -202,7 +205,7 @@ function aviso(t) { const e = $('toast'); e.textContent = t; e.classList.add('on
 function bajar(texto, nombre, tipo) { const url = URL.createObjectURL(new Blob([texto], { type: tipo })); const a = document.createElement('a'); a.href = url; a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1500); }
 
 /* ══════════ ESTADO ══════════ */
-let PENDSK = {}, PENDSO = {};   // cambios escritos en las tablas que todavía no se guardaron (se mantienen aunque cambies de filtro o pestaña)
+let PENDSK = {}, PENDSO = {}, SELSK = new Set(), SEL_L = [];   // cambios escritos en las tablas que todavía no se guardaron (se mantienen aunque cambies de filtro o pestaña)
 let PIN = '', BDR = [], BDSK = [], UNITS = [], PROV = [], AVISOS = [], CUB = {}, NOMBRE = new Map(), COBP = new Map(), POSBD = new Map(), CTA = new Map(), OVR = {}, OVRSK = {}, VISTA = [];
 const leerLS = k => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) { return {}; } };
 OVR = leerLS(LS_KEY); OVRSK = leerLS(LS_KEY_SK);
@@ -237,7 +240,7 @@ async function cargar(primera) {
 function limpiar() { PIN = ''; try { sessionStorage.removeItem('vivo_valid_pin'); } catch (e) {} }
 function mostrarGate(msg) { $('app').style.display = 'none'; $('tabs').style.display = 'none'; $('btn-act').style.display = 'none'; $('btn-salir').style.display = 'none'; $('gate').style.display = 'block'; $('gate-err').textContent = msg || ''; $('pin').value = ''; }
 function salir() { if ((Object.keys(PENDSK).length || Object.keys(PENDSO).length) && !confirm('Tienes cambios sin guardar. ¿Salir igual?')) return; PENDSK = {}; PENDSO = {}; limpiar(); BDR = []; BDSK = []; UNITS = []; PROV = []; STK = []; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; irTab('resumen'); mostrarGate(''); $('pin').focus(); }
-function irTab(t) { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); $('fw-est').style.display = t === 'rev' ? '' : 'none'; $('fw-ste').style.display = t === 'stock' ? '' : 'none'; render(); }
+function irTab(t) { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); $('fw-est').style.display = t === 'rev' ? '' : 'none'; document.querySelectorAll('.fw-st').forEach(el => el.style.display = t === 'stock' ? '' : 'none'); render(); }
 
 function prepararBD(campos, rows) {
   const ix = n => campos.indexOf(n);
@@ -481,13 +484,15 @@ const skEstado = x => OVRSK[x.key] ? 'cor' : skPend(x) ? 'obs' : x.est;
 
 function stBase() { const sup = $('f-sup').value, cta = $('f-cta').value, F = leerF(); return STK.filter(x => enRango(x) && (!cta || x.cta === cta) && (!sup || (x.sup || '(sin supervisor)') === sup) && pasaGeo(F, x.acc, x.pos, x.modelo, prosPos(x.acc, x.pos))); }
 function stFiltradas() {
-  const e = $('f-ste').value;
-  return stBase().filter(x => !e || (e === 'obs' ? skPend(x) : e === 'cor' ? !!OVRSK[x.key] : x.est === e));
+  const man = $('f-stm').value, pen = $('f-stp').value, ob = $('f-sto').value;
+  return stBase().filter(x => (!man || (man === 'si') === !!OVRSK[x.key])                                     // cambio manual guardado
+    && (!pen || (pen === 'sg' ? x.key in PENDSK : (pen === 'si') === (skPend(x) || x.key in PENDSK)))         // pendiente = por revisar o con cambio sin guardar
+    && (!ob || x.est === ob));                                                                                 // observación
 }
 function filaSk(x) {
   const pend = x.key in PENDSK, v = pend ? PENDSK[x.key] : valSK(x), cor = !!OVRSK[x.key];
   const baseTxt = x.est === 'nobase' ? '—' : x.exacto ? 'mismo día' : fCorta(x.base) + (x.tb === 'corregido' ? ' <small>(corr.)</small>' : '');
-  return `<tr data-key="${esc(x.key)}"${pend ? ' class="pend"' : ''}><td>${fCorta(x.fecha)}</td><td>${esc(x.cta)}</td><td>${esc(x.sup || '—')}</td><td>${esc(x.pos)}</td><td>${esc(x.modelo)}</td><td class="n">${x.est === 'nobase' ? '—' : fmt(x.q0)}</td><td>${baseTxt}</td><td class="n">${x.exacto || x.est === 'nobase' ? '—' : fmt(x.vt)}</td><td class="n">${x.esp === null ? '—' : fmt(x.esp)}</td><td class="n">${x.rs === null ? '—' : fmt(x.rs)}</td><td class="n">${x.rs === null || x.esp === null ? '—' : (x.dif > 0 ? '+' : '') + fmt(x.dif)}</td>` +
+  return `<tr data-key="${esc(x.key)}"${pend ? ' class="pend"' : ''}><td><input type="checkbox" class="cks"${SELSK.has(x.key) ? ' checked' : ''}></td><td>${fCorta(x.fecha)}</td><td>${esc(x.cta)}</td><td>${esc(x.sup || '—')}</td><td>${esc(x.pos)}</td><td>${esc(x.modelo)}</td><td class="n">${x.est === 'nobase' ? '—' : fmt(x.q0)}</td><td>${baseTxt}</td><td class="n">${x.exacto || x.est === 'nobase' ? '—' : fmt(x.vt)}</td><td class="n">${x.esp === null ? '—' : fmt(x.esp)}</td><td class="n">${x.rs === null ? '—' : fmt(x.rs)}</td><td class="n">${x.rs === null || x.esp === null ? '—' : (x.dif > 0 ? '+' : '') + fmt(x.dif)}</td>` +
     `<td>${cor ? '<span class="chip g">Corregido</span>' : ''}<span class="chip ${ST_EST[x.est][1]}">${ST_EST[x.est][0]}</span>${x.nota ? `<div style="font-size:11px;color:var(--muted)">${esc(x.nota)}</div>` : ''}</td>` +
     `<td><div class="skc"><input type="number" step="1" class="skq${pend ? ' edit' : ''}" value="${v}">${x.rs !== null ? `<button class="mini" data-sk="rep" data-v="${x.rs}" title="Usar el reportado (ej. aceptar ingreso)">Rep.</button>` : ''}${x.esp !== null ? `<button class="mini" data-sk="esp" data-v="${x.esp}" title="Usar el esperado">Esp.</button>` : ''}<button class="cbtn" data-sk="g">Guardar</button>${cor ? '<button class="cbtn sec2" data-sk="r">Restaurar</button>' : ''}</div></td></tr>`;
 }
@@ -505,9 +510,10 @@ function renderStock() {
   $('t-st-sup').innerHTML = [...ps.values()].sort((a, b) => b.p - a.p).map(y => `<tr><td><b>${esc(y.s)}</b></td><td class="n">${y.n}</td><td class="n">${y.ok}</td><td class="n">${y.p}</td><td class="n">${y.sin}</td><td class="n">${y.nodesc}</td><td class="n">${y.menor}</td><td class="n">${y.ing}</td><td class="n">${y.c}</td></tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:18px">Sin datos en el rango</td></tr>';
   const sev = x => ({ sin: 3, menor: 3, nodesc: 2, ing: 1, mayor: 1, nobase: 0.5, ok: 0 }[x.est]);
   const V = L.slice().sort((a, b) => b.fecha.localeCompare(a.fecha) || sev(b) - sev(a) || Math.abs(b.dif) - Math.abs(a.dif)).slice(0, MAX_FILAS_SK);
-  $('t-st').innerHTML = V.map(filaSk).join('') || '<tr><td colspan="13" style="text-align:center;color:var(--good);font-weight:700;padding:18px">✔ Sin casos con este filtro</td></tr>';
-  pintarPend();
-  if (L.length > V.length) $('t-st').innerHTML += `<tr><td colspan="13" style="text-align:center;color:var(--muted);padding:10px">Se muestran ${V.length} de ${L.length}. Usa los filtros o descarga el Excel.</td></tr>`;
+  $('t-st').innerHTML = V.map(filaSk).join('') || '<tr><td colspan="14" style="text-align:center;color:var(--good);font-weight:700;padding:18px">✔ Sin casos con este filtro</td></tr>';
+  const enL = new Set(L.map(x => x.key)); [...SELSK].forEach(k => { if (!enL.has(k)) SELSK.delete(k); });   // la selección vale solo para el filtro actual
+  SEL_L = L; pintarPend(); pintarSel();
+  if (L.length > V.length) $('t-st').innerHTML += `<tr><td colspan="14" style="text-align:center;color:var(--muted);padding:10px">Se muestran ${V.length} de ${L.length}. Usa los filtros o descarga el Excel.</td></tr>`;
 }
 const filaStockXls = x => [x.fecha, x.cta, x.acc, x.pos, x.sup, x.modelo, x.est === 'nobase' ? '' : x.q0, x.est === 'nobase' ? '' : (x.exacto ? x.fecha : x.base), x.tb, x.exacto || x.est === 'nobase' ? '' : x.vt, x.esp === null ? '' : x.esp, x.rs === null ? '' : x.rs, x.rs === null || x.esp === null ? '' : x.dif, ST_EST[x.est][0], x.nota, valSK(x), fuenteSK(x)];
 const COLS_STX = ['fecha', 'carga', 'account_vv', 'pos_vv', 'supervisor', 'group_model', 'sk_base', 'fecha_base', 'tipo_base', 'ventas_reportadas', 'stock_esperado', 'stock_reportado', 'diferencia', 'estado', 'nota', 'sk_validado', 'fuente'];
@@ -535,7 +541,7 @@ function iniciarFiltros() {
   $('f-desde').value = ref.slice(0, 8) + '01'; $('f-hasta').value = enMes[enMes.length - 1] || ref;
   const ctas = [...new Set([...UNITS.map(u => u.cta), ...STK.map(x => x.cta)])].sort();
   $('f-cta').innerHTML = '<option value="">Todas</option>' + ctas.map(c => `<option>${esc(c)}</option>`).join('');
-  ['f-desde', 'f-hasta', 'f-cta', 'f-sup', 'f-est', 'f-ste', 'f-modelo'].forEach(i => $(i).addEventListener('change', render));
+  ['f-desde', 'f-hasta', 'f-cta', 'f-sup', 'f-est', 'f-stm', 'f-stp', 'f-sto', 'f-modelo'].forEach(i => $(i).addEventListener('change', render));
   ['f-region', 'f-grupo', 'f-accvv', 'f-zona'].forEach(i => $(i).addEventListener('change', () => { poblarGeo(); render(); }));
   let deb = null; ['f-pos', 'f-promotor'].forEach(i => $(i).addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(render, 250); }));
 }
@@ -688,6 +694,29 @@ function guardarTodoSo() {
 }
 function descartarSk() { if (!confirm('¿Descartar los cambios de stock que no guardaste?')) return; PENDSK = {}; render(); pintarPend(); }
 function descartarSo() { if (!confirm('¿Descartar los cambios de SO que no guardaste?')) return; PENDSO = {}; render(); pintarPend(); }
+/* ── selección de filas de stock: el check de arriba marca todas las del filtro (también las que no se dibujan) ── */
+function pintarSel() {
+  const n = SELSK.size, all = $('ck-all');
+  $('n-sel').textContent = `${n} seleccionada${n === 1 ? '' : 's'}` + (n > MAX_FILAS_SK ? ' (incluye filas que no se muestran)' : '');
+  document.querySelectorAll('.bsel').forEach(b => b.disabled = !n);
+  all.checked = SEL_L.length > 0 && n === SEL_L.length; all.indeterminate = n > 0 && n < SEL_L.length;
+}
+function aplicarSel(tipo) {
+  let ok = 0, sinDato = 0;
+  SELSK.forEach(key => {
+    const x = STK.find(s => s.key === key); if (!x) return;
+    const v = tipo === 'esp' ? x.esp : x.rs;
+    if (v === null || v === undefined) { sinDato++; return; }
+    PENDSK[key] = String(v); ok++;
+  });
+  aviso(`${tipo === 'esp' ? 'Esperado' : 'Reportado'} puesto en ${ok} fila${ok === 1 ? '' : 's'}` + (sinDato ? ` · ${sinDato} sin ${tipo === 'esp' ? 'esperado' : 'reporte'}, se dejaron igual` : '') + '. Falta "Guardar todos los cambios".');
+  render();
+}
+function limpiarSel() { SELSK.clear(); render(); }
+document.addEventListener('change', e => {
+  if (e.target.id === 'ck-all') { SELSK = e.target.checked ? new Set(SEL_L.map(x => x.key)) : new Set(); render(); return; }
+  if (e.target.classList.contains('cks')) { const k = e.target.closest('tr').dataset.key; if (e.target.checked) SELSK.add(k); else SELSK.delete(k); pintarSel(); }
+});
 /* aviso si se cierra o recarga la página con cambios sin guardar */
 window.addEventListener('beforeunload', e => { if (Object.keys(PENDSK).length || Object.keys(PENDSO).length) { e.preventDefault(); e.returnValue = ''; } });
 
