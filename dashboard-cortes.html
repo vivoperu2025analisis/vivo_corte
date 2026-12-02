@@ -194,8 +194,8 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
     </div>
     <div id="cal-so" style="display:none">
       <p class="hint" id="calso-hint"></p>
-      <div class="sec">SO entre cortes <span id="qs-n"></span></div>
-      <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>POS</th><th>user_vw</th><th>Modelo</th><th class="n">Corte 1</th><th class="n">Corte 2</th><th class="n">Corte 3</th><th>Observación</th></tr></thead><tbody id="t-qs"></tbody></table></div>
+      <div class="sec">SO Corte 2 vs Corte 1 <span id="qs-n"></span></div>
+      <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>POS</th><th>user_vw</th><th>Modelo</th><th class="n">Corte 1</th><th class="n">Corte 2</th><th>Observación</th></tr></thead><tbody id="t-qs"></tbody></table></div>
     </div>
   </div>
 
@@ -698,43 +698,36 @@ function renderCal() {
 }
 
 /* ── Calidad de datos · SO entre cortes ──
-   Los cortes son acumulados por promotor: lo que un promotor cargó en un corte tiene que estar, como mínimo, en sus cortes siguientes del mismo día.
-   Se revisa por POS × promotor × modelo. Igual o más ventas → bien. Menos → se observa.
-   Si el promotor no cargó un corte posterior, se observa solo si ya pasó (día anterior, o el POS ya tiene un corte después). */
+   Solo se valida el Corte 2 contra el Corte 1 (los cortes son acumulados por promotor).
+   Se revisa por POS × promotor × modelo: si el Corte 2 tiene MENOS ventas que el Corte 1 se observa; igual o más, no.
+   Si el promotor no cargó el Corte 2, no se valida. El SO del Corte 3 ya no se valida: lo enviado se toma como correcto. */
 let CALTAB = 'sk';
 function irCal(c) { CALTAB = c; document.querySelectorAll('.stab').forEach(b => b.classList.toggle('on', b.dataset.c === c)); $('cal-sk').style.display = c === 'sk' ? '' : 'none'; $('cal-so').style.display = c === 'so' ? '' : 'none'; render(); }
 function renderCalSo() {
-  const D = F.fecha, pasado = D < hoyLima(), sup = r => (r && (r.nomSup || r.sup)) || '—';
-  const dia = VREP.filter(r => r.fecha === D && r.corte >= 1 && r.corte <= 3 && geoOk(r) && proOkV(r));
-  const cortesPro = new Map(), cortesPos = new Map(), m = new Map();
-  VREP.forEach(r => { if (r.fecha !== D) return; const kp = r.posK + '|' + r.proK; if (!cortesPro.has(kp)) cortesPro.set(kp, new Set()); cortesPro.get(kp).add(r.corte); if (!cortesPos.has(r.posK)) cortesPos.set(r.posK, new Set()); cortesPos.get(r.posK).add(r.corte); });
+  const D = F.fecha, sup = r => (r && (r.nomSup || r.sup)) || '—';
+  const dia = VREP.filter(r => r.fecha === D && (r.corte === 1 || r.corte === 2) && geoOk(r) && proOkV(r));
+  const cortesPro = new Map(), m = new Map();
+  VREP.forEach(r => { if (r.fecha !== D) return; const kp = r.posK + '|' + r.proK; if (!cortesPro.has(kp)) cortesPro.set(kp, new Set()); cortesPro.get(kp).add(r.corte); });
   dia.forEach(r => {
     if (!r.proK) return;
     const k = r.posK + '|' + r.proK + '|' + norm(r.modelo);
-    const x = m.get(k) || { posK: r.posK, pos: r.pos, zone: r.zone, pro: r.pro, proK: r.proK, mod: r.modelo, c: [null, null, null, null] };
+    const x = m.get(k) || { posK: r.posK, pos: r.pos, zone: r.zone, pro: r.pro, proK: r.proK, mod: r.modelo, c: [null, null, null] };
     x.c[r.corte] = (x.c[r.corte] || 0) + r.so; m.set(k, x);
   });
   const res = []; let nRev = 0;
   m.forEach(x => {
-    if (![1, 2, 3].some(c => (x.c[c] || 0) > 0)) return;
+    const c1 = x.c[1] || 0; if (!c1) return;                                   // sin venta en el Corte 1: nada que comparar
+    if (!cortesPro.get(x.posK + '|' + x.proK).has(2)) return;                  // no cargó el Corte 2: no se valida
     nRev++;
-    const cs = cortesPro.get(x.posK + '|' + x.proK), maxPos = Math.max(...cortesPos.get(x.posK)), obs = [];
-    for (const c of [2, 3]) {
-      const prev = Math.max(0, ...[1, 2].filter(p => p < c).map(p => x.c[p] || 0)); if (!prev) continue;
-      const pc = [1, 2].filter(p => p < c && (x.c[p] || 0) === prev).pop();
-      if (!cs.has(c)) { if (pasado || maxPos > c || Math.max(...cs) > c) obs.push([`No cargó el Corte ${c} (en el Corte ${pc} tenía ${fmt(prev)})`, c === 3 ? 'bad' : 'warn']); continue; }
-      const cur = x.c[c] || 0;
-      if (cur < prev) obs.push([x.c[c] === null ? `En el Corte ${c} no aparece la venta del Corte ${pc} (${fmt(prev)})` : `El Corte ${c} (${fmt(cur)}) tiene menos que el Corte ${pc} (${fmt(prev)})`, 'bad']);
-    }
-    if (obs.length) res.push({ x, obs });
+    const c2 = x.c[2] || 0;
+    if (c2 < c1) res.push({ x, obs: x.c[2] === null ? `En el Corte 2 no aparece la venta del Corte 1 (${fmt(c1)})` : `El Corte 2 (${fmt(c2)}) tiene menos que el Corte 1 (${fmt(c1)})` });
   });
   res.sort((a, b) => a.x.zone.localeCompare(b.x.zone, 'es') || a.x.pos.localeCompare(b.x.pos, 'es') || a.x.mod.localeCompare(b.x.mod, 'es'));
-  $('calso-hint').innerHTML = `Revisión del <b>${fCorta(D)}</b> (siempre lo reportado). Los cortes son <b>acumulados por promotor</b>: si en el Corte 1 un promotor carga venta, en su Corte 2 debe estar como mínimo esa venta, y lo del Corte 2 en el Corte 3. Igual o más ventas no se observa. Se revisa por POS × promotor × modelo. Respeta región, cuenta, zona, POS y promotor.` + (pasado ? '' : ' Como es hoy, un corte que todavía no se cargó no se observa.');
-  $('qs-n').textContent = `· ${nRev} promotor × modelo con venta · ${res.length} observados`;
-  const nomP = x => { const i = PRO.get(x.proK); return (i && i.nom) || x.pro; };
+  $('calso-hint').innerHTML = `Revisión del <b>${fCorta(D)}</b> (siempre lo reportado). Solo se valida el <b>Corte 2 contra el Corte 1</b>: como los cortes son acumulados por promotor, en el Corte 2 debe estar como mínimo lo que cargó en el Corte 1. <b>Menos ventas se observa; igual o más, no.</b> Si el promotor aún no cargó el Corte 2, no se valida. El SO del <b>Corte 3 no se valida</b>: lo enviado se toma como correcto. Se revisa por POS × promotor × modelo y respeta región, cuenta, zona, POS y promotor.`;
+  $('qs-n').textContent = `· ${nRev} promotor × modelo comparados (venta en Corte 1 y Corte 2 cargado) · ${res.length} observados`;
   const c = v => v === null ? '<span style="color:var(--muted)">—</span>' : fmt(v);
-  $('t-qs').innerHTML = res.length ? res.slice(0, 500).map(({ x, obs }) => `<tr><td>${esc(x.zone)}</td><td>${esc(sup(COBMAP.get(x.posK)))}</td><td>${esc(x.pos)}</td><td style="white-space:nowrap">${esc(x.pro)}</td><td>${esc(x.mod)}</td><td class="n">${c(x.c[1])}</td><td class="n">${c(x.c[2])}</td><td class="n"><b>${c(x.c[3])}</b></td><td>${obs.map(([t, k]) => `<div style="color:${k === 'bad' ? 'var(--bad)' : 'var(--warn)'};font-weight:700">${esc(t)}</div>`).join('')}</td></tr>`).join('') + (res.length > 500 ? `<tr><td colspan="9" style="text-align:center;color:var(--muted)">… y ${res.length - 500} más (filtra por región, zona o POS)</td></tr>` : '')
-    : '<tr><td colspan="9" style="text-align:center;color:var(--good);font-weight:700;padding:16px">Las ventas se mantienen entre cortes ✓</td></tr>';
+  $('t-qs').innerHTML = res.length ? res.slice(0, 500).map(({ x, obs }) => `<tr><td>${esc(x.zone)}</td><td>${esc(sup(COBMAP.get(x.posK)))}</td><td>${esc(x.pos)}</td><td style="white-space:nowrap">${esc(x.pro)}</td><td>${esc(x.mod)}</td><td class="n">${c(x.c[1])}</td><td class="n"><b>${c(x.c[2])}</b></td><td style="color:var(--bad);font-weight:700">${esc(obs)}</td></tr>`).join('') + (res.length > 500 ? `<tr><td colspan="8" style="text-align:center;color:var(--muted)">… y ${res.length - 500} más (filtra por región, zona o POS)</td></tr>` : '')
+    : '<tr><td colspan="8" style="text-align:center;color:var(--good);font-weight:700;padding:16px">El Corte 2 mantiene las ventas del Corte 1 ✓</td></tr>';
 }
 
 /* ══════════ ACCESOS (solo analista y especialista) ══════════ */
