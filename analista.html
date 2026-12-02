@@ -165,7 +165,7 @@ button.mini { padding:6px 10px; font-size:12px; }
 
   <div id="hc-sec" style="display:none">
     <div class="label">Paso 3b — Corregir HC antes de generar datos.js</div>
-    <div class="aviso warn" style="margin-bottom:12px">Al quitar las filas <b>"No considerar"</b>, estos promotores quedan con un HC_Real que no suma 1 (decimal). Ajusta el HC de sus POS que sí van al datos.js hasta que <b>sume 1</b> y guarda. <b>Mientras quede alguno pendiente no se puede generar el datos.js.</b> "Proponer" reparte para que sume 1 manteniendo la proporción (ej. 0,5 → 1); el HC_Plan del POS se ajusta igual, puedes cambiarlo a mano. Las correcciones se guardan en este navegador y solo se aplican mientras el valor del Excel siga siendo el mismo.</div>
+    <div class="aviso warn" style="margin-bottom:12px">Al quitar las filas <b>"No considerar"</b>, estos promotores quedan con un HC_Real que no suma 1 (decimal). Ajusta el HC de sus POS que sí van al datos.js hasta que <b>sume 1</b> y guarda. <b>Mientras quede alguno pendiente no se puede generar el datos.js.</b> "Proponer" reparte el HC_Real para que sume 1 manteniendo la proporción (ej. 0,5 → 1); el HC_Plan se deja como en el Excel (es el plan del POS), puedes cambiarlo a mano. Las correcciones se guardan en este navegador y solo se aplican mientras el valor del Excel siga siendo el mismo.</div>
     <div class="btns" style="margin-bottom:12px"><button onclick="proponerTodosHC()">Proponer y guardar todos</button><button class="sec" onclick="borrarCorrHC()">Borrar correcciones de HC</button><span class="estado" id="e-hc"></span></div>
     <div id="hc-lista"></div>
   </div>
@@ -715,10 +715,10 @@ function pintarHC() {
       `<table><tr><th>Zona</th><th>Supervisor</th><th>Cuenta</th><th>POS</th><th>Tipo</th><th class="n">HC_Real Excel</th><th class="n">HC_Plan Excel</th><th>HC_Real nuevo</th><th>HC_Plan nuevo</th></tr>${filas}</table></div>`;
   }).join('');
 }
-/* reparte para que el HC_Real sume 1 manteniendo la proporción (si suma 0, parejo); el HC_Plan se escala igual */
+/* reparte para que el HC_Real sume 1 manteniendo la proporción (si suma 0, parejo). El HC_Plan es el plan del POS: se deja como en el Excel. */
 function propuesta(dni) {
   const va = COB.filter(f => f.dni === dni && !f.noCons), s = va.reduce((a, f) => a + f.hcReal, 0), out = {};
-  va.forEach(f => { const fac = s > 0 ? 1 / s : 0; out[kHC(f)] = { r: s > 0 ? r4(f.hcReal * fac) : r4(1 / va.length), p: s > 0 ? r4(f.hcPlan * fac) : r4(1 / va.length) }; });
+  va.forEach(f => { const fac = s > 0 ? 1 / s : 0; out[kHC(f)] = { r: s > 0 ? r4(f.hcReal * fac) : r4(1 / va.length), p: f.hcPlan }; });
   const ks = Object.keys(out); if (ks.length) { const tot = ks.reduce((a, k) => a + out[k].r, 0); out[ks[ks.length - 1]].r = r4(out[ks[ks.length - 1]].r + 1 - tot); }
   return out;
 }
@@ -793,13 +793,14 @@ function pintarResumenDatos() {
   if (!COB) { el.innerHTML = ''; return; }
   const R = resumenDatos(), r2 = x => +(+x).toFixed(2), d = (a, b) => { const x = r2(a - b); return x ? `<span style="color:var(--warn);font-weight:700">${x > 0 ? '+' : ''}${fmtN(x)}</span>` : '<span style="color:var(--muted)">—</span>'; };
   const filas = [['POS (plan)', 'pos', 'POS únicos por account_vv + POS'], ['POS real', 'posR', 'POS con al menos un promotor'], ['HC_P (CV_p)', 'hcP', 'Suma de HC_Plan'], ['HC_R (CV_r)', 'hcR', 'Suma de HC_Real: debe ser igual a los promotores'], ['Promotores (DNI)', 'pro', 'DNI distintos'], ['Meta (TG)', 'tg', 'Excel: suma de HC_Tg de las filas · datos.js: meta de cada promotor en su POS + meta de los cupos Open']];
-  const okHC = Math.abs(R.js.hcR - R.js.pro) < 0.01 && !R.pend;
+  const okHC = Math.abs(R.js.hcR - R.js.pro) < 0.01 && !R.pend, hcPdec = Math.abs(R.js.hcP - Math.round(R.js.hcP)) > 0.001;
   el.innerHTML = `<h3 style="margin-bottom:6px">Resumen de lo que saldrá en datos.js</h3>
     <div class="tbl" style="margin-bottom:10px"><div class="scroll"><table>
     <tr><th>Indicador</th><th class="n">Excel (todas las filas)</th><th class="n">Sin "No considerar"</th><th class="n">Corrección manual de HC</th><th class="n">datos.js</th><th class="n">Dif. vs Excel</th><th>Qué es</th></tr>
     ${filas.map(([t, k, q]) => `<tr><td><b>${t}</b></td><td class="n">${fmtN(r2(R.ex[k]))}</td><td class="n">${fmtN(r2(R.sinNC[k]))}</td><td class="n">${k === 'hcP' || k === 'hcR' ? d(R.js[k], R.sinNC[k]) : ''}</td><td class="n"><b>${fmtN(r2(R.js[k]))}</b></td><td class="n">${d(R.js[k], R.ex[k])}</td><td class="nota" style="white-space:normal">${q}</td></tr>`).join('')}
     </table></div></div>
-    <div class="aviso ${okHC ? 'ok' : 'warn'}" style="margin-bottom:10px">${okHC ? `✓ HC_R del datos.js = ${fmtN(r2(R.js.hcR))} = ${R.js.pro} promotores: cada promotor suma 1.` : R.pend ? `✕ Hay ${R.pend} promotor(es) con HC decimal pendientes en el Paso 3b: el datos.js no se puede generar todavía.` : `⚠ El HC_R (${fmtN(r2(R.js.hcR))}) no coincide con los promotores (${R.js.pro}). Revisa la tabla 3 de validaciones.`}</div>`;
+    <div class="aviso ${okHC ? 'ok' : 'warn'}" style="margin-bottom:10px">${okHC ? `✓ HC_R del datos.js = ${fmtN(r2(R.js.hcR))} = ${R.js.pro} promotores: cada promotor suma 1.` : R.pend ? `✕ Hay ${R.pend} promotor(es) con HC decimal pendientes en el Paso 3b: el datos.js no se puede generar todavía.` : `⚠ El HC_R (${fmtN(r2(R.js.hcR))}) no coincide con los promotores (${R.js.pro}). Revisa la tabla 3 de validaciones.`}</div>` +
+    (hcPdec ? `<div class="aviso warn" style="margin-bottom:10px">⚠ El HC_P del datos.js (${fmtN(r2(R.js.hcP))}) tiene decimales. Suele venir de un HC_Plan cambiado a mano en el Paso 3b (usa <b>Restaurar</b> y vuelve a <b>Proponer</b>, que ahora deja el HC_Plan igual al Excel) o de filas "No considerar" de POS Open con plan fraccionado.</div>` : '');
 }
 
 /* Filas del datos.js: sin "No considerar\", con el HC corregido a mano. Lo usan la descarga y el resumen del Paso 4 (mismos números). */
