@@ -195,7 +195,7 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
     <div id="cal-so" style="display:none">
       <p class="hint" id="calso-hint"></p>
       <div class="sec">SO entre cortes <span id="qs-n"></span></div>
-      <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>POS</th><th>Promotor</th><th>Modelo</th><th class="n">Corte 1</th><th class="n">Corte 2</th><th class="n">Corte 3</th><th>Observación</th></tr></thead><tbody id="t-qs"></tbody></table></div>
+      <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>POS</th><th>user_vw</th><th>Modelo</th><th class="n">Corte 1</th><th class="n">Corte 2</th><th class="n">Corte 3</th><th>Observación</th></tr></thead><tbody id="t-qs"></tbody></table></div>
     </div>
   </div>
 
@@ -733,7 +733,7 @@ function renderCalSo() {
   $('qs-n').textContent = `· ${nRev} promotor × modelo con venta · ${res.length} observados`;
   const nomP = x => { const i = PRO.get(x.proK); return (i && i.nom) || x.pro; };
   const c = v => v === null ? '<span style="color:var(--muted)">—</span>' : fmt(v);
-  $('t-qs').innerHTML = res.length ? res.slice(0, 500).map(({ x, obs }) => `<tr><td>${esc(x.zone)}</td><td>${esc(sup(COBMAP.get(x.posK)))}</td><td>${esc(x.pos)}</td><td>${esc(nomP(x))}</td><td>${esc(x.mod)}</td><td class="n">${c(x.c[1])}</td><td class="n">${c(x.c[2])}</td><td class="n"><b>${c(x.c[3])}</b></td><td>${obs.map(([t, k]) => `<div style="color:${k === 'bad' ? 'var(--bad)' : 'var(--warn)'};font-weight:700">${esc(t)}</div>`).join('')}</td></tr>`).join('') + (res.length > 500 ? `<tr><td colspan="9" style="text-align:center;color:var(--muted)">… y ${res.length - 500} más (filtra por región, zona o POS)</td></tr>` : '')
+  $('t-qs').innerHTML = res.length ? res.slice(0, 500).map(({ x, obs }) => `<tr><td>${esc(x.zone)}</td><td>${esc(sup(COBMAP.get(x.posK)))}</td><td>${esc(x.pos)}</td><td style="white-space:nowrap">${esc(x.pro)}</td><td>${esc(x.mod)}</td><td class="n">${c(x.c[1])}</td><td class="n">${c(x.c[2])}</td><td class="n"><b>${c(x.c[3])}</b></td><td>${obs.map(([t, k]) => `<div style="color:${k === 'bad' ? 'var(--bad)' : 'var(--warn)'};font-weight:700">${esc(t)}</div>`).join('')}</td></tr>`).join('') + (res.length > 500 ? `<tr><td colspan="9" style="text-align:center;color:var(--muted)">… y ${res.length - 500} más (filtra por región, zona o POS)</td></tr>` : '')
     : '<tr><td colspan="9" style="text-align:center;color:var(--good);font-weight:700;padding:16px">Las ventas se mantienen entre cortes ✓</td></tr>';
 }
 
