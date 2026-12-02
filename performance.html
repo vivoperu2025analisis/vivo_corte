@@ -177,7 +177,8 @@ function prepararCobertura() {
     const pros = cods.map((c, i) => ({ cod: c, nom: (Array.isArray(f.nomPro) ? f.nomPro[i] : '') || '', tg: Array.isArray(f.tgPro) ? num(f.tgPro[i]) : (cods.length === 1 ? num(f.tg) : 0), hc: Array.isArray(f.hcPro) ? num(f.hcPro[i]) : null }));
     const cvP = f.cvP !== undefined ? num(f.cvP) : null;
     const accInt = String(f.accInt || f.acc || '').toUpperCase(), grupo = grupoDe(accInt);
-    const cuota = pros.length ? pros.reduce((s, p) => s + p.tg, 0) : num(f.tg);            // meta del mes: suma de las metas de sus promotores (POS Open: la meta del POS)
+    const tgOpen = f.tgOpen !== undefined ? num(f.tgOpen) : (pros.length ? 0 : num(f.tg));   // meta de los cupos Open (datos.js anterior: solo POS sin promotor)
+    const cuota = pros.reduce((s, p) => s + p.tg, 0) + tgOpen;                                // cuota del POS = metas de sus promotores + metas de sus cupos Open
     const x = COB.get(k);
     if (x) { x.pros.push(...pros); x.cuota += cuota; if (x.cvPv !== null && cvP !== null) x.cvPv += cvP; else x.cvPv = null; return; }                                // mismo POS en dos filas: se juntan
     COB.set(k, { k, acc: String(f.acc || '').toUpperCase(), pos: f.pos, zone: f.zone || '', region: regionDe(f.zone), accInt, grupo, canal: NOMBRE_CANAL[grupo],
@@ -333,7 +334,7 @@ function render() {
   const kp = (v, l, c) => `<div class="kpi ${c || ''}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
   $('kpis').innerHTML = kp(fmt(tSo), 'SO del mes', 'so') + kp(fmt(tCu), 'Cuota del mes') + kp(Number.isFinite(ar) ? Math.round(ar * 100) + '%' : '—', 'A/R', cls(ar)) +
     kp(Number.isFinite(ar) ? Math.round(ar * C.factor * 100) + '%' : '—', 'Proyección fin de mes', cls(ar * C.factor)) + kp(`${C.dia} / ${C.dm}`, 'Día del mes') +
-    kp(fmt(tSk), 'Stock actual') + kp(C.P.length, 'POS') + kp(conVenta, 'POS con venta') + kp(`${fmt(cvR)} / ${fmt(cvP)}`, 'CV_r / CV_p');
+    kp(fmt(tSk), 'Stock actual') + kp(C.P.length, 'POS') + kp(conVenta, 'POS con venta') + kp(`${(Math.round(cvR * 10) / 10).toLocaleString('es-PE')} / ${(Math.round(cvP * 10) / 10).toLocaleString('es-PE')}`, 'CV_r / CV_p');
   $('fstatus').innerHTML = `Mes <b>${C.D.slice(0, 7)}</b> hasta el <b>${fCorta(C.D)}</b><br><b>${C.so.length}</b> filas de SO · <b>${C.sk.length}</b> POS × modelo con stock`;
   pintarFuente(C);
   renderCanal(C); renderModelo(C); renderDetalle(C); renderDiario(C);
