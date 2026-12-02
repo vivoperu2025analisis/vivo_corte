@@ -253,7 +253,8 @@ function prepararCobertura() {
       pos: f.pos, posK: kPos(f.zone, f.acc, f.pos), pro, tgPro, nomPro: (Array.isArray(f.nomPro) ? f.nomPro : []).map(nomBonito) };
     r.grupo = grupoDe(r.accInt);
     r.hcPro = Array.isArray(f.hcPro) ? pro.map((_, i) => num(f.hcPro[i])) : null;   // HC_Real de cada promotor en el POS (datos.js nuevo)
-    r.cvPv = f.cvP !== undefined ? num(f.cvP) : null;                               // CV_p del POS = suma de HC_Plan
+    r.cvPv = f.cvP !== undefined ? num(f.cvP) : null;
+    r.tgOpen = f.tgOpen !== undefined ? num(f.tgOpen) : (pro.length ? 0 : num(f.tg));   // meta de los cupos Open del POS                               // CV_p del POS = suma de HC_Plan
     COB.push(r); COBMAP.set(r.posK, r);
     pro.forEach((c, i) => {
       if (/^sin\s*c/i.test(c)) return;
@@ -453,8 +454,9 @@ const ventasDe = (opt = {}) => ventasBase().filter(r => r.fecha === F.fecha && (
 const idxPro = r => r.pro.map((c, i) => i).filter(i => !F.promotor || nm((r.nomPro[i] || '') + ' ' + r.pro[i]).includes(nm(F.promotor)));
 const cobDe = () => COB.filter(r => geoOk(r) && (!F.promotor || idxPro(r).length));
 /* Meta del día: tg_day de cada promotor y POS = meta mensual ÷ días del mes de la fecha, redondeada hacia arriba. */
-const metaDe = r => { const d = diasMes(F.fecha); return idxPro(r).reduce((s, i) => s + Math.ceil(r.tgPro[i] / d), 0); };
-const metaMes = r => idxPro(r).reduce((s, i) => s + r.tgPro[i], 0);
+/* la meta del POS incluye la de sus cupos Open (vacantes), salvo que se filtre por promotor */
+const metaDe = r => { const d = diasMes(F.fecha); return idxPro(r).reduce((s, i) => s + Math.ceil(r.tgPro[i] / d), 0) + (F.promotor ? 0 : Math.ceil(r.tgOpen / d)); };
+const metaMes = r => idxPro(r).reduce((s, i) => s + r.tgPro[i], 0) + (F.promotor ? 0 : r.tgOpen);
 /* CV = HC del POS (de la cobertura): un promotor de ruta cuenta su fracción en cada POS, así el total da promotores y no POS × promotor */
 const cvR = r => idxPro(r).reduce((s, i) => s + (r.hcPro[i] || 0), 0);     // cobertura real = HC_Real de los promotores activos
 const cvP = r => F.promotor ? cvR(r) : r.cvPv;                              // cobertura planeada = HC_Plan del POS (incluye Open)
@@ -492,7 +494,8 @@ function renderResumen(v, cob) {
   $('k-pt').textContent = new Set(cob.map(r => r.posK)).size;   // POS únicos (account_vv + POS): un POS con dos supervisores cuenta una vez
   $('k-pv').textContent = new Set(v.filter(r => sov(r) > 0).map(r => r.posK)).size;
   $('k-ps').textContent = new Set(v.filter(r => skv(r) > 0).map(r => r.posK)).size;
-  $('k-cv').textContent = `${fmt(cob.reduce((s, r) => s + cvR(r), 0))} / ${fmt(cob.reduce((s, r) => s + cvP(r), 0))}`;
+  const f1 = n => (Math.round(n * 10) / 10).toLocaleString('es-PE');   // CV con 1 decimal: los HC de las rutas (1/3, 1/7…) no dejan restos como 199,98
+  $('k-cv').textContent = `${f1(cob.reduce((s, r) => s + cvR(r), 0))} / ${f1(cob.reduce((s, r) => s + cvP(r), 0))}`;
 
   /* Avance del mes: todos los cortes, del día 1 a la fecha elegida, contra la meta mensual */
   const mes = F.fecha.slice(0, 7);
@@ -573,8 +576,9 @@ function renderDetalle() {
   /* Tabla 2: todos los POS de la cobertura (también los que no cargaron) */
   const m2 = new Map();
   cobDe().forEach(r => { const x = m2.get(r.posK);   // un POS que figura dos veces en la cobertura (dos supervisores) se junta en una fila
-    if (x) { x.cp += cvP(r); x.cr += cvR(r); x.mets.push(...idxPro(r).map(i => r.tgPro[i])); return; }
-    m2.set(r.posK, { zone: r.zone, accInt: r.accInt, accVv: r.accVv, pos: r.pos, cp: cvP(r), cr: cvR(r), mets: idxPro(r).map(i => r.tgPro[i]), d: {} }); });
+    const mets = [...idxPro(r).map(i => r.tgPro[i]), ...(F.promotor || !r.tgOpen ? [] : [r.tgOpen])];
+    if (x) { x.cp += cvP(r); x.cr += cvR(r); x.mets.push(...mets); return; }
+    m2.set(r.posK, { zone: r.zone, accInt: r.accInt, accVv: r.accVv, pos: r.pos, cp: cvP(r), cr: cvR(r), mets, d: {} }); });
   base.forEach(r => acum(m2, r.posK, { zone: r.zone, accInt: r.accInt, accVv: r.accVv, pos: r.pos, cp: 0, cr: 0, mets: [], d: {} }, r));
   const f2 = [...m2.values()].sort((a, b) => a.zone.localeCompare(b.zone, 'es') || a.pos.localeCompare(b.pos, 'es'));
   cab('t2h1', 't2h2', [{ t: 'Zona' }, { t: 'Account_int' }, { t: 'Account_vv' }, { t: 'POS' }, { t: 'tg_day', n: 1 }, { t: 'CV_p', n: 1 }, { t: 'CV_r', n: 1 }], true);
