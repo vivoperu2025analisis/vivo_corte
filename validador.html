@@ -93,7 +93,7 @@ tr.pend td { background:#fffbea; }
 
 <div id="gate">
   <h2>Acceso restringido</h2>
-  <p>Solo analistas y especialistas. Ingresá tu código personal.</p>
+  <p>Solo especialistas. Ingresá tu código personal.</p>
   <input type="password" id="pin" placeholder="••••••••" autocomplete="off" onkeydown="if(event.key==='Enter') entrar()">
   <button onclick="entrar()">Entrar →</button>
   <div class="err" id="gate-err"></div>
@@ -225,7 +225,7 @@ async function cargar(primera) {
     const res = await fetch(APPS_URL + '?pin=' + encodeURIComponent(PIN) + (primera === true ? '&ev=ingreso' : '') + '&t=' + Date.now());
     const j = await res.json();
     if (!j.ok) { if (primera === true || /PIN/.test(j.error || '')) { limpiar(); mostrarGate(j.error || 'No se pudo entrar.'); } else aviso(j.error); return; }
-    if (!/analista|especialista/.test(norm(j.puesto || ''))) { limpiar(); mostrarGate(j.puesto === undefined ? 'El Apps Script publicado no devuelve el puesto: publica una Nueva versión del script.' : (j.puesto ? `Tu puesto es "${j.puesto}". Esta web es solo para analistas y especialistas.` : 'Tu usuario no tiene puesto en la hoja usuarios. Esta web es solo para analistas y especialistas.')); return; }
+    if (!/especialista/.test(norm(j.puesto || ''))) { limpiar(); mostrarGate(j.puesto === undefined ? 'El Apps Script publicado no devuelve el puesto: publica una Nueva versión del script.' : (j.puesto ? `Tu puesto es "${j.puesto}". Esta web es solo para especialistas.` : 'Tu usuario no tiene puesto en la hoja usuarios. Esta web es solo para especialistas.')); return; }
     try { sessionStorage.setItem('vivo_valid_pin', PIN); } catch (e) {}
     prepararBD(j.campos, j.rows);
     prepararCobertura(); GEO = new Map();
