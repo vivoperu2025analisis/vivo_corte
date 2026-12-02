@@ -69,6 +69,8 @@ th.n, td.n { text-align:right; } tbody tr:hover td { background:#fafbff; }
 .skc { display:flex; gap:4px; align-items:center; flex-wrap:wrap; } .skc input { width:64px; padding:4px 6px; border:1.5px solid var(--border); border-radius:6px; font:inherit; font-weight:700; text-align:right; }
 .skc input.edit { border-color:var(--warn); background:var(--warn-bg); }
 .mini { background:#fff; color:var(--accent); border:1px solid var(--accent); border-radius:6px; padding:3px 6px; font:inherit; font-size:11px; font-weight:700; cursor:pointer; }
+tr.pend td { background:#fffbea; }
+.barsave { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; } .barsave .cnt { font-size:12px; font-weight:700; color:var(--warn); }
 .avl { margin:4px 0 0 18px; font-size:12.5px; line-height:1.6; }
 @media (max-width:860px) { .main { padding:14px 10px 0; } .topbar { padding:10px 14px; } .hero { padding:18px 14px 0; } th, td { padding:7px 8px; } .kpi .v { font-size:22px; } }
 </style>
@@ -129,6 +131,7 @@ th.n, td.n { text-align:right; } tbody tr:hover td { background:#fafbff; }
 
   <div class="pane" id="p-rev">
     <p class="hint" id="rev-hint"></p>
+    <div class="barsave"><button class="cbtn" id="b-soall" onclick="guardarTodoSo()" disabled>💾 Guardar todos los cambios</button><button class="cbtn sec2" id="b-sodes" onclick="descartarSo()" style="display:none">Descartar cambios</button><span class="cnt" id="n-soall"></span></div>
     <div class="tw"><table><thead><tr><th>Fecha</th><th>Carga</th><th>POS</th><th>Modelo</th><th class="n">Reportado</th><th class="n">Oficial</th><th>Observación</th><th>Asignación por promotor (editable)</th><th></th></tr></thead><tbody id="t-rev"></tbody></table></div>
   </div>
 
@@ -140,7 +143,7 @@ th.n, td.n { text-align:right; } tbody tr:hover td { background:#fafbff; }
     <div class="sec">Por supervisor</div>
     <div class="tw"><table><thead><tr><th>Supervisor</th><th class="n">Evaluados</th><th class="n">Correctos</th><th class="n">Por revisar</th><th class="n">Sin reporte</th><th class="n">No descontó</th><th class="n">Menor</th><th class="n">Posible ingreso</th><th class="n">Corregidos</th></tr></thead><tbody id="t-st-sup"></tbody></table></div>
     <div class="sec">Detalle (fecha × POS × modelo)</div>
-    <div style="margin-bottom:10px"><button class="cbtn sec2" onclick="descargarStock()">⬇ Excel de stock</button></div>
+    <div class="barsave"><button class="cbtn" id="b-skall" onclick="guardarTodoSk()" disabled>💾 Guardar todos los cambios</button><button class="cbtn sec2" id="b-skdes" onclick="descartarSk()" style="display:none">Descartar cambios</button><span class="cnt" id="n-skall"></span><button class="cbtn sec2" onclick="descargarStock()" style="margin-left:auto">⬇ Excel de stock</button></div>
     <div class="tw"><table><thead><tr><th>Fecha</th><th>Carga</th><th>Supervisor</th><th>POS</th><th>Modelo</th><th class="n">SK base</th><th>Base</th><th class="n">Ventas rep.</th><th class="n">Esperado</th><th class="n">Reportado</th><th class="n">Dif.</th><th>Estado</th><th>SK validado</th></tr></thead><tbody id="t-st"></tbody></table></div>
   </div>
 
@@ -199,6 +202,7 @@ function aviso(t) { const e = $('toast'); e.textContent = t; e.classList.add('on
 function bajar(texto, nombre, tipo) { const url = URL.createObjectURL(new Blob([texto], { type: tipo })); const a = document.createElement('a'); a.href = url; a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1500); }
 
 /* ══════════ ESTADO ══════════ */
+let PENDSK = {}, PENDSO = {};   // cambios escritos en las tablas que todavía no se guardaron (se mantienen aunque cambies de filtro o pestaña)
 let PIN = '', BDR = [], BDSK = [], UNITS = [], PROV = [], AVISOS = [], CUB = {}, NOMBRE = new Map(), COBP = new Map(), POSBD = new Map(), CTA = new Map(), OVR = {}, OVRSK = {}, VISTA = [];
 const leerLS = k => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) { return {}; } };
 OVR = leerLS(LS_KEY); OVRSK = leerLS(LS_KEY_SK);
@@ -232,7 +236,7 @@ async function cargar(primera) {
 }
 function limpiar() { PIN = ''; try { sessionStorage.removeItem('vivo_valid_pin'); } catch (e) {} }
 function mostrarGate(msg) { $('app').style.display = 'none'; $('tabs').style.display = 'none'; $('btn-act').style.display = 'none'; $('btn-salir').style.display = 'none'; $('gate').style.display = 'block'; $('gate-err').textContent = msg || ''; $('pin').value = ''; }
-function salir() { limpiar(); BDR = []; BDSK = []; UNITS = []; PROV = []; STK = []; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; irTab('resumen'); mostrarGate(''); $('pin').focus(); }
+function salir() { if ((Object.keys(PENDSK).length || Object.keys(PENDSO).length) && !confirm('Tienes cambios sin guardar. ¿Salir igual?')) return; PENDSK = {}; PENDSO = {}; limpiar(); BDR = []; BDSK = []; UNITS = []; PROV = []; STK = []; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; irTab('resumen'); mostrarGate(''); $('pin').focus(); }
 function irTab(t) { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); $('fw-est').style.display = t === 'rev' ? '' : 'none'; $('fw-ste').style.display = t === 'stock' ? '' : 'none'; render(); }
 
 function prepararBD(campos, rows) {
@@ -481,11 +485,11 @@ function stFiltradas() {
   return stBase().filter(x => !e || (e === 'obs' ? skPend(x) : e === 'cor' ? !!OVRSK[x.key] : x.est === e));
 }
 function filaSk(x) {
-  const v = valSK(x), cor = !!OVRSK[x.key];
+  const pend = x.key in PENDSK, v = pend ? PENDSK[x.key] : valSK(x), cor = !!OVRSK[x.key];
   const baseTxt = x.est === 'nobase' ? '—' : x.exacto ? 'mismo día' : fCorta(x.base) + (x.tb === 'corregido' ? ' <small>(corr.)</small>' : '');
-  return `<tr data-key="${esc(x.key)}"><td>${fCorta(x.fecha)}</td><td>${esc(x.cta)}</td><td>${esc(x.sup || '—')}</td><td>${esc(x.pos)}</td><td>${esc(x.modelo)}</td><td class="n">${x.est === 'nobase' ? '—' : fmt(x.q0)}</td><td>${baseTxt}</td><td class="n">${x.exacto || x.est === 'nobase' ? '—' : fmt(x.vt)}</td><td class="n">${x.esp === null ? '—' : fmt(x.esp)}</td><td class="n">${x.rs === null ? '—' : fmt(x.rs)}</td><td class="n">${x.rs === null || x.esp === null ? '—' : (x.dif > 0 ? '+' : '') + fmt(x.dif)}</td>` +
+  return `<tr data-key="${esc(x.key)}"${pend ? ' class="pend"' : ''}><td>${fCorta(x.fecha)}</td><td>${esc(x.cta)}</td><td>${esc(x.sup || '—')}</td><td>${esc(x.pos)}</td><td>${esc(x.modelo)}</td><td class="n">${x.est === 'nobase' ? '—' : fmt(x.q0)}</td><td>${baseTxt}</td><td class="n">${x.exacto || x.est === 'nobase' ? '—' : fmt(x.vt)}</td><td class="n">${x.esp === null ? '—' : fmt(x.esp)}</td><td class="n">${x.rs === null ? '—' : fmt(x.rs)}</td><td class="n">${x.rs === null || x.esp === null ? '—' : (x.dif > 0 ? '+' : '') + fmt(x.dif)}</td>` +
     `<td>${cor ? '<span class="chip g">Corregido</span>' : ''}<span class="chip ${ST_EST[x.est][1]}">${ST_EST[x.est][0]}</span>${x.nota ? `<div style="font-size:11px;color:var(--muted)">${esc(x.nota)}</div>` : ''}</td>` +
-    `<td><div class="skc"><input type="number" step="1" class="skq" value="${v}">${x.rs !== null ? `<button class="mini" data-sk="rep" data-v="${x.rs}" title="Usar el reportado (ej. aceptar ingreso)">Rep.</button>` : ''}${x.esp !== null ? `<button class="mini" data-sk="esp" data-v="${x.esp}" title="Usar el esperado">Esp.</button>` : ''}<button class="cbtn" data-sk="g">Guardar</button>${cor ? '<button class="cbtn sec2" data-sk="r">Restaurar</button>' : ''}</div></td></tr>`;
+    `<td><div class="skc"><input type="number" step="1" class="skq${pend ? ' edit' : ''}" value="${v}">${x.rs !== null ? `<button class="mini" data-sk="rep" data-v="${x.rs}" title="Usar el reportado (ej. aceptar ingreso)">Rep.</button>` : ''}${x.esp !== null ? `<button class="mini" data-sk="esp" data-v="${x.esp}" title="Usar el esperado">Esp.</button>` : ''}<button class="cbtn" data-sk="g">Guardar</button>${cor ? '<button class="cbtn sec2" data-sk="r">Restaurar</button>' : ''}</div></td></tr>`;
 }
 function renderStock() {
   const hayOf = window.OFICIAL_VIVO && Array.isArray(window.OFICIAL_VIVO.sk) && window.OFICIAL_VIVO.sk.length;
@@ -502,6 +506,7 @@ function renderStock() {
   const sev = x => ({ sin: 3, menor: 3, nodesc: 2, ing: 1, mayor: 1, nobase: 0.5, ok: 0 }[x.est]);
   const V = L.slice().sort((a, b) => b.fecha.localeCompare(a.fecha) || sev(b) - sev(a) || Math.abs(b.dif) - Math.abs(a.dif)).slice(0, MAX_FILAS_SK);
   $('t-st').innerHTML = V.map(filaSk).join('') || '<tr><td colspan="13" style="text-align:center;color:var(--good);font-weight:700;padding:18px">✔ Sin casos con este filtro</td></tr>';
+  pintarPend();
   if (L.length > V.length) $('t-st').innerHTML += `<tr><td colspan="13" style="text-align:center;color:var(--muted);padding:10px">Se muestran ${V.length} de ${L.length}. Usa los filtros o descarga el Excel.</td></tr>`;
 }
 const filaStockXls = x => [x.fecha, x.cta, x.acc, x.pos, x.sup, x.modelo, x.est === 'nobase' ? '' : x.q0, x.est === 'nobase' ? '' : (x.exacto ? x.fecha : x.base), x.tb, x.exacto || x.est === 'nobase' ? '' : x.vt, x.esp === null ? '' : x.esp, x.rs === null ? '' : x.rs, x.rs === null || x.esp === null ? '' : x.dif, ST_EST[x.est][0], x.nota, valSK(x), fuenteSK(x)];
@@ -590,7 +595,7 @@ function renderResumen() {
   $('t-sup').innerHTML = [...ps.values()].sort((a, b) => (b.p + b.sk) - (a.p + a.sk) || a.s.localeCompare(b.s, 'es')).map(x => `<tr><td><b>${esc(x.s)}</b></td><td class="n">${fmt(x.o)}</td><td class="n">${fmt(x.r)}</td><td class="n">${x.r - x.o > 0 ? '+' : ''}${fmt(x.r - x.o)}</td><td class="n">${fmt(x.pv)}</td><td class="n">${x.p}</td><td class="n">${x.sk}</td><td class="n">${x.c}</td></tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:16px">Sin casos.</td></tr>';
 }
 function filaRev(u) {
-  const as = asignacion(u), est = estadoDe(u);
+  const as = asignacion(u), est = estadoDe(u), pv = PENDSO[u.key];
   const codigos = new Map();   // todos los promotores posibles de la fila
   [...as.entries()].forEach(([k, v]) => codigos.set(k, v.cod));
   [...u.rep.entries()].forEach(([k, v]) => codigos.set(k, v.cod));
@@ -599,21 +604,23 @@ function filaRev(u) {
   const obs = [`<span class="chip ${METODOS[u.metodo][2]}">${METODOS[u.metodo][0]}</span>`, ...u.flags.map(f => `<span class="chip b">${esc(f)}</span>`)];
   if (est === 'cor') obs.unshift('<span class="chip g">Corregido</span>');
   const inputs = [...codigos.entries()].map(([k, cod]) => {
-    const rep = u.rep.get(k); const v = as.get(k) ? as.get(k).q : 0;
-    return `<label title="${rep ? 'Reportó ' + rep.q : 'No reportó'}">${esc(nomPro(cod))}${rep ? ` <small style="color:var(--muted)">(rep. ${fmt(rep.q)})</small>` : ''}<input type="number" step="1" class="qin" data-k="${esc(k)}" data-c="${esc(cod)}" value="${v}"></label>`;
+    const rep = u.rep.get(k); const v = pv ? (pv[k] ? pv[k].q : 0) : (as.get(k) ? as.get(k).q : 0);
+    return `<label title="${rep ? 'Reportó ' + rep.q : 'No reportó'}">${esc(nomPro(cod))}${rep ? ` <small style="color:var(--muted)">(rep. ${fmt(rep.q)})</small>` : ''}<input type="number" step="1" class="qin${pv ? ' edit' : ''}" data-k="${esc(k)}" data-c="${esc(cod)}" value="${v}"></label>`;
   }).join('');
-  return `<tr data-key="${esc(u.key)}"><td>${u.sem ? '<small style="color:var(--muted)">Sem. al</small><br>' : ''}${fCorta(u.fecha)}</td><td>${esc(u.cta)}</td><td><b>${esc(u.pos)}</b><br><small style="color:var(--muted)">${esc(u.supNom || '')}</small></td><td>${esc(u.modelo)}</td><td class="n">${fmt(u.repTot)}</td><td class="n"><b>${fmt(u.O)}</b></td><td>${obs.join('')}</td>` +
-    `<td><div class="asg">${inputs}</div><div class="suma ok" data-o="${u.O}">Suma ${fmt(u.O)} de ${fmt(u.O)}</div></td><td><button class="cbtn" data-a="g" disabled>Guardar</button>${OVR[u.key] ? '<button class="cbtn sec2" data-a="r">Restaurar</button>' : ''}</td></tr>`;
+  const tot = pv ? Object.values(pv).reduce((a, x) => a + x.q, 0) : u.O, okS = Math.abs(tot - u.O) < 1e-6;
+  return `<tr data-key="${esc(u.key)}"${pv ? ' class="pend"' : ''}><td>${u.sem ? '<small style="color:var(--muted)">Sem. al</small><br>' : ''}${fCorta(u.fecha)}</td><td>${esc(u.cta)}</td><td><b>${esc(u.pos)}</b><br><small style="color:var(--muted)">${esc(u.supNom || '')}</small></td><td>${esc(u.modelo)}</td><td class="n">${fmt(u.repTot)}</td><td class="n"><b>${fmt(u.O)}</b></td><td>${obs.join('')}</td>` +
+    `<td><div class="asg">${inputs}</div><div class="suma ${okS ? 'ok' : 'mal'}" data-o="${u.O}">Suma ${fmt(tot)} de ${fmt(u.O)}</div></td><td><button class="cbtn" data-a="g" ${pv && okS ? '' : 'disabled'}>Guardar</button>${OVR[u.key] ? '<button class="cbtn sec2" data-a="r">Restaurar</button>' : ''}</td></tr>`;
 }
 function renderRev() {
   const L = filtradas(true); VISTA = L;
   $('fstatus').innerHTML = `<b>${L.length}</b> casos`;
   $('rev-hint').innerHTML = `Cada fila es una unidad oficial (fecha × POS × modelo; en OM, la semana). La asignación propuesta ya reparte el oficial entre los promotores; si algo está mal, cambia los números (la suma debe dar el oficial) y toca <b>Guardar</b>. Mostrando ${Math.min(L.length, MAX_FILAS)} de ${L.length}${L.length > MAX_FILAS ? ' — filtra por supervisor, carga o POS para ver el resto' : ''}.`;
+  setTimeout(pintarPend);
   $('t-rev').innerHTML = L.slice(0, MAX_FILAS).map(filaRev).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--good);font-weight:700;padding:18px">✔ No hay casos en este estado.</td></tr>';
 }
 /* edición en las tablas */
 document.addEventListener('input', e => {
-  if (e.target.classList.contains('skq')) { e.target.classList.add('edit'); return; }
+  if (e.target.classList.contains('skq')) { const tr = e.target.closest('tr'); e.target.classList.add('edit'); tr.classList.add('pend'); PENDSK[tr.dataset.key] = e.target.value; pintarPend(); return; }
   if (!e.target.classList.contains('qin')) return;
   const tr = e.target.closest('tr'), s = tr.querySelector('.suma'), o = +s.dataset.o;
   const tot = [...tr.querySelectorAll('.qin')].reduce((a, i) => a + (parseFloat(i.value) || 0), 0);
@@ -621,28 +628,68 @@ document.addEventListener('input', e => {
   const ok = Math.abs(tot - o) < 1e-6;
   s.textContent = `Suma ${fmt(tot)} de ${fmt(o)}`; s.className = 'suma ' + (ok ? 'ok' : 'mal');
   tr.querySelector('[data-a=g]').disabled = !ok;
+  const o2 = {}; tr.querySelectorAll('.qin').forEach(i => { const q = parseFloat(i.value) || 0; if (q !== 0) o2[i.dataset.k] = { cod: i.dataset.c, q }; });
+  PENDSO[tr.dataset.key] = o2; tr.classList.add('pend'); pintarPend();
 });
 document.addEventListener('click', e => {
   const bs = e.target.closest('button[data-sk]');
   if (bs) {
     const tr = bs.closest('tr'), key = tr.dataset.key, inp = tr.querySelector('.skq'), a = bs.dataset.sk;
-    if (a === 'rep' || a === 'esp') { inp.value = bs.dataset.v; inp.classList.add('edit'); return; }
+    if (a === 'rep' || a === 'esp') { inp.value = bs.dataset.v; inp.classList.add('edit'); tr.classList.add('pend'); PENDSK[key] = inp.value; pintarPend(); return; }
     const x = STK.find(s => s.key === key); if (!x) return;
     if (a === 'g') {
       const q = parseFloat(inp.value); if (!Number.isFinite(q) || q < 0) { aviso('Pon un stock válido (0 o más)'); return; }
-      OVRSK[key] = { q, acc: x.acc, pos: x.pos, modelo: x.modelo }; if (guardarOvrSk()) aviso('Stock corregido ✓ (los días siguientes se recalculan desde este valor)');
-    } else { delete OVRSK[key]; guardarOvrSk(); aviso('Se restauró el valor automático'); }
+      OVRSK[key] = { q, acc: x.acc, pos: x.pos, modelo: x.modelo }; delete PENDSK[key]; if (guardarOvrSk()) aviso('Stock corregido ✓ (los días siguientes se recalculan desde este valor)');
+    } else { delete OVRSK[key]; delete PENDSK[key]; guardarOvrSk(); aviso('Se restauró el valor automático'); }
     calcularStock(); renderStock(); return;
   }
   const b = e.target.closest('button[data-a]'); if (!b) return;
   const tr = b.closest('tr'), key = tr.dataset.key;
   if (b.dataset.a === 'g') {
     const o = {}; tr.querySelectorAll('.qin').forEach(i => { const q = parseFloat(i.value) || 0; if (q !== 0) o[i.dataset.k] = { cod: i.dataset.c, q }; });
-    OVR[key] = o; if (guardarOvr()) aviso('Corrección guardada ✓');
-  } else { delete OVR[key]; guardarOvr(); aviso('Se restauró el reparto automático'); }
+    OVR[key] = o; delete PENDSO[key]; if (guardarOvr()) aviso('Corrección guardada ✓');
+  } else { delete OVR[key]; delete PENDSO[key]; guardarOvr(); aviso('Se restauró el reparto automático'); }
+  pintarPend();
   const u = UNITS.find(x => x.key === key);
   if ($('f-est').value && estadoDe(u) !== $('f-est').value) tr.remove(); else tr.outerHTML = filaRev(u);
 });
+
+/* ══════════ GUARDAR TODO ══════════ */
+function pintarPend() {
+  const nk = Object.keys(PENDSK).length, ns = Object.keys(PENDSO).length;
+  const malS = Object.entries(PENDSO).filter(([k, o]) => { const u = UNITS.find(x => x.key === k); return !u || Math.abs(Object.values(o).reduce((a, x) => a + x.q, 0) - u.O) > 1e-6; }).length;
+  $('b-skall').disabled = !nk; $('b-skall').textContent = `💾 Guardar todos los cambios${nk ? ' (' + nk + ')' : ''}`; $('b-skdes').style.display = nk ? '' : 'none';
+  $('n-skall').textContent = nk ? `${nk} fila${nk > 1 ? 's' : ''} modificada${nk > 1 ? 's' : ''} sin guardar (en amarillo)` : '';
+  $('b-soall').disabled = !(ns - malS); $('b-soall').textContent = `💾 Guardar todos los cambios${ns - malS ? ' (' + (ns - malS) + ')' : ''}`; $('b-sodes').style.display = ns ? '' : 'none';
+  $('n-soall').textContent = ns ? `${ns} fila${ns > 1 ? 's' : ''} modificada${ns > 1 ? 's' : ''} sin guardar` + (malS ? ` · ${malS} con la suma distinta al oficial (no se guardan hasta que cuadren)` : '') : '';
+}
+function guardarTodoSk() {
+  let ok = 0; const mal = [];
+  Object.entries(PENDSK).forEach(([key, val]) => {
+    const x = STK.find(s => s.key === key), q = parseFloat(val);
+    if (!x) { delete PENDSK[key]; return; }
+    if (!Number.isFinite(q) || q < 0) { mal.push(x.pos + ' · ' + x.modelo); return; }
+    OVRSK[key] = { q, acc: x.acc, pos: x.pos, modelo: x.modelo }; delete PENDSK[key]; ok++;
+  });
+  if (ok && guardarOvrSk()) aviso(`${ok} fila${ok > 1 ? 's' : ''} de stock guardada${ok > 1 ? 's' : ''} ✓` + (mal.length ? ` · ${mal.length} con valor inválido` : ''));
+  else if (mal.length) aviso(`Hay ${mal.length} fila(s) con un stock inválido (debe ser 0 o más)`);
+  calcularStock(); render();
+}
+function guardarTodoSo() {
+  let ok = 0, mal = 0;
+  Object.entries(PENDSO).forEach(([key, o]) => {
+    const u = UNITS.find(x => x.key === key); if (!u) { delete PENDSO[key]; return; }
+    if (Math.abs(Object.values(o).reduce((a, x) => a + x.q, 0) - u.O) > 1e-6) { mal++; return; }
+    OVR[key] = o; delete PENDSO[key]; ok++;
+  });
+  if (ok && guardarOvr()) aviso(`${ok} corrección${ok > 1 ? 'es' : ''} de SO guardada${ok > 1 ? 's' : ''} ✓` + (mal ? ` · ${mal} sin guardar: la suma no da el oficial` : ''));
+  else if (mal) aviso(`${mal} fila(s) sin guardar: la suma no da el oficial`);
+  render();
+}
+function descartarSk() { if (!confirm('¿Descartar los cambios de stock que no guardaste?')) return; PENDSK = {}; render(); pintarPend(); }
+function descartarSo() { if (!confirm('¿Descartar los cambios de SO que no guardaste?')) return; PENDSO = {}; render(); pintarPend(); }
+/* aviso si se cierra o recarga la página con cambios sin guardar */
+window.addEventListener('beforeunload', e => { if (Object.keys(PENDSK).length || Object.keys(PENDSO).length) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ══════════ DESCARGAS ══════════ */
 /* SO final: oficial repartido (o corregido) + reportado de los días que el oficial aún no cubre */
