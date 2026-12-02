@@ -1,6 +1,6 @@
-/* Generado por analista.html el 2026-12-02 12:13 (hora Lima): SO y SK oficial, un archivo por cuenta. Cada fila de so y sk es [fecha, account_vv, pos_vv, group_model, qty]. No editar a mano. */
+/* Generado por analista.html el 2026-12-02 12:20 (hora Lima): SO y SK oficial, un archivo por cuenta. Cada fila de so y sk es [fecha, account_vv, pos_vv, group_model, qty]. No editar a mano. */
 window.OFICIAL_VIVO = {
- "generado": "2026-12-02 12:13",
+ "generado": "2026-12-02 12:20",
  "desde": "2026-10-16",
  "columnas": ["fecha", "account_vv", "pos_vv", "group_model", "qty"],
  "cuentas": ["CLARO","CREDIVARGAS","ENTEL","ESTILOS","HIRAOKA","OECHSLE","OM","PLAZA VEA","RIPLEY","TAILOY"],
