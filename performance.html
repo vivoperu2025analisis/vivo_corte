@@ -124,7 +124,7 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
     <div class="tw"><table id="t-ms"></table></div>
   </div>
   <div class="pane" id="p-detalle">
-    <p class="hint">Un POS por fila (account_vv + POS). CV_p = promotores planeados (con los POS Open cuenta 1) · CV_r = promotores activos. Promotores con primer apellido y primer nombre. SK = último stock hasta la fecha elegida.</p>
+    <p class="hint">Un POS por fila (account_vv + POS). CV_p = HC planeado del POS (HC_Plan) · CV_r = HC real (HC_Real): un promotor de ruta suma su fracción en cada POS, así el total da promotores. Promotores con primer apellido y primer nombre. SK = último stock hasta la fecha elegida.</p>
     <div class="tw" style="max-height:720px"><table id="t-det"></table></div>
   </div>
   <div class="pane" id="p-diario">
@@ -174,15 +174,20 @@ function prepararCobertura() {
   D.filas.forEach(f => {
     const k = kPos(f.acc, f.pos);
     const cods = (Array.isArray(f.pro) ? f.pro : (f.pro ? [f.pro] : [])).map(String);
-    const pros = cods.map((c, i) => ({ cod: c, nom: (Array.isArray(f.nomPro) ? f.nomPro[i] : '') || '', tg: Array.isArray(f.tgPro) ? num(f.tgPro[i]) : (cods.length === 1 ? num(f.tg) : 0) }));
+    const pros = cods.map((c, i) => ({ cod: c, nom: (Array.isArray(f.nomPro) ? f.nomPro[i] : '') || '', tg: Array.isArray(f.tgPro) ? num(f.tgPro[i]) : (cods.length === 1 ? num(f.tg) : 0), hc: Array.isArray(f.hcPro) ? num(f.hcPro[i]) : null }));
+    const cvP = f.cvP !== undefined ? num(f.cvP) : null;
     const accInt = String(f.accInt || f.acc || '').toUpperCase(), grupo = grupoDe(accInt);
     const cuota = pros.length ? pros.reduce((s, p) => s + p.tg, 0) : num(f.tg);            // meta del mes: suma de las metas de sus promotores (POS Open: la meta del POS)
     const x = COB.get(k);
-    if (x) { x.pros.push(...pros); x.cuota += cuota; return; }                                // mismo POS en dos filas: se juntan
+    if (x) { x.pros.push(...pros); x.cuota += cuota; if (x.cvPv !== null && cvP !== null) x.cvPv += cvP; else x.cvPv = null; return; }                                // mismo POS en dos filas: se juntan
     COB.set(k, { k, acc: String(f.acc || '').toUpperCase(), pos: f.pos, zone: f.zone || '', region: regionDe(f.zone), accInt, grupo, canal: NOMBRE_CANAL[grupo],
-      sup: f.nomSup || f.sup || '(sin supervisor)', supCod: f.sup || '', pros, cuota, enCob: true });
+      sup: f.nomSup || f.sup || '(sin supervisor)', supCod: f.sup || '', pros, cuota, cvPv: cvP, enCob: true });
   });
-  COB.forEach(c => { c.cvR = c.pros.length; c.cvP = c.pros.length || 1; c.reales = c.pros; });   // CV_p: con POS Open cuenta 1 · CV_r: promotores activos
+  /* CV = HC del POS: CV_r = HC_Real de sus promotores, CV_p = HC_Plan (con Open). Un promotor de ruta suma su fracción en cada POS, así el total da promotores.
+     Con un datos.js anterior (sin HC), cada promotor se reparte en partes iguales entre los POS que cubre. */
+  const nPos = new Map(); COB.forEach(c => c.pros.forEach(p => nPos.set(kPro(p.cod), (nPos.get(kPro(p.cod)) || 0) + 1)));
+  COB.forEach(c => { c.pros.forEach(p => { if (p.hc === null) p.hc = 1 / (nPos.get(kPro(p.cod)) || 1); });
+    c.cvR = c.pros.reduce((s, p) => s + p.hc, 0); c.cvP = c.cvPv !== null ? c.cvPv : c.cvR + (c.pros.length ? 0 : 1); c.reales = c.pros; });
   return COB.size > 0;
 }
 /* POS con venta o stock que no está en la cobertura: se muestra igual, como "Sin cobertura" */
@@ -211,20 +216,22 @@ function prepararVentas(campos, rows) {
     (V.sk || []).forEach(x => { const acc = String(gk(x, 'account_vv') || '').toUpperCase(), pos = String(gk(x, 'pos_vv') || '');
       SK.push({ fecha: String(gk(x, 'fecha')).slice(0, 10), k: kPos(acc, pos), acc, pos, zone: gk(x, 'zone') || '', accInt: gk(x, 'account_int') || '', modelo: String(gk(x, 'group_model') || ''), q: num(gk(x, 'qty')), fu: gk(x, 'fuente') || 'validado' }); });
   }
-  /* BD (Sheet vía Apps Script): solo fechas posteriores a lo que cubre el validado. Cortes acumulados: se toma el último corte de cada promotor y modelo en el día; SK, el último corte del día (uno por POS y modelo). */
+  /* BD (Sheet vía Apps Script): solo fechas posteriores a lo que cubre el validado, y solo el Corte 3 (cierre del día), igual que el validador.
+     Un día sin Corte 3 todavía no suma SO ni cambia el stock: el avance del día dentro de los cortes se ve en Ventas por corte. */
   if (Array.isArray(campos) && Array.isArray(rows)) {
     const ix = n => campos.indexOf(n), so = new Map(), sk = new Map();
     rows.forEach(r => {
       const g = n => ix(n) < 0 ? '' : r[ix(n)];
       const fecha = String(g('fecha')).slice(0, 10), pos = String(g('pos_vv') ?? '').trim();
       if (!fecha || !pos || (hastaV && fecha <= hastaV)) return;
-      const corte = parseInt(String(g('corte')).replace(/\D/g, '')) || 0, acc = String(g('account_vv') ?? '').trim().toUpperCase(), modelo = String(g('group_model') ?? '').trim();
+      const corte = parseInt(String(g('corte')).replace(/\D/g, '')) || 0; if (corte !== 3) return;
+      const acc = String(g('account_vv') ?? '').trim().toUpperCase(), modelo = String(g('group_model') ?? '').trim();
       const base = { fecha, k: kPos(acc, pos), acc, pos, zone: String(g('zone') ?? '').trim(), accInt: String(g('account_int') ?? '').trim().toUpperCase(), modelo };
       const pro = String(g('user_vw_pro') ?? '').trim().replace(/\.0+$/, '');
       const ks = fecha + '|' + base.k + '|' + norm(modelo) + '|' + kPro(pro), xs = so.get(ks);
-      if (!xs || corte > xs.corte) so.set(ks, { ...base, pro, corte, q: num(g('so')), fu: 'reportado BD' });
+      if (!xs || corte > xs.corte) so.set(ks, { ...base, pro, corte, q: num(g('so')), fu: 'reportado BD (Corte 3)' });
       const kk = fecha + '|' + base.k + '|' + norm(modelo), xk = sk.get(kk), skv = num(g('sk'));
-      if (!xk || corte > xk.corte || (corte === xk.corte && skv > xk.q)) sk.set(kk, { ...base, corte, q: skv, fu: 'reportado BD' });
+      if (!xk || corte > xk.corte || (corte === xk.corte && skv > xk.q)) sk.set(kk, { ...base, corte, q: skv, fu: 'reportado BD (Corte 3)' });
     });
     so.forEach(x => { if (x.q) { SO.push(x); INFO.nBD++; } });
     sk.forEach(x => SK.push(x));
@@ -326,7 +333,7 @@ function render() {
   const kp = (v, l, c) => `<div class="kpi ${c || ''}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
   $('kpis').innerHTML = kp(fmt(tSo), 'SO del mes', 'so') + kp(fmt(tCu), 'Cuota del mes') + kp(Number.isFinite(ar) ? Math.round(ar * 100) + '%' : '—', 'A/R', cls(ar)) +
     kp(Number.isFinite(ar) ? Math.round(ar * C.factor * 100) + '%' : '—', 'Proyección fin de mes', cls(ar * C.factor)) + kp(`${C.dia} / ${C.dm}`, 'Día del mes') +
-    kp(fmt(tSk), 'Stock actual') + kp(C.P.length, 'POS') + kp(conVenta, 'POS con venta') + kp(`${cvR} / ${cvP}`, 'CV_r / CV_p');
+    kp(fmt(tSk), 'Stock actual') + kp(C.P.length, 'POS') + kp(conVenta, 'POS con venta') + kp(`${fmt(cvR)} / ${fmt(cvP)}`, 'CV_r / CV_p');
   $('fstatus').innerHTML = `Mes <b>${C.D.slice(0, 7)}</b> hasta el <b>${fCorta(C.D)}</b><br><b>${C.so.length}</b> filas de SO · <b>${C.sk.length}</b> POS × modelo con stock`;
   pintarFuente(C);
   renderCanal(C); renderModelo(C); renderDetalle(C); renderDiario(C);
@@ -334,9 +341,9 @@ function render() {
 function pintarFuente(C) {
   if (!INFO.hayV) { $('fuente').innerHTML = '<div class="fuente warn"><b>No encontré validado.js.</b> Se muestra lo reportado en la BD (último corte de cada día). Genéralo en el validador y súbelo a GitHub para ver el SO y SK corregidos.</div>'; return; }
   const of = Object.entries(INFO.cob).map(([a, c]) => `${a} ${fCorta(c.hasta).slice(0, 5)}`).join(' · ') || '—';
-  const conBD = C.so.some(r => r.fu === 'reportado BD');
+  const conBD = C.so.some(r => r.fu !== undefined && String(r.fu).startsWith('reportado BD'));
   $('fuente').innerHTML = `<div class="fuente">SO y SK de <b>validado.js</b> (generado ${esc(INFO.gen)}) hasta el <b>${fCorta(INFO.hastaV)}</b> · oficial hasta: ${esc(of)}, lo demás va con lo reportado en el Corte 3.` +
-    (C.D > INFO.hastaV ? ` Desde el <b>${fCorta(sigDia(INFO.hastaV)).slice(0, 5)}</b> se usa lo reportado en la BD${conBD ? '' : ' (todavía sin ventas en esos días)'}.` : '') + '</div>';
+    (C.D > INFO.hastaV ? ` Desde el <b>${fCorta(sigDia(INFO.hastaV)).slice(0, 5)}</b> se usa el <b>Corte 3</b> reportado en la BD${conBD ? '' : ' (todavía no hay Corte 3 en esos días)'}; un día sin Corte 3 no suma SO ni cambia el stock.` : '') + '</div>';
 }
 
 /* ── Canal: región y supervisor × canal (TPF / RETAIL / …) ── */
@@ -388,12 +395,12 @@ function renderDetalle(C) {
   const T = { cuota: 0, so: 0, sk: 0, cvP: 0, cvR: 0, som: {}, skm: {} };
   const body = L.map(x => { const p = x.p, [u1, n1] = proTxt(p, 0), [u2, n2] = proTxt(p, 1), mas = p.reales.length > 2 ? ` <span class="small">+${p.reales.length - 2}</span>` : '';
     T.cuota += p.cuota; T.so += x.so; T.sk += x.sk; T.cvP += p.cvP; T.cvR += p.cvR; ms.forEach(m => T.som[m] = (T.som[m] || 0) + (x.som[m] || 0)); mk.forEach(m => T.skm[m] = (T.skm[m] || 0) + (x.skm[m] || 0));
-    return `<tr><td>${esc(p.region)}</td><td>${esc(p.canal)}</td><td>${esc(p.zone)}</td><td>${esc(p.sup)}</td><td>${esc(p.acc)}</td><td><b>${esc(p.pos)}</b></td><td class="n">${p.cvP}</td><td class="n">${p.cvR}</td>` +
+    return `<tr><td>${esc(p.region)}</td><td>${esc(p.canal)}</td><td>${esc(p.zone)}</td><td>${esc(p.sup)}</td><td>${esc(p.acc)}</td><td><b>${esc(p.pos)}</b></td><td class="n">${fmt(p.cvP)}</td><td class="n">${fmt(p.cvR)}</td>` +
       `<td class="small">${esc(u1) || '—'}</td><td>${esc(n1) || (p.enCob ? '<span class="small">Open</span>' : '—')}</td><td class="small">${esc(u2) || '—'}</td><td>${esc(n2) || '—'}${mas}</td>` +
       `<td class="n">${fmt(p.cuota)}</td><td class="n"><b>${fmt(x.so)}</b></td><td class="n">${pill(x.ar)}</td>` +
       ms.map((m, i) => nz(x.som[m], i ? '' : 'sep')).join('') + `<td class="n"><b>${fmt(x.so)}</b></td>` +
       mk.map((m, i) => nz(x.skm[m], 'sk' + (i ? '' : ' sep'))).join('') + `<td class="n sk"><b>${fmt(x.sk)}</b></td></tr>`; }).join('');
-  const tot = `<tr class="tot"><td colspan="6">TOTAL (${L.length} POS)</td><td class="n">${T.cvP}</td><td class="n">${T.cvR}</td><td colspan="4"></td><td class="n">${fmt(T.cuota)}</td><td class="n">${fmt(T.so)}</td><td class="n">${pill(pct(T.so, T.cuota))}</td>` +
+  const tot = `<tr class="tot"><td colspan="6">TOTAL (${L.length} POS)</td><td class="n">${fmt(T.cvP)}</td><td class="n">${fmt(T.cvR)}</td><td colspan="4"></td><td class="n">${fmt(T.cuota)}</td><td class="n">${fmt(T.so)}</td><td class="n">${pill(pct(T.so, T.cuota))}</td>` +
     ms.map((m, i) => `<td class="n${i ? '' : ' sep'}">${fmt(T.som[m])}</td>`).join('') + `<td class="n">${fmt(T.so)}</td>` + mk.map((m, i) => `<td class="n${i ? '' : ' sep'}">${fmt(T.skm[m])}</td>`).join('') + `<td class="n">${fmt(T.sk)}</td></tr>`;
   $('t-det').innerHTML = h + body + tot + '</tbody>';
 }
