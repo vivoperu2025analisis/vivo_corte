@@ -1,6 +1,6 @@
-/* Generado por validador.html el 2026-12-03 14:00 (hora Lima) con oficial.js del 2026-12-02 15:28. SO por promotor y SK por POS ya validados. No editar a mano. */
+/* Generado por validador.html el 2026-12-03 14:38 (hora Lima) con oficial.js del 2026-12-02 15:28. SO por promotor y SK por POS ya validados. No editar a mano. */
 window.VALIDADO_VIVO = {
- "generado": "2026-12-03 14:00",
+ "generado": "2026-12-03 14:38",
  "desde": "2026-12-02",
  "hasta": "2026-12-02",
  "oficial_generado": "2026-12-02 15:28",
@@ -1329,11 +1329,11 @@ window.VALIDADO_VIVO = {
   ["2026-12-02","ENTEL","ENTEL","Lima 8","Tf_Santaclara","VIVO Y11 4GB 128GB 5G",6,"corregido"],
   ["2026-12-02","ENTEL","ENTEL","Lima 8","Tf_Santaclara","VIVO Y21 4GB 256GB 5G",18,"corregido"],
   ["2026-12-02","ENTEL","ENTEL","Lima 8","Tf_Santaclara","VIVO Y31 6GB 256GB 5G",1,"corregido"],
-  ["2026-12-02","ENTEL","ENTEL","Lima 7","Tf_Sjuanlurigancho","VIVO V60 LITE 8GB 256GB 5G",1,"corregido"],
+  ["2026-12-02","ENTEL","ENTEL","Lima 7","Tf_Sjuanlurigancho","VIVO V60 LITE 8GB 256GB 5G",0,"corregido"],
   ["2026-12-02","ENTEL","ENTEL","Lima 7","Tf_Sjuanlurigancho","VIVO V70FE 8GB 256GB 5G",5,"validado"],
-  ["2026-12-02","ENTEL","ENTEL","Lima 7","Tf_Sjuanlurigancho","VIVO Y11 4GB 128GB 5G",16,"corregido"],
-  ["2026-12-02","ENTEL","ENTEL","Lima 7","Tf_Sjuanlurigancho","VIVO Y21 4GB 256GB 5G",20,"corregido"],
-  ["2026-12-02","ENTEL","ENTEL","Lima 7","Tf_Sjuanlurigancho","VIVO Y31 6GB 256GB 5G",11,"corregido"],
+  ["2026-12-02","ENTEL","ENTEL","Lima 7","Tf_Sjuanlurigancho","VIVO Y11 4GB 128GB 5G",14,"corregido"],
+  ["2026-12-02","ENTEL","ENTEL","Lima 7","Tf_Sjuanlurigancho","VIVO Y21 4GB 256GB 5G",12,"corregido"],
+  ["2026-12-02","ENTEL","ENTEL","Lima 7","Tf_Sjuanlurigancho","VIVO Y31 6GB 256GB 5G",1,"corregido"],
   ["2026-12-02","ENTEL","ENTEL","North 5","Tf_Sullana","VIVO V70FE 8GB 256GB 5G",3,"corregido"],
   ["2026-12-02","ENTEL","ENTEL","North 5","Tf_Sullana","VIVO Y11 4GB 128GB 5G",2,"corregido"],
   ["2026-12-02","ENTEL","ENTEL","North 5","Tf_Sullana","VIVO Y21 4GB 256GB 5G",7,"corregido"],
