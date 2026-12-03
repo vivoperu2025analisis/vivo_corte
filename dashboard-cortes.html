@@ -102,6 +102,7 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
     <button class="tab on" data-t="resumen" onclick="irTab('resumen')">Resumen</button>
     <button class="tab" data-t="detalle" onclick="irTab('detalle')">Detalle de BD</button>
     <button class="tab" data-t="seg" onclick="irTab('seg')">Seguimiento</button>
+    <button class="tab" data-t="tops" onclick="irTab('tops')">Tops</button>
     <button class="tab" data-t="cal" id="tab-cal" onclick="irTab('cal')" style="display:none">Calidad de datos</button>
     <button class="tab" data-t="acc" id="tab-acc" onclick="irTab('acc')" style="display:none">Accesos</button>
   </div>
@@ -175,12 +176,29 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
 
   <!-- ═══ SEGUIMIENTO ═══ -->
   <div class="pane" id="p-seg">
+    <div class="secrow"><div class="sec">Supervisores que aún no cargan corte</div><button class="cbtn alt" onclick="copiarCortesTodo()">Copiar mensajes de todos (WhatsApp)</button></div>
+    <p class="hint" id="sc-hint"></p>
+    <div class="tw"><table><thead><tr><th>Supervisor</th><th>Zona</th><th>Estado</th><th class="n">Promotores</th><th class="n">Corte 1</th><th class="n">Corte 2</th><th class="n">Corte 3</th><th>Promotores pendientes</th><th></th></tr></thead><tbody id="t-sc"></tbody></table></div>
     <div class="secrow"><div class="sec">Promotores que no han cargado venta</div><button class="cbtn alt" onclick="copiarTodo()">Copiar mensajes de todos (WhatsApp)</button></div>
     <p class="hint" id="seg-hint"></p>
     <div class="tw"><table><thead><tr><th>Supervisor</th><th>Zona</th><th class="n">Sin venta</th><th>Promotores</th><th></th></tr></thead><tbody id="t-sin"></tbody></table></div>
-    <div class="sec">Top 10 promotores con más ventas</div>
-    <div class="filters" style="margin-bottom:12px"><div class="field"><label>Período</label><select id="f-per"><option value="dia">Día seleccionado</option><option value="mes">Mes del día seleccionado</option></select></div></div>
-    <div class="tw"><table><thead><tr><th>#</th><th>Promotor</th><th>Supervisor</th><th>Zona</th><th>Account_int</th><th class="n">POS</th><th class="n">SO</th><th class="n" id="th-top-tg">tg_day</th><th class="n" id="th-top-ar">A/R_day</th><th style="width:16%"></th></tr></thead><tbody id="t-top"></tbody></table></div>
+  </div>
+
+  <!-- ═══ TOPS ═══ -->
+  <div class="pane" id="p-tops">
+    <div class="filters" style="margin-bottom:16px"><div class="field"><label>Período</label><select id="f-per"><option value="dia">Día seleccionado</option><option value="mes">Mes del día seleccionado</option></select></div><div class="fstatus" id="tops-hint"></div></div>
+    <div class="grid2" style="margin-bottom:0">
+      <div><div class="sec">Top regiones</div>
+        <div class="tw"><table><thead><tr><th>#</th><th>Región</th><th class="n">POS</th><th class="n">SO</th><th class="n th-tg">tg_day</th><th class="n th-ar">A/R_day</th><th style="width:22%"></th></tr></thead><tbody id="t-top-reg"></tbody></table></div></div>
+      <div><div class="sec">Top 10 modelos</div>
+        <div class="tw"><table><thead><tr><th>#</th><th>Modelo</th><th class="n">POS</th><th class="n">SO</th><th class="n">% del SO</th><th style="width:22%"></th></tr></thead><tbody id="t-top-mod"></tbody></table></div></div>
+    </div>
+    <div class="sec">Top 10 supervisores</div>
+    <div class="tw"><table><thead><tr><th>#</th><th>Supervisor</th><th>Zona</th><th class="n">Promotores</th><th class="n">POS</th><th class="n">SO</th><th class="n th-tg">tg_day</th><th class="n th-ar">A/R_day</th><th style="width:18%"></th></tr></thead><tbody id="t-top-sup"></tbody></table></div>
+    <div class="sec">Top 10 POS</div>
+    <div class="tw"><table><thead><tr><th>#</th><th>POS</th><th>Account_vv</th><th>Zona</th><th class="n">Promotores</th><th class="n">SO</th><th class="n th-tg">tg_day</th><th class="n th-ar">A/R_day</th><th style="width:18%"></th></tr></thead><tbody id="t-top-pos"></tbody></table></div>
+    <div class="sec">Top 10 promotores</div>
+    <div class="tw"><table><thead><tr><th>#</th><th>Promotor</th><th>Supervisor</th><th>Zona</th><th>Account_int</th><th class="n">POS</th><th class="n">SO</th><th class="n th-tg">tg_day</th><th class="n th-ar">A/R_day</th><th style="width:16%"></th></tr></thead><tbody id="t-top"></tbody></table></div>
   </div>
 
   <!-- ═══ CALIDAD DE DATOS ═══ -->
@@ -239,7 +257,7 @@ const num = v => { const n = typeof v === 'number' ? v : parseFloat(String(v).re
 function aviso(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => e.classList.remove('on'), 2200); }
 
 /* ══════════ ESTADO ══════════ */
-let FALTA_BD = [], PIN = '', PUESTO = '', VENTAS = [], VREP = [], COB = [], COBMAP = new Map(), PRO = new Map(), charts = {}, timer = null, POS_EXACT = new Set(), SEG = [];
+let FALTA_BD = [], PIN = '', PUESTO = '', VENTAS = [], VREP = [], COB = [], COBMAP = new Map(), PRO = new Map(), charts = {}, timer = null, POS_EXACT = new Set(), SEG = [], SC = [], SC_CORTE = 1;
 
 /* Cobertura (datos.js): un registro por POS con sus promotores y la meta de cada uno */
 function prepararCobertura() {
@@ -474,6 +492,7 @@ function render() {
   if (tab === 'resumen') renderResumen(v, cob);
   else if (tab === 'detalle') renderDetalle();
   else if (tab === 'seg') renderSeg();
+  else if (tab === 'tops') renderTops();
   else if (tab === 'cal') { if (CALTAB === 'so') renderCalSo(); else renderCal(); }
   else cargarAccesos();
 }
@@ -613,19 +632,72 @@ function renderSeg() {
   $('t-sin').innerHTML = SEG.length ? SEG.map((s, i) => `<tr><td>${esc(s.sup)}</td><td>${esc([...s.zonas].sort().join(', '))}</td><td class="n"><b>${s.pros.length}</b></td><td>${s.pros.map(p => `<span class="chip ${conAlgo.has(p.k) ? 'st' : ''}">${esc(p.nom || p.cod)}</span>`).join('')}</td><td><button class="cbtn" onclick="copiarSup(${i})">Copiar</button></td></tr>`).join('')
     : '<tr><td colspan="5" style="text-align:center;color:var(--good);font-weight:700;padding:18px">Todos los promotores cargaron venta ✓</td></tr>';
 
-  /* B) Top 10 por SO (día o mes de la fecha elegida) */
-  const mes = F.fecha.slice(0, 7), per = $('f-per').value;
-  const vt = ventasBase().filter(r => (!F.corte || r.corte === +F.corte) && (per === 'dia' ? r.fecha === F.fecha : r.fecha.slice(0, 7) === mes && r.fecha <= F.fecha));
-  const tp = new Map();
-  vt.forEach(r => { if (!r.proK || sov(r) <= 0) return; if (!tp.has(r.proK)) tp.set(r.proK, { k: r.proK, cod: r.pro, so: 0, pos: new Set(), zonas: new Set(), grupos: new Set(), sup: r.sup }); const n = tp.get(r.proK); n.so += sov(r); n.pos.add(r.posK); n.zonas.add(r.zone); n.grupos.add(r.grupo); });
-  const top = [...tp.values()].sort((a, b) => b.so - a.so).slice(0, 10), mx = top.length ? top[0].so : 1;
-  /* meta del promotor: suma de sus metas en la cobertura (con los filtros de arriba). Día: tg_day (cada meta ÷ días del mes, hacia arriba); mes: tg */
-  const dm = diasMes(F.fecha), metaPro = new Map();
-  COB.filter(geoOk).forEach(r => r.pro.forEach((c, i) => { const k = kPro(c); if (/^sin\s*c/i.test(c)) return; const m = r.tgPro[i] || 0; metaPro.set(k, (metaPro.get(k) || 0) + (per === 'dia' ? Math.ceil(m / dm) : m)); }));
-  $('th-top-tg').textContent = per === 'dia' ? 'tg_day' : 'tg'; $('th-top-ar').textContent = per === 'dia' ? 'A/R_day' : 'A/R_month';
-  $('t-top').innerHTML = top.length ? top.map((p, i) => { const inf = PRO.get(p.k);
-    return `<tr><td>${i + 1}</td><td><b>${esc(inf && inf.nom ? inf.nom : p.cod)}</b></td><td>${esc(inf ? (inf.nomSup || inf.sup) : p.sup)}</td><td>${esc([...p.zonas].join(', '))}</td><td>${esc([...p.grupos].join(', '))}</td><td class="n">${p.pos.size}</td><td class="n"><b>${fmt(p.so)}</b></td>${(() => { const t = metaPro.get(p.k) || 0; return `<td class="n">${fmt(t)}</td><td class="n">${t > 0 ? pill(p.so / t * 100) : '—'}</td>`; })()}<td><div class="bar" style="width:${Math.max(2, p.so / mx * 100)}%"></div></td></tr>`; }).join('')
-    : '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:18px">Sin ventas en este período.</td></tr>';
+  /* B) Supervisores que aún no cargan corte (va arriba de la tabla de promotores sin venta).
+     Un promotor "cargó" un corte si tiene cualquier fila (venta o stock) en ese corte ese día (siempre lo reportado).
+     Corte evaluado: el elegido arriba; con "Todos los cortes", el último corte que ya empezó a cargarse en el día. */
+  const cargo = new Map([[1, new Set()], [2, new Set()], [3, new Set()]]);
+  VREP.forEach(r => { if (r.fecha === F.fecha && cargo.has(r.corte)) cargo.get(r.corte).add(r.proK); });
+  const cEval = F.corte ? +F.corte : ([3, 2, 1].find(c => cargo.get(c).size) || 1);
+  SC_CORTE = cEval;
+  const porSupT = new Map();
+  act.forEach(p => { const s = p.sup || '—'; if (!porSupT.has(s)) porSupT.set(s, { sup: s, zonas: new Set(), pros: [] }); const n = porSupT.get(s); p.zonas.forEach(z => n.zonas.add(z)); n.pros.push(p); });
+  SC = [...porSupT.values()].map(s => ({ ...s, c: [1, 2, 3].map(c => s.pros.filter(p => cargo.get(c).has(p.k)).length), falta: s.pros.filter(p => !cargo.get(cEval).has(p.k)) }))
+    .filter(s => s.falta.length)
+    .sort((a, b) => (a.c[cEval - 1] > 0) - (b.c[cEval - 1] > 0) || b.falta.length - a.falta.length || a.sup.localeCompare(b.sup, 'es'));
+  SC.forEach(s => s.falta.sort((a, b) => (a.nom || a.cod).localeCompare(b.nom || b.cod, 'es')));
+  const nSin = SC.filter(s => !s.c[cEval - 1]).length, nPar = SC.length - nSin;
+  $('sc-hint').innerHTML = `Corte evaluado: <b>Corte ${cEval}</b> del <b>${fCorta(F.fecha)}</b>${F.corte ? '' : ' (el último que ya empezó a cargarse hoy; elegí un corte arriba para revisar otro)'}. <b>${nSin}</b> supervisores sin ninguna carga y <b>${nPar}</b> con carga parcial, de <b>${porSupT.size}</b>. Un promotor cuenta como cargado si registró cualquier fila (venta o stock) en ese corte. Las columnas de corte muestran promotores que cargaron / total.`;
+  const celC = (x, n) => `<td class="n"><span class="pill ${x >= n ? 'g' : x > 0 ? 'w' : 'b'}">${x}/${n}</span></td>`;
+  $('t-sc').innerHTML = SC.length ? SC.map((s, i) => `<tr><td><b>${esc(s.sup)}</b></td><td>${esc([...s.zonas].sort().join(', '))}</td><td>${s.c[cEval - 1] ? '<span class="pill w">Parcial</span>' : '<span class="pill b">Sin carga</span>'}</td><td class="n">${s.pros.length}</td>${s.c.map(x => celC(x, s.pros.length)).join('')}<td>${s.falta.map(p => `<span class="chip">${esc(p.nom || p.cod)}</span>`).join('')}</td><td><button class="cbtn" onclick="copiarCorteSup(${i})">Copiar</button></td></tr>`).join('')
+    : `<tr><td colspan="9" style="text-align:center;color:var(--good);font-weight:700;padding:18px">Todos los supervisores cargaron el Corte ${cEval} ✓</td></tr>`;
+}
+
+/* ══════════ TOPS ══════════ */
+function renderTops() {
+  const mes = F.fecha.slice(0, 7), dia = $('f-per').value === 'dia', dm = diasMes(F.fecha);
+  const vt = ventasBase().filter(r => (!F.corte || r.corte === +F.corte) && (dia ? r.fecha === F.fecha : r.fecha.slice(0, 7) === mes && r.fecha <= F.fecha) && sov(r) > 0);
+  document.querySelectorAll('.th-tg').forEach(e => e.textContent = dia ? 'tg_day' : 'tg');
+  document.querySelectorAll('.th-ar').forEach(e => e.textContent = dia ? 'A/R_day' : 'A/R_month');
+  const totSo = vt.reduce((s, r) => s + sov(r), 0);
+  $('tops-hint').innerHTML = `${dia ? 'Día ' + fCorta(F.fecha) : 'Mes al ' + fCorta(F.fecha)} · ${F.corte ? 'Corte ' + F.corte : 'último corte de cada día'} · SO total <b>${fmt(totSo)}</b>. Respeta los filtros de arriba.`;
+
+  const supDe = r => { const p = PRO.get(r.proK); if (p) return p.nomSup || p.sup; const c = COBMAP.get(r.posK); return c ? (c.nomSup || c.sup) : (r.sup || '—'); };
+  /* agrupa las ventas y devuelve los 10 con más SO */
+  const agrupar = (clave, extra) => {
+    const m = new Map();
+    vt.forEach(r => { const k = clave(r); if (!k) return; let n = m.get(k);
+      if (!n) { n = { k, so: 0, pos: new Set(), pros: new Set(), zonas: new Set(), grupos: new Set(), ...(extra ? extra(r) : {}) }; m.set(k, n); }
+      n.so += sov(r); n.pos.add(r.posK); if (r.proK) n.pros.add(r.proK); if (r.zone) n.zonas.add(r.zone); n.grupos.add(r.grupo); });
+    return [...m.values()].sort((a, b) => b.so - a.so).slice(0, 10);
+  };
+  /* meta del grupo según la cobertura (con los filtros): día = tg_day, mes = meta mensual */
+  const cob = cobDe();
+  const metas = clave => { const m = new Map(); cob.forEach(r => { const k = clave(r); m.set(k, (m.get(k) || 0) + (dia ? metaDe(r) : metaMes(r))); }); return m; };
+  const fin = (so, mx, t) => `<td class="n"><b>${fmt(so)}</b></td>` + (t === undefined ? '' : `<td class="n">${fmt(t)}</td><td class="n">${t > 0 ? pill(so / t * 100) : '—'}</td>`) + `<td><div class="bar" style="width:${Math.max(2, so / mx * 100)}%"></div></td>`;
+  const pintar = (id, lista, cols, fila) => { const mx = lista.length ? lista[0].so : 1;
+    $(id).innerHTML = lista.length ? lista.map((x, i) => `<tr><td>${i + 1}</td>${fila(x, mx)}</tr>`).join('') : `<tr><td colspan="${cols}" style="text-align:center;color:var(--muted);padding:18px">Sin ventas en este período.</td></tr>`; };
+  const zs = x => esc([...x.zonas].sort().join(', '));
+
+  /* Región */
+  const mReg = metas(r => r.region);
+  pintar('t-top-reg', agrupar(r => r.region), 7, (x, mx) => `<td><b>${esc(x.k)}</b></td><td class="n">${x.pos.size}</td>${fin(x.so, mx, mReg.get(x.k) || 0)}`);
+
+  /* Modelo (sin meta: se muestra la participación en el SO) */
+  pintar('t-top-mod', agrupar(r => r.modelo), 6, (x, mx) => `<td><b>${esc(x.k)}</b></td><td class="n">${x.pos.size}</td><td class="n"><b>${fmt(x.so)}</b></td><td class="n">${totSo > 0 ? Math.round(x.so / totSo * 100) + '%' : '—'}</td><td><div class="bar" style="width:${Math.max(2, x.so / mx * 100)}%"></div></td>`);
+
+  /* Supervisor */
+  const mSup = metas(r => r.nomSup || r.sup);
+  pintar('t-top-sup', agrupar(supDe), 9, (x, mx) => `<td><b>${esc(x.k)}</b></td><td>${zs(x)}</td><td class="n">${x.pros.size}</td><td class="n">${x.pos.size}</td>${fin(x.so, mx, mSup.get(x.k) || 0)}`);
+
+  /* POS */
+  const mPos = metas(r => r.posK);
+  pintar('t-top-pos', agrupar(r => r.posK, r => ({ pos: r.pos, accVv: r.accVv })), 9, (x, mx) => `<td><b>${esc(x.pos)}</b></td><td>${esc(x.accVv)}</td><td>${zs(x)}</td><td class="n">${x.pros.size}</td>${fin(x.so, mx, mPos.get(x.k) || 0)}`);
+
+  /* Promotor: meta = suma de sus metas en la cobertura (día: cada meta ÷ días del mes, hacia arriba) */
+  const metaPro = new Map();
+  COB.filter(geoOk).forEach(r => r.pro.forEach((c, i) => { if (/^sin\s*c/i.test(c)) return; const k = kPro(c), m = r.tgPro[i] || 0; metaPro.set(k, (metaPro.get(k) || 0) + (dia ? Math.ceil(m / dm) : m)); }));
+  pintar('t-top', agrupar(r => r.proK, r => ({ cod: r.pro, sup: r.sup })), 10, (x, mx) => { const inf = PRO.get(x.k);
+    return `<td><b>${esc(inf && inf.nom ? inf.nom : x.cod)}</b></td><td>${esc(inf ? (inf.nomSup || inf.sup) : x.sup)}</td><td>${zs(x)}</td><td>${esc([...x.grupos].join(', '))}</td><td class="n">${x.pos.size}</td>${fin(x.so, mx, metaPro.get(x.k) || 0)}`; });
 }
 
 /* Mensaje listo para pegar en WhatsApp */
@@ -641,6 +713,11 @@ function copiar(texto, ok) {
 }
 function copiarAlt(texto, cb) { const t = document.createElement('textarea'); t.value = texto; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); cb(); } catch (e) { aviso('No se pudo copiar'); } t.remove(); }
 function copiarSup(i) { copiar(msgSup(SEG[i]), 'Mensaje copiado ✓'); }
+function msgCorteSup(s) {
+  return `Hola ${primerNombre(s.sup)} 👋\nDel Corte ${SC_CORTE} del ${fCorta(F.fecha).slice(0, 5)} aún falta cargar a estos promotores:\n` + s.falta.map(p => '• ' + (p.nom || p.cod)).join('\n') + '\nPor favor ayúdame a que lo carguen. ¡Gracias!';
+}
+function copiarCorteSup(i) { copiar(msgCorteSup(SC[i]), 'Mensaje copiado ✓'); }
+function copiarCortesTodo() { if (!SC.length) { aviso('Todos los supervisores cargaron el corte'); return; } copiar(SC.map(msgCorteSup).join('\n\n———\n\n'), 'Mensajes copiados ✓'); }
 function copiarTodo() { if (!SEG.length) { aviso('No hay promotores sin venta'); return; } copiar(SEG.map(msgSup).join('\n\n———\n\n'), 'Mensajes copiados ✓'); }
 
 
