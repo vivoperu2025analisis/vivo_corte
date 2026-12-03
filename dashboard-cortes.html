@@ -62,6 +62,7 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
 .sep { border-left:2px solid var(--ink2) !important; } .cp { background:var(--good-bg); color:var(--good); font-weight:700; } .cz { background:var(--bad-bg); color:var(--bad); font-weight:700; }
 .chip { display:inline-block; background:var(--bg2); border:1px solid var(--border); border-radius:6px; padding:2px 8px; margin:2px 4px 2px 0; font-size:12px; font-weight:600; }
 .chip.st { background:var(--warn-bg); border-color:#f0d58a; color:var(--warn); }
+.chip.ok { background:var(--good-bg); border-color:#a9dbb9; color:var(--good); } .chip.no { background:var(--bad-bg); border-color:#f3b8b4; color:var(--bad); }
 .bar { height:8px; background:var(--accent); border-radius:4px; min-width:2px; }
 .hint { font-size:12px; color:var(--muted); margin:-4px 0 14px; line-height:1.6; }
 .cbtn { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:6px 12px; font-family:inherit; font-weight:700; font-size:12px; cursor:pointer; white-space:nowrap; }
@@ -158,7 +159,7 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
     </div>
     <div class="grid2">
       <div class="card"><h3>SO por región</h3><div class="cv"><canvas id="c-region"></canvas></div></div>
-      <div class="card"><h3>SO por corte (día seleccionado)</h3><div class="cv"><canvas id="c-corte"></canvas></div></div>
+      <div class="card"><h3>SO por corte (día seleccionado · venta nueva de cada corte)</h3><div class="cv"><canvas id="c-corte"></canvas></div></div>
     </div>
     <div class="card" style="margin-bottom:24px"><h3>Avance por cuenta (SO + diferencia = meta del día)</h3><div class="cv"><canvas id="c-cuenta"></canvas></div></div>
     <div class="card" style="margin-bottom:24px"><h3>SO / SK por modelo</h3><div class="cv" id="h-modelo"><canvas id="c-modelo"></canvas></div></div>
@@ -198,7 +199,7 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
     <div class="sec">Top 10 POS</div>
     <div class="tw"><table><thead><tr><th>#</th><th>POS</th><th>Account_vv</th><th>Zona</th><th class="n">Promotores</th><th class="n">SO</th><th class="n th-tg">tg_day</th><th class="n th-ar">A/R_day</th><th style="width:18%"></th></tr></thead><tbody id="t-top-pos"></tbody></table></div>
     <div class="sec">Top 10 promotores</div>
-    <div class="tw"><table><thead><tr><th>#</th><th>Promotor</th><th>Supervisor</th><th>Zona</th><th>Account_int</th><th class="n">POS</th><th class="n">SO</th><th class="n th-tg">tg_day</th><th class="n th-ar">A/R_day</th><th style="width:16%"></th></tr></thead><tbody id="t-top"></tbody></table></div>
+    <div class="tw"><table><thead><tr><th>#</th><th>Promotor</th><th>Supervisor</th><th>Zona</th><th>Account_int</th><th class="n">POS</th><th>POS con venta / sin venta</th><th class="n">SO</th><th class="n th-tg">tg_day</th><th class="n th-ar">A/R_day</th><th style="width:12%"></th></tr></thead><tbody id="t-top"></tbody></table></div>
   </div>
 
   <!-- ═══ CALIDAD DE DATOS ═══ -->
@@ -544,8 +545,12 @@ function graficos(v, cob) {
   dibujar('c-region', stack(regs, mReg));
 
   /* SO por corte del día (ignora el filtro de corte para poder compararlos) */
-  const vc = ventasDe({ sinCorte: true });
-  const mCor = apilado(vc, r => r.corte ? 'Corte ' + r.corte : '', r => r.so);
+  /* Solo en este gráfico: los cortes son acumulados por promotor, así que a cada corte se le resta lo que el promotor
+     ya había cargado en su corte anterior (Corte 2 sin el Corte 1; Corte 3 sin el Corte 1 ni el 2), por POS y modelo. */
+  const vc = ventasDe({ sinCorte: true }), acc = new Map(), inc = [];
+  vc.forEach(r => { if (!r.corte) return; const k = r.posK + '|' + norm(r.modelo) + '|' + r.proK, x = acc.get(k) || { grupo: r.grupo, c: {} }; x.c[r.corte] = (x.c[r.corte] || 0) + r.so; acc.set(k, x); });
+  acc.forEach(x => { let prev = 0; [1, 2, 3].forEach(c => { if (x.c[c] === undefined) return; inc.push({ grupo: x.grupo, corte: c, so: Math.max(0, x.c[c] - prev) }); prev = x.c[c]; }); });
+  const mCor = apilado(inc, r => 'Corte ' + r.corte, r => r.so);
   ['Corte 1', 'Corte 2', 'Corte 3'].forEach(c => { if (!mCor[c]) mCor[c] = { ENTEL: 0, CLARO: 0, RETAIL: 0, OM: 0 }; });
   dibujar('c-corte', stack(['Corte 1', 'Corte 2', 'Corte 3'], mCor));
 
@@ -642,11 +647,11 @@ function renderSeg() {
   const porSupT = new Map();
   act.forEach(p => { const s = p.sup || '—'; if (!porSupT.has(s)) porSupT.set(s, { sup: s, zonas: new Set(), pros: [] }); const n = porSupT.get(s); p.zonas.forEach(z => n.zonas.add(z)); n.pros.push(p); });
   SC = [...porSupT.values()].map(s => ({ ...s, c: [1, 2, 3].map(c => s.pros.filter(p => cargo.get(c).has(p.k)).length), falta: s.pros.filter(p => !cargo.get(cEval).has(p.k)) }))
-    .filter(s => s.falta.length)
+    .filter(s => !s.c[cEval - 1])   // solo los que tienen carga cero en el corte evaluado (los parciales no se muestran)
     .sort((a, b) => (a.c[cEval - 1] > 0) - (b.c[cEval - 1] > 0) || b.falta.length - a.falta.length || a.sup.localeCompare(b.sup, 'es'));
   SC.forEach(s => s.falta.sort((a, b) => (a.nom || a.cod).localeCompare(b.nom || b.cod, 'es')));
-  const nSin = SC.filter(s => !s.c[cEval - 1]).length, nPar = SC.length - nSin;
-  $('sc-hint').innerHTML = `Corte evaluado: <b>Corte ${cEval}</b> del <b>${fCorta(F.fecha)}</b>${F.corte ? '' : ' (el último que ya empezó a cargarse hoy; elegí un corte arriba para revisar otro)'}. <b>${nSin}</b> supervisores sin ninguna carga y <b>${nPar}</b> con carga parcial, de <b>${porSupT.size}</b>. Un promotor cuenta como cargado si registró cualquier fila (venta o stock) en ese corte. Las columnas de corte muestran promotores que cargaron / total.`;
+  const nSin = SC.length;
+  $('sc-hint').innerHTML = `Corte evaluado: <b>Corte ${cEval}</b> del <b>${fCorta(F.fecha)}</b>${F.corte ? '' : ' (el último que ya empezó a cargarse hoy; elegí un corte arriba para revisar otro)'}. <b>${nSin}</b> de <b>${porSupT.size}</b> supervisores sin ninguna carga en ese corte (los que tienen carga parcial no se muestran). Un promotor cuenta como cargado si registró cualquier fila (venta o stock) en ese corte. Las columnas de corte muestran promotores que cargaron / total.`;
   const celC = (x, n) => `<td class="n"><span class="pill ${x >= n ? 'g' : x > 0 ? 'w' : 'b'}">${x}/${n}</span></td>`;
   $('t-sc').innerHTML = SC.length ? SC.map((s, i) => `<tr><td><b>${esc(s.sup)}</b></td><td>${esc([...s.zonas].sort().join(', '))}</td><td>${s.c[cEval - 1] ? '<span class="pill w">Parcial</span>' : '<span class="pill b">Sin carga</span>'}</td><td class="n">${s.pros.length}</td>${s.c.map(x => celC(x, s.pros.length)).join('')}</tr>`).join('')
     : `<tr><td colspan="7" style="text-align:center;color:var(--good);font-weight:700;padding:18px">Todos los supervisores cargaron el Corte ${cEval} ✓</td></tr>`;
@@ -696,8 +701,14 @@ function renderTops() {
   /* Promotor: meta = suma de sus metas en la cobertura (día: cada meta ÷ días del mes, hacia arriba) */
   const metaPro = new Map();
   COB.filter(geoOk).forEach(r => r.pro.forEach((c, i) => { if (/^sin\s*c/i.test(c)) return; const k = kPro(c), m = r.tgPro[i] || 0; metaPro.set(k, (metaPro.get(k) || 0) + (dia ? Math.ceil(m / dm) : m)); }));
-  pintar('t-top', agrupar(r => r.proK, r => ({ cod: r.pro, sup: r.sup })), 10, (x, mx) => { const inf = PRO.get(x.k);
-    return `<td><b>${esc(inf && inf.nom ? inf.nom : x.cod)}</b></td><td>${esc(inf ? (inf.nomSup || inf.sup) : x.sup)}</td><td>${zs(x)}</td><td>${esc([...x.grupos].join(', '))}</td><td class="n">${x.pos.size}</td>${fin(x.so, mx, metaPro.get(x.k) || 0)}`; });
+  /* POS del promotor: en verde los que tienen venta en el período; en rojo los de su cobertura que no tienen venta */
+  const posNom = new Map(), posCob = new Map();
+  vt.forEach(r => { if (!posNom.has(r.posK)) posNom.set(r.posK, r.pos); });
+  COB.filter(geoOk).forEach(r => { if (!posNom.has(r.posK)) posNom.set(r.posK, r.pos); r.pro.forEach(c => { const k = kPro(c); if (!posCob.has(k)) posCob.set(k, new Set()); posCob.get(k).add(r.posK); }); });
+  const chipsPos = x => { const sinV = [...(posCob.get(x.k) || [])].filter(p => !x.pos.has(p)), nomP = p => esc(posNom.get(p) || p);
+    return [...x.pos].map(p => `<span class="chip ok">${nomP(p)}</span>`).join('') + sinV.map(p => `<span class="chip no">${nomP(p)}</span>`).join(''); };
+  pintar('t-top', agrupar(r => r.proK, r => ({ cod: r.pro, sup: r.sup })), 11, (x, mx) => { const inf = PRO.get(x.k);
+    return `<td><b>${esc(inf && inf.nom ? inf.nom : x.cod)}</b></td><td>${esc(inf ? (inf.nomSup || inf.sup) : x.sup)}</td><td>${zs(x)}</td><td>${esc([...x.grupos].join(', '))}</td><td class="n">${x.pos.size}</td><td>${chipsPos(x)}</td>${fin(x.so, mx, metaPro.get(x.k) || 0)}`; });
 }
 
 /* Mensaje listo para pegar en WhatsApp */
