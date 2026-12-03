@@ -347,17 +347,17 @@ async function cargarCobertura(input) {
     if (!r.cob) throw new Error('No encontré la pestaña "Nueva Cobertura".');
     if (r.cob.error) throw new Error(r.cob.error);
     DQ = { dniAjust: [] };
-    const filas = []; let omitidas = 0, sups = 0;
+    const filas = [], filasSup = []; let omitidas = 0, sups = 0;
     r.cob.filas.forEach(f => {
       const sup = getCol(f, ['Supervisor']), zone = getCol(f, ['Zone', 'Zona']);
       const acc = getCol(f, ['Account_vv']).toUpperCase(), accInt = getCol(f, ['Account_int']).toUpperCase();
       const pos = getCol(f, ['POS_vv']), status = getCol(f, ['Status_coverage']).toLowerCase();
       if (!sup || !zone || !acc || !pos) { omitidas++; return; }
-      if (status === 'supervisor') { sups++; return; }
-      const dni = status === 'open' ? '' : normDni(getRaw(f, ['DNI'])), dr = dniRaw(getRaw(f, ['DNI']));
+      const esSup = status === 'supervisor';   // POS que atiende el supervisor (sin promotor, HC 0): se trata como POS Open si no existe en otra fila
+      const dni = (status === 'open' || esSup) ? '' : normDni(getRaw(f, ['DNI'])), dr = dniRaw(getRaw(f, ['DNI']));
       if (dni && dr !== dni) DQ.dniAjust.push({ de: dr, a: dni, nombre: (getCol(f, ['Last_Name']) + ' ' + getCol(f, ['First_Name'])).trim(), sup: 'Nueva Cobertura · ' + sup });
       const ub = ubicar(getRaw(f, ['id_vv']), acc, pos, getCol(f, ['Departamento']), zone, getCol(f, ['City']), sup);
-      filas.push({ sup, zone, acc, accInt: accInt || acc, pos, dni, status, region: ub.region, distrito: ub.distrito, accVv: acc, nombre: getCol(f, ['First_Name']), apellido: getCol(f, ['Last_Name']),
+      (esSup ? filasSup : filas).push({ sup, zone, acc, accInt: accInt || acc, pos, dni, status, region: ub.region, distrito: ub.distrito, accVv: acc, nombre: getCol(f, ['First_Name']), apellido: getCol(f, ['Last_Name']),
                    tg: numCel(f, 'HC_Tg'), hcPlan: numCel(f, 'HC_Plan'), hcReal: numCel(f, 'HC_Real'),
                    tipo: getCol(f, ['Tipo']).toUpperCase(), canal: getCol(f, ['Canal']), depto: getCol(f, ['Departamento']),
                    cargo: getCol(f, ['Possition_SalesLand']).toUpperCase(), ingreso: aISO(getRaw(f, ['Fecha de entrada vv'])),
@@ -365,6 +365,9 @@ async function cargarCobertura(input) {
                    temporal: getCol(f, ['Cobertura Temporal']), noCons: esNoConsiderar(getCol(f, ['Cobertura Temporal'])) });
     });
     if (!filas.length) throw new Error('No se encontraron filas válidas.');
+    /* filas Status_coverage = Supervisor: entran como POS Open solo si ese POS (zona + cuenta + POS) no tiene ya otra fila; así no se duplica meta ni HC */
+    const kz = f => [f.zone, f.acc, f.pos].join('|'), conFila = new Set(filas.map(kz));
+    filasSup.forEach(f => { if (!conFila.has(kz(f))) { filas.push({ ...f, deSupervisor: true }); sups++; } });
     COB = filas; armarBloques();
     ZONA_SUP = new Map(); filas.forEach(f => { if (!ZONA_SUP.has(norm(f.sup))) ZONA_SUP.set(norm(f.sup), f.zone); });
 
@@ -399,7 +402,7 @@ async function cargarCobertura(input) {
       });
       msgCes = ` · ${CES.length} filas de ceses`;
     }
-    setEstado('e-cv', `✓ ${file.name}: ${filas.length} filas de POS · ${sups} de supervisor y ${omitidas} vacías omitidas${msgSup}${msgCes}`, 'ok');
+    setEstado('e-cv', `✓ ${file.name}: ${filas.length} filas de POS (${sups} POS atendidos por supervisor incluidos como Open; ${filasSup.length - sups} repetidos omitidos) · ${omitidas} vacías omitidas${msgSup}${msgCes}`, 'ok');
   } catch (err) { COB = null; BLOQUES = null; CES = null; SUPS = []; setEstado('e-cv', '✕ ' + err.message, 'err'); }
   input.value = '';
   actualizarVistaPrevia(); refrescarAnalisis();
