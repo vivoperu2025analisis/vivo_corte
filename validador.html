@@ -476,7 +476,8 @@ function calcularStock() {
         }
         else if (esp === 0 && rs === 0 && vt === 0 && q0 === 0) return;
         else if (Math.abs(rs - esp) < 1e-9) est = 'ok';
-        else if (rs < esp) { est = 'menor'; nota = exacto ? 'Menos que el SK oficial' : (rs === 0 ? 'Reportó 0 pero debería quedar stock' : 'Hay ventas no reportadas, salidas o un error de stock'); }
+        else if (rs === 0 && esp > 0) { est = 'sin'; nota = exacto ? 'Reportó 0 pero el SK oficial tiene stock' : 'Reportó 0 pero debería quedar stock'; }   // un 0 cuenta como "sin reporte de stock", no como "menor"
+        else if (rs < esp) { est = 'menor'; nota = exacto ? 'Menos que el SK oficial' : 'Hay ventas no reportadas, salidas o un error de stock'; }
         else if (exacto) { est = 'mayor'; nota = 'Más que el SK oficial'; }
         else if (rs > q0 || raw < 0) { est = 'ing'; nota = `Ingreso estimado: ${fmt(rs - esp)} u.`; if (raw < 0) nota += ' (las ventas superan el SK base)'; }
         else { est = 'nodesc'; nota = rs === q0 ? 'Informó el mismo stock de la base, sin restar las ventas' : 'No restó todas las ventas'; }
