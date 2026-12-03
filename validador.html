@@ -141,13 +141,14 @@ tr.pend td { background:#fffbea; }
     <div id="av-stock"></div>
     <div class="kpis" id="kpis-st"></div>
     <p class="hint">El <b>stock esperado</b> es el último SK oficial (cierre del domingo) menos las ventas que reportaron los supervisores en el Corte 3 desde ese día. Si ese día ya hay SK oficial, se compara directo contra el oficial. Ejemplo: SK oficial del domingo = 10, el lunes reportan 2 ventas → el Corte 3 del lunes debe decir 8; el martes venden 3 → debe decir 5. Si dice lo mismo que el día anterior, no descontó; si dice 0 o menos, se observa; si dice más que el SK oficial, es posible ingreso de mercadería y hay que validarlo.<br>
-    El <b>SK validado</b> es lo que se exporta: el reportado si cuadra, el esperado si no cuadra, o lo que tú pongas. Si aceptas un ingreso (o corriges un valor), los días siguientes se calculan desde ese valor.</p>
+    El <b>SK validado</b> es lo que se exporta: el reportado si cuadra, el esperado si no cuadra, o lo que tú pongas. Si aceptas un ingreso (o corriges un valor), los días siguientes se calculan desde ese valor.<br>
+    <b>SK oficial / Ventas desde SK oficial / SK oficial final</b> son de referencia y nunca cambian con tus correcciones: el SK del último cierre oficial de esa cuenta (cada cuenta usa el suyo: si CLARO ya tiene el del domingo 6 y OM sigue con el del 29, cada fila toma el de su cuenta), lo vendido desde ese día y la resta. Si <b>SK base</b> dice "(corr.)", compara el Esperado con el SK oficial final para ver si la corrección del día anterior estuvo bien.</p>
     <div class="sec">Por supervisor</div>
     <div class="tw"><table><thead><tr><th>Supervisor</th><th class="n">Evaluados</th><th class="n">Correctos</th><th class="n">Por revisar</th><th class="n">Sin reporte</th><th class="n">No descontó</th><th class="n">Menor</th><th class="n">Posible ingreso</th><th class="n">Corregidos</th></tr></thead><tbody id="t-st-sup"></tbody></table></div>
     <div class="sec">Detalle (fecha × POS × modelo)</div>
     <div class="barsave"><span class="cnt" id="n-sel" style="color:var(--ink2)">0 seleccionadas</span><button class="cbtn sec2 bsel" onclick="aplicarSel('esp')" disabled>Usar Esp. en seleccionadas</button><button class="cbtn sec2 bsel" onclick="aplicarSel('rep')" disabled>Usar Rep. en seleccionadas</button><button class="cbtn sec2 bsel" onclick="limpiarSel()" disabled>Quitar selección</button></div>
     <div class="barsave"><button class="cbtn" id="b-skall" onclick="guardarTodoSk()" disabled>💾 Guardar todos los cambios</button><button class="cbtn sec2" id="b-skdes" onclick="descartarSk()" style="display:none">Descartar cambios</button><span class="cnt" id="n-skall"></span><button class="cbtn sec2" onclick="descargarStock()" style="margin-left:auto">⬇ Excel de stock</button></div>
-    <div class="tw"><table><thead><tr><th style="width:28px"><input type="checkbox" id="ck-all" title="Seleccionar todas las filas del filtro"></th><th>Fecha</th><th>Carga</th><th>Supervisor</th><th>POS</th><th>Modelo</th><th class="n">SK base</th><th>Base</th><th class="n">Ventas rep.</th><th class="n">Esperado</th><th class="n">Reportado</th><th class="n">Dif.</th><th>Estado</th><th>SK validado</th></tr></thead><tbody id="t-st"></tbody></table></div>
+    <div class="tw"><table><thead><tr><th style="width:28px"><input type="checkbox" id="ck-all" title="Seleccionar todas las filas del filtro"></th><th>Fecha</th><th>Carga</th><th>Supervisor</th><th>POS</th><th>Modelo</th><th class="n" title="SK oficial del último cierre de la cuenta, tal como vino en oficial.js">SK oficial</th><th class="n" title="Ventas reportadas en el Corte 3 desde el día del SK oficial hasta la fecha de la fila">Ventas desde SK oficial</th><th class="n" title="SK oficial − ventas desde ese día, sin ninguna corrección a mano">SK oficial final</th><th class="n">SK base</th><th>Base</th><th class="n">Ventas rep.</th><th class="n">Esperado</th><th class="n">Reportado</th><th class="n">Dif.</th><th>Estado</th><th>SK validado</th></tr></thead><tbody id="t-st"></tbody></table></div>
   </div>
 
   <div class="pane" id="p-desc">
@@ -458,6 +459,8 @@ function calcularStock() {
         let base = exacto ? D : B, q0 = b ? b.q : 0, tb = 'oficial', meta = r || b;
         if (!exacto) { const l = anc.get(k); const a = l ? [...l].reverse().find(a => a.f > B && a.f < D) : null; if (a) { base = a.f; q0 = a.q; tb = 'corregido'; meta = meta || a; } }
         const vt = exacto ? 0 : ventasEntre(k, base, D);
+        /* referencia sin correcciones: SK oficial del último cierre de ESTA cuenta (cada cuenta usa el suyo) − ventas desde ese día */
+        const qOf = b ? b.q : 0, fOf = exacto ? D : B, vtOf = exacto ? 0 : ventasEntre(k, B, D), finOf = Math.max(0, qOf - vtOf);
         const raw = exacto ? q0 : q0 - vt, esp = Math.max(0, raw), has = !!r, rs = has ? r.sk : 0;
         let est, nota = '';
         if (!has) {
@@ -470,7 +473,7 @@ function calcularStock() {
         else if (exacto) { est = 'mayor'; nota = 'Más que el SK oficial'; }
         else if (rs > q0 || raw < 0) { est = 'ing'; nota = `Ingreso estimado: ${fmt(rs - esp)} u.`; if (raw < 0) nota += ' (las ventas superan el SK base)'; }
         else { est = 'nodesc'; nota = rs === q0 ? 'Informó el mismo stock de la base, sin restar las ventas' : 'No restó todas las ventas'; }
-        STK.push({ key: D + '|' + k, fecha: D, ca, acc: meta.acc, pos: meta.pos, modelo: meta.modelo, sup: supDe(meta.acc, meta.pos, r), cta: CTA.get(ca) || 'OM', base, exacto, tb, q0, vt, esp, rs: has ? rs : null, dif: has ? rs - esp : -esp, est, nota });
+        STK.push({ key: D + '|' + k, fecha: D, ca, acc: meta.acc, pos: meta.pos, modelo: meta.modelo, sup: supDe(meta.acc, meta.pos, r), cta: CTA.get(ca) || 'OM', base, exacto, tb, q0, vt, esp, qOf, fOf, vtOf, finOf, rs: has ? rs : null, dif: has ? rs - esp : -esp, est, nota });
       });
     });
   });
@@ -492,7 +495,7 @@ function stFiltradas() {
 function filaSk(x) {
   const pend = x.key in PENDSK, v = pend ? PENDSK[x.key] : valSK(x), cor = !!OVRSK[x.key];
   const baseTxt = x.est === 'nobase' ? '—' : x.exacto ? 'mismo día' : fCorta(x.base) + (x.tb === 'corregido' ? ' <small>(corr.)</small>' : '');
-  return `<tr data-key="${esc(x.key)}"${pend ? ' class="pend"' : ''}><td><input type="checkbox" class="cks"${SELSK.has(x.key) ? ' checked' : ''}></td><td>${fCorta(x.fecha)}</td><td>${esc(x.cta)}</td><td>${esc(x.sup || '—')}</td><td>${esc(x.pos)}</td><td>${esc(x.modelo)}</td><td class="n">${x.est === 'nobase' ? '—' : fmt(x.q0)}</td><td>${baseTxt}</td><td class="n">${x.exacto || x.est === 'nobase' ? '—' : fmt(x.vt)}</td><td class="n">${x.esp === null ? '—' : fmt(x.esp)}</td><td class="n">${x.rs === null ? '—' : fmt(x.rs)}</td><td class="n">${x.rs === null || x.esp === null ? '—' : (x.dif > 0 ? '+' : '') + fmt(x.dif)}</td>` +
+  return `<tr data-key="${esc(x.key)}"${pend ? ' class="pend"' : ''}><td><input type="checkbox" class="cks"${SELSK.has(x.key) ? ' checked' : ''}></td><td>${fCorta(x.fecha)}</td><td>${esc(x.cta)}</td><td>${esc(x.sup || '—')}</td><td>${esc(x.pos)}</td><td>${esc(x.modelo)}</td>${x.est === 'nobase' ? '<td class="n">—</td><td class="n">—</td><td class="n">—</td>' : `<td class="n">${fmt(x.qOf)}<div style="font-size:10.5px;color:var(--muted)">${fCorta(x.fOf).slice(0, 5)}</div></td><td class="n">${x.exacto ? '—' : fmt(x.vtOf)}</td><td class="n"><b>${fmt(x.finOf)}</b></td>`}<td class="n">${x.est === 'nobase' ? '—' : fmt(x.q0)}</td><td>${baseTxt}</td><td class="n">${x.exacto || x.est === 'nobase' ? '—' : fmt(x.vt)}</td><td class="n">${x.esp === null ? '—' : fmt(x.esp)}</td><td class="n">${x.rs === null ? '—' : fmt(x.rs)}</td><td class="n">${x.rs === null || x.esp === null ? '—' : (x.dif > 0 ? '+' : '') + fmt(x.dif)}</td>` +
     `<td>${cor ? '<span class="chip g">Corregido</span>' : ''}<span class="chip ${ST_EST[x.est][1]}">${ST_EST[x.est][0]}</span>${x.nota ? `<div style="font-size:11px;color:var(--muted)">${esc(x.nota)}</div>` : ''}</td>` +
     `<td><div class="skc"><input type="number" step="1" class="skq${pend ? ' edit' : ''}" value="${v}">${x.rs !== null ? `<button class="mini" data-sk="rep" data-v="${x.rs}" title="Usar el reportado (ej. aceptar ingreso)">Rep.</button>` : ''}${x.esp !== null ? `<button class="mini" data-sk="esp" data-v="${x.esp}" title="Usar el esperado">Esp.</button>` : ''}<button class="cbtn" data-sk="g">Guardar</button>${cor ? '<button class="cbtn sec2" data-sk="r">Restaurar</button>' : ''}</div></td></tr>`;
 }
@@ -510,13 +513,13 @@ function renderStock() {
   $('t-st-sup').innerHTML = [...ps.values()].sort((a, b) => b.p - a.p).map(y => `<tr><td><b>${esc(y.s)}</b></td><td class="n">${y.n}</td><td class="n">${y.ok}</td><td class="n">${y.p}</td><td class="n">${y.sin}</td><td class="n">${y.nodesc}</td><td class="n">${y.menor}</td><td class="n">${y.ing}</td><td class="n">${y.c}</td></tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:18px">Sin datos en el rango</td></tr>';
   const sev = x => ({ sin: 3, menor: 3, nodesc: 2, ing: 1, mayor: 1, nobase: 0.5, ok: 0 }[x.est]);
   const V = L.slice().sort((a, b) => b.fecha.localeCompare(a.fecha) || sev(b) - sev(a) || Math.abs(b.dif) - Math.abs(a.dif)).slice(0, MAX_FILAS_SK);
-  $('t-st').innerHTML = V.map(filaSk).join('') || '<tr><td colspan="14" style="text-align:center;color:var(--good);font-weight:700;padding:18px">✔ Sin casos con este filtro</td></tr>';
+  $('t-st').innerHTML = V.map(filaSk).join('') || '<tr><td colspan="17" style="text-align:center;color:var(--good);font-weight:700;padding:18px">✔ Sin casos con este filtro</td></tr>';
   const enL = new Set(L.map(x => x.key)); [...SELSK].forEach(k => { if (!enL.has(k)) SELSK.delete(k); });   // la selección vale solo para el filtro actual
   SEL_L = L; pintarPend(); pintarSel();
-  if (L.length > V.length) $('t-st').innerHTML += `<tr><td colspan="14" style="text-align:center;color:var(--muted);padding:10px">Se muestran ${V.length} de ${L.length}. Usa los filtros o descarga el Excel.</td></tr>`;
+  if (L.length > V.length) $('t-st').innerHTML += `<tr><td colspan="17" style="text-align:center;color:var(--muted);padding:10px">Se muestran ${V.length} de ${L.length}. Usa los filtros o descarga el Excel.</td></tr>`;
 }
-const filaStockXls = x => [x.fecha, x.cta, x.acc, x.pos, x.sup, x.modelo, x.est === 'nobase' ? '' : x.q0, x.est === 'nobase' ? '' : (x.exacto ? x.fecha : x.base), x.tb, x.exacto || x.est === 'nobase' ? '' : x.vt, x.esp === null ? '' : x.esp, x.rs === null ? '' : x.rs, x.rs === null || x.esp === null ? '' : x.dif, ST_EST[x.est][0], x.nota, valSK(x), fuenteSK(x)];
-const COLS_STX = ['fecha', 'carga', 'account_vv', 'pos_vv', 'supervisor', 'group_model', 'sk_base', 'fecha_base', 'tipo_base', 'ventas_reportadas', 'stock_esperado', 'stock_reportado', 'diferencia', 'estado', 'nota', 'sk_validado', 'fuente'];
+const filaStockXls = x => [x.fecha, x.cta, x.acc, x.pos, x.sup, x.modelo, x.est === 'nobase' ? '' : x.q0, x.est === 'nobase' ? '' : (x.exacto ? x.fecha : x.base), x.tb, x.exacto || x.est === 'nobase' ? '' : x.vt, x.esp === null ? '' : x.esp, x.rs === null ? '' : x.rs, x.rs === null || x.esp === null ? '' : x.dif, ST_EST[x.est][0], x.nota, valSK(x), fuenteSK(x), x.est === 'nobase' ? '' : x.qOf, x.est === 'nobase' ? '' : x.fOf, x.est === 'nobase' || x.exacto ? '' : x.vtOf, x.est === 'nobase' ? '' : x.finOf];
+const COLS_STX = ['fecha', 'carga', 'account_vv', 'pos_vv', 'supervisor', 'group_model', 'sk_base', 'fecha_base', 'tipo_base', 'ventas_reportadas', 'stock_esperado', 'stock_reportado', 'diferencia', 'estado', 'nota', 'sk_validado', 'fuente', 'sk_oficial', 'fecha_sk_oficial', 'ventas_desde_sk_oficial', 'sk_oficial_final'];
 function descargarStock() {
   const L = stBase();
   if (!L.length) { aviso('No hay casos en el rango'); return; }
