@@ -83,6 +83,7 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
     <button class="tab" data-t="modelo" onclick="irTab('modelo')">Resumen por modelo</button>
     <button class="tab" data-t="detalle" onclick="irTab('detalle')">Detalle POS</button>
     <button class="tab" data-t="diario" onclick="irTab('diario')">Detalle diario</button>
+    <button class="tab" data-t="promotor" onclick="irTab('promotor')">Detalle por promotor</button>
     <button class="tab" data-t="bd" id="tab-bd" onclick="irTab('bd')" style="display:none">BD</button>
   </div>
 </div>
@@ -99,7 +100,7 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
   <div class="filters">
     <div class="field"><label>Fecha (corte del mes)</label><input type="date" id="f-fecha"></div>
     <div class="field"><label>Account_vv</label><select id="f-accvv"></select></div>
-    <div class="field"><label>Canal (account_int)</label><select id="f-canal"></select></div>
+    <div class="field"><label>Account_int</label><select id="f-canal"></select></div>
     <div class="field"><label>Región</label><select id="f-region"></select></div>
     <div class="field"><label>Zona</label><select id="f-zona"></select></div>
     <div class="field"><label>Supervisor</label><select id="f-sup"></select></div>
@@ -137,9 +138,14 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
       <input type="file" id="f-dni" accept=".xlsx,.xls,.csv" hidden onchange="cargarDni(this)">
       <span class="small" id="bd-dni" style="font-size:12px"></span>
     </div>
-    <p class="hint">Las columnas <b>DNI1 / DNI2</b> necesitan la <b>tabla de códigos</b> (DNI → user_vw) que descargas en el panel del analista (pestaña BD → "Tabla de códigos") o la plantilla t_user. Se lee solo en este navegador y no se publica; si no la cargas, esas columnas salen vacías. <b>User1 / User2</b> = user_vw del promotor · <b>account</b> = grupo de account_int (ENTEL, CLARO, RETAIL, OM) · <b>channel</b> = Tpf / Claro / Retail / OM (como en el tg_month).</p>
+    <p class="hint">Las columnas <b>DNI1 / DNI2</b> necesitan la <b>tabla de códigos</b> (DNI → user_vw) que descargas en el panel del analista (pestaña BD → "Tabla de códigos") o la plantilla t_user. Se lee solo en este navegador y no se publica; si no la cargas, esas columnas salen vacías. <b>User1 / User2</b> = nombre del promotor (primer apellido y primer nombre) · <b>account</b> = grupo de account_int (ENTEL, CLARO, RETAIL, OM) · <b>channel</b> = Tpf / Claro / Retail / OM (como en el tg_month).</p>
     <div class="sec">Vista previa — hoja Reporte (primeras 30 filas)</div>
     <div class="tw" style="max-height:420px"><table id="t-bd"></table></div>
+  </div>
+  <div class="pane" id="p-promotor">
+    <p class="hint">Venta del mes separada por promotor: una fila por promotor × POS con su SO (repartido por promotor en validado.js), su meta (TG) en ese POS, A/R y proyección; los promotores con más de un POS llevan una fila de total. "Sin promotor" = venta del POS que no tiene promotor asignado. Usa la fecha y los filtros de arriba.</p>
+    <div class="kpis" id="pr-kpis"></div>
+    <div class="tw" style="max-height:720px"><table id="t-pro"></table></div>
   </div>
   <div class="pane" id="p-diario">
     <p class="hint">SO por día del mes hasta la fecha elegida. La primera fila (TTL) es el total del día.</p>
@@ -302,14 +308,14 @@ function poblarFiltros() {
   const u = a => [...new Set(a.filter(Boolean))];
   let B = todosPos();
   opts($('f-accvv'), u(B.map(g => g.acc)).sort(), 'Todas'); F.accvv = $('f-accvv').value; B = B.filter(g => !F.accvv || g.acc === F.accvv);
-  opts($('f-canal'), GRUPOS.filter(x => B.some(g => g.grupo === x)), 'Todos', x => NOMBRE_CANAL[x] === x ? x : `${NOMBRE_CANAL[x]} (${x})`); F.canal = $('f-canal').value; B = B.filter(g => !F.canal || g.grupo === F.canal);
+  opts($('f-canal'), u(B.map(g => g.accInt)).sort(), 'Todas'); F.canal = $('f-canal').value; B = B.filter(g => !F.canal || g.accInt === F.canal);
   opts($('f-region'), u(B.map(g => g.region)).sort(ordReg), 'Todas'); F.region = $('f-region').value; B = B.filter(g => !F.region || g.region === F.region);
   opts($('f-zona'), u(B.map(g => g.zone)).sort(ordZona), 'Todas'); F.zona = $('f-zona').value; B = B.filter(g => !F.zona || g.zone === F.zona);
   opts($('f-sup'), u(B.map(g => g.sup)).sort((a, b) => a.localeCompare(b, 'es')), 'Todos'); F.sup = $('f-sup').value; B = B.filter(g => !F.sup || g.sup === F.sup);
   $('dl-pos').innerHTML = u(B.map(g => g.pos)).sort((a, b) => a.localeCompare(b, 'es')).map(p => `<option value="${esc(p)}">`).join('');
   opts($('f-modelo'), u([...SO.map(r => r.modelo), ...SK.map(r => r.modelo)]).sort((a, b) => a.localeCompare(b, 'es')), 'Todos', modCorto);
 }
-const geoOk = g => (!F.accvv || g.acc === F.accvv) && (!F.canal || g.grupo === F.canal) && (!F.region || g.region === F.region) && (!F.zona || g.zone === F.zona) && (!F.sup || g.sup === F.sup) && (!F.pos || norm(g.pos).includes(norm(F.pos)));
+const geoOk = g => (!F.accvv || g.acc === F.accvv) && (!F.canal || g.accInt === F.canal) && (!F.region || g.region === F.region) && (!F.zona || g.zone === F.zona) && (!F.sup || g.sup === F.sup) && (!F.pos || norm(g.pos).includes(norm(F.pos)));
 const modOk = m => !F.modelo || m === F.modelo;
 ['f-fecha', 'f-modelo'].forEach(id => $(id).addEventListener('change', render));
 ['f-accvv', 'f-canal', 'f-region', 'f-zona', 'f-sup'].forEach(id => $(id).addEventListener('change', () => { poblarFiltros(); render(); }));
@@ -354,7 +360,7 @@ function render() {
     kp(fmt(tSk), 'Stock actual') + kp(C.P.length, 'POS') + kp(conVenta, 'POS con venta') + kp(`${(Math.round(cvR * 10) / 10).toLocaleString('es-PE')} / ${(Math.round(cvP * 10) / 10).toLocaleString('es-PE')}`, 'CV_r / CV_p');
   $('fstatus').innerHTML = `Mes <b>${C.D.slice(0, 7)}</b> hasta el <b>${fCorta(C.D)}</b><br><b>${C.so.length}</b> filas de SO · <b>${C.sk.length}</b> POS × modelo con stock`;
   pintarFuente(C);
-  renderCanal(C); renderModelo(C); renderDetalle(C); renderDiario(C); if (ES_BD) renderBD(C);
+  renderCanal(C); renderModelo(C); renderDetalle(C); renderDiario(C); renderPromotor(C); if (ES_BD) renderBD(C);
 }
 function pintarFuente(C) {
   if (!INFO.hayV) { $('fuente').innerHTML = '<div class="fuente warn"><b>No encontré validado.js.</b> Se muestra lo reportado en la BD (último corte de cada día). Genéralo en el validador y súbelo a GitHub para ver el SO y SK corregidos.</div>'; return; }
@@ -407,13 +413,13 @@ const proTxt = (p, i) => { const x = p.reales[i]; return x ? [x.cod, x.nom || ''
 function renderDetalle(C) {
   const L = filasDetalle(C), ms = C.modelos, mk = C.modelosSk;
   const h = `<thead><tr><th colspan="15"></th><th colspan="${ms.length + 1}" class="g1 sep">SO del mes</th><th colspan="${mk.length + 1}" class="g2 sep">SK actual</th></tr><tr>` +
-    '<th>Región</th><th>Canal</th><th>Zona</th><th>Supervisor</th><th>Account_vv</th><th>POS</th><th class="n">CV_p</th><th class="n">CV_r</th><th>User1</th><th>Promotor 1</th><th>User2</th><th>Promotor 2</th><th class="n">Cuota</th><th class="n">SO</th><th class="n">A/R</th>' +
+    '<th>Región</th><th>Account_int</th><th>Zona</th><th>Supervisor</th><th>Account_vv</th><th>POS</th><th class="n">CV_p</th><th class="n">CV_r</th><th>User1</th><th>Promotor 1</th><th>User2</th><th>Promotor 2</th><th class="n">Cuota</th><th class="n">SO</th><th class="n">A/R</th>' +
     ms.map((m, i) => `<th class="n${i ? '' : ' sep'}" title="${esc(m)}">${esc(modCorto(m))}</th>`).join('') + '<th class="n">Total SO</th>' +
     mk.map((m, i) => `<th class="n${i ? '' : ' sep'}" title="${esc(m)}">${esc(modCorto(m))}</th>`).join('') + '<th class="n">Total SK</th></tr></thead><tbody>';
   const T = { cuota: 0, so: 0, sk: 0, cvP: 0, cvR: 0, som: {}, skm: {} };
   const body = L.map(x => { const p = x.p, [u1, n1] = proTxt(p, 0), [u2, n2] = proTxt(p, 1), mas = p.reales.length > 2 ? ` <span class="small">+${p.reales.length - 2}</span>` : '';
     T.cuota += p.cuota; T.so += x.so; T.sk += x.sk; T.cvP += p.cvP; T.cvR += p.cvR; ms.forEach(m => T.som[m] = (T.som[m] || 0) + (x.som[m] || 0)); mk.forEach(m => T.skm[m] = (T.skm[m] || 0) + (x.skm[m] || 0));
-    return `<tr><td>${esc(p.region)}</td><td>${esc(p.canal)}</td><td>${esc(p.zone)}</td><td>${esc(p.sup)}</td><td>${esc(p.acc)}</td><td><b>${esc(p.pos)}</b></td><td class="n">${fmt(p.cvP)}</td><td class="n">${fmt(p.cvR)}</td>` +
+    return `<tr><td>${esc(p.region)}</td><td>${esc(p.accInt)}</td><td>${esc(p.zone)}</td><td>${esc(p.sup)}</td><td>${esc(p.acc)}</td><td><b>${esc(p.pos)}</b></td><td class="n">${fmt(p.cvP)}</td><td class="n">${fmt(p.cvR)}</td>` +
       `<td class="small">${esc(u1) || '—'}</td><td>${esc(n1) || (p.enCob ? '<span class="small">Open</span>' : '—')}</td><td class="small">${esc(u2) || '—'}</td><td>${esc(n2) || '—'}${mas}</td>` +
       `<td class="n">${fmt(p.cuota)}</td><td class="n"><b>${fmt(x.so)}</b></td><td class="n">${pill(x.ar)}</td>` +
       ms.map((m, i) => nz(x.som[m], i ? '' : 'sep')).join('') + `<td class="n"><b>${fmt(x.so)}</b></td>` +
@@ -421,6 +427,34 @@ function renderDetalle(C) {
   const tot = `<tr class="tot"><td colspan="6">TOTAL (${L.length} POS)</td><td class="n">${fmt(T.cvP)}</td><td class="n">${fmt(T.cvR)}</td><td colspan="4"></td><td class="n">${fmt(T.cuota)}</td><td class="n">${fmt(T.so)}</td><td class="n">${pill(pct(T.so, T.cuota))}</td>` +
     ms.map((m, i) => `<td class="n${i ? '' : ' sep'}">${fmt(T.som[m])}</td>`).join('') + `<td class="n">${fmt(T.so)}</td>` + mk.map((m, i) => `<td class="n${i ? '' : ' sep'}">${fmt(T.skm[m])}</td>`).join('') + `<td class="n">${fmt(T.sk)}</td></tr>`;
   $('t-det').innerHTML = h + body + tot + '</tbody>';
+}
+
+/* ── Detalle por promotor: promotor × POS con SO, TG, A/R ── */
+function filasPromotor(C) {
+  const m = new Map(), key = (k, cod) => k + '|' + kPro(cod);
+  const get = (p, cod, nom) => { const k = key(p.k, cod || 'sinpromotor'); if (!m.has(k)) m.set(k, { p, cod: cod || '', nom: nom || '', tg: 0, hc: 0, so: 0, enCob: false }); return m.get(k); };
+  C.P.forEach(p => p.pros.forEach(x => { const y = get(p, x.cod, x.nom); y.tg += x.tg; y.hc += x.hc || 0; y.enCob = true; }));
+  C.so.forEach(r => { const p = r.g, x = r.pro ? p.pros.find(z => kPro(z.cod) === kPro(r.pro)) : null; const y = get(p, r.pro || '', x ? x.nom : ''); y.so += r.q; });
+  const L = [...m.values()].map(y => ({ ...y, nom: y.nom || (y.cod ? '' : 'Sin promotor') }));
+  /* nombre por código, para ventas de un promotor en un POS que no es suyo en la cobertura */
+  const nomDe = new Map(); COB.forEach(c => c.pros.forEach(x => { if (x.nom) nomDe.set(kPro(x.cod), x.nom); }));
+  L.forEach(y => { if (!y.nom && y.cod) y.nom = nomDe.get(kPro(y.cod)) || ''; });
+  return L;
+}
+function renderPromotor(C) {
+  const L = filasPromotor(C), g = new Map();
+  L.forEach(y => { const k = y.cod ? kPro(y.cod) : 'sinpromotor|' + y.p.k; if (!g.has(k)) g.set(k, []); g.get(k).push(y); });
+  const grupos = [...g.values()].map(l => ({ l: l.sort((a, b) => b.so - a.so || a.p.pos.localeCompare(b.p.pos, 'es')), so: l.reduce((s, y) => s + y.so, 0), tg: l.reduce((s, y) => s + y.tg, 0), y0: l[0] }))
+    .sort((a, b) => ordReg(a.y0.p.region, b.y0.p.region) || ordZona(a.y0.p.zone, b.y0.p.zone) || a.y0.p.sup.localeCompare(b.y0.p.sup, 'es') || (!a.y0.cod) - (!b.y0.cod) || (a.y0.nom || '').localeCompare(b.y0.nom || '', 'es'));
+  const conVenta = grupos.filter(x => x.y0.cod && x.so > 0).length, nPro = grupos.filter(x => x.y0.cod).length, tSo = grupos.reduce((s, x) => s + x.so, 0), tTg = grupos.reduce((s, x) => s + x.tg, 0);
+  const kp = (v, l, c) => `<div class="kpi ${c || ''}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  $('pr-kpis').innerHTML = kp(nPro, 'Promotores') + kp(conVenta, 'Con venta en el mes') + kp(nPro - conVenta, 'Sin venta', nPro - conVenta ? 'w' : '') + kp(fmt(tSo), 'SO del mes', 'so') + kp(fmt(tTg), 'TG del mes') + kp(Number.isFinite(pct(tSo, tTg)) ? Math.round(pct(tSo, tTg) * 100) + '%' : '—', 'A/R');
+  const fila = (y, sub) => `<tr${sub ? ' class="ttl"' : ''}><td>${sub ? '' : esc(y.p.region)}</td><td>${sub ? '' : esc(y.p.zone)}</td><td>${sub ? '' : esc(y.p.sup)}</td><td class="small">${esc(y.cod) || '—'}</td><td>${sub ? `<b>${esc(y.nom)} · total</b>` : (y.cod ? `<b>${esc(y.nom || y.cod)}</b>` : '<span class="small">Sin promotor</span>')}</td>` +
+    `<td>${sub ? `<span class="small">${y.npos} POS</span>` : esc(y.p.acc)}</td><td>${sub ? '' : esc(y.p.accInt)}</td><td>${sub ? '' : esc(y.p.pos) + (y.cod && !y.enCob ? ' <span class="small" title="Vendió en un POS que no tiene asignado en la cobertura">(fuera de su cobertura)</span>' : '')}</td>` +
+    `<td class="n">${sub ? '' : fmt(y.hc)}</td><td class="n">${fmt(y.tg)}</td><td class="n"><b>${fmt(y.so)}</b></td><td class="n">${pill(pct(y.so, y.tg))}</td><td class="n">${pill(pct(y.so, y.tg) * C.factor)}</td></tr>`;
+  $('t-pro').innerHTML = '<thead><tr><th>Región</th><th>Zona</th><th>Supervisor</th><th>User</th><th>Promotor</th><th>Account_vv</th><th>Account_int</th><th>POS</th><th class="n">HC_R</th><th class="n">TG</th><th class="n">SO</th><th class="n">A/R</th><th class="n">Proyección</th></tr></thead><tbody>' +
+    grupos.map(x => x.l.map(y => fila(y)).join('') + (x.l.length > 1 && x.y0.cod ? fila({ ...x.y0, so: x.so, tg: x.tg, npos: x.l.length }, true) : '')).join('') +
+    `<tr class="tot"><td colspan="9">TOTAL (${nPro} promotores)</td><td class="n">${fmt(tTg)}</td><td class="n">${fmt(tSo)}</td><td class="n">${pill(pct(tSo, tTg))}</td><td class="n">${pill(pct(tSo, tTg) * C.factor)}</td></tr></tbody>`;
 }
 
 /* ── Detalle diario: POS × día ── */
@@ -450,7 +484,7 @@ function datosBD(C) {
   const rep = [];
   L.forEach(x => {
     const p = x.p, a = p.reales[0], b = p.reales[1], ar = p.cuota > 0 ? x.so / p.cuota * 100 : (x.so > 0 ? 100 : 0);
-    const comunes = [p.region, p.zone, p.grupo, p.accInt, p.acc, CANAL_BD[p.grupo], p.pos, r6(p.cvP), r6(p.cvR), a ? dni(a.cod) : '', a ? a.cod : '', b ? dni(b.cod) : '', b ? b.cod : '', x.so, p.cuota, Math.round(ar) + '%', x.sk];
+    const comunes = [p.region, p.zone, p.grupo, p.accInt, p.acc, CANAL_BD[p.grupo], p.pos, r6(p.cvP), r6(p.cvR), a ? dni(a.cod) : '', a ? (a.nom || a.cod) : '', b ? dni(b.cod) : '', b ? (b.nom || b.cod) : '', x.so, p.cuota, Math.round(ar) + '%', x.sk];
     mods.forEach(m => { const qs = x.som[m] || 0, qk = x.skm[m] || 0;
       if (qs > 0) rep.push([...comunes, 'SO', modCorto(m), qs]);
       if (qk > 0) rep.push([...comunes, 'SK', modCorto(m), qk]); });
@@ -526,8 +560,10 @@ function exportar() {
   add('Channel', [...canal(gR, 'REGION'), [], ...canal(gS, 'SUPERVISOR')]);
   const modelo = (filas, et) => [[et, ...C.modelos.map(modCorto), 'Total SO', 'CUOTA', 'A/R', 'PROYECCION'], ...filas.map(x => [x.k, ...C.modelos.map(m => x.porMod[m] || 0), x.so, x.cuota, r2(pct(x.so, x.cuota)), r2(pct(x.so, x.cuota) * C.factor)])];
   add('Summary', [...modelo(gR, 'REGION'), [], ...modelo(gS, 'SUPERVISOR')]);
-  add('Detail', [['Región', 'Canal', 'Zona', 'Supervisor', 'Account_vv', 'POS', 'CV_p', 'CV_r', 'User1', 'Promotor 1', 'User2', 'Promotor 2', 'Cuota', 'A/R', ...C.modelos.map(m => 'SO ' + modCorto(m)), 'Total SO', ...C.modelosSk.map(m => 'SK ' + modCorto(m)), 'Total SK'],
-    ...filasDetalle(C).map(x => { const p = x.p, [u1, n1] = proTxt(p, 0), [u2, n2] = proTxt(p, 1); return [p.region, p.canal, p.zone, p.sup, p.acc, p.pos, p.cvP, p.cvR, u1, n1, u2, n2, p.cuota, r2(x.ar), ...C.modelos.map(m => x.som[m] || 0), x.so, ...C.modelosSk.map(m => x.skm[m] || 0), x.sk]; })]);
+  add('Detail', [['Región', 'Account_int', 'Zona', 'Supervisor', 'Account_vv', 'POS', 'CV_p', 'CV_r', 'User1', 'Promotor 1', 'User2', 'Promotor 2', 'Cuota', 'A/R', ...C.modelos.map(m => 'SO ' + modCorto(m)), 'Total SO', ...C.modelosSk.map(m => 'SK ' + modCorto(m)), 'Total SK'],
+    ...filasDetalle(C).map(x => { const p = x.p, [u1, n1] = proTxt(p, 0), [u2, n2] = proTxt(p, 1); return [p.region, p.accInt, p.zone, p.sup, p.acc, p.pos, p.cvP, p.cvR, u1, n1, u2, n2, p.cuota, r2(x.ar), ...C.modelos.map(m => x.som[m] || 0), x.so, ...C.modelosSk.map(m => x.skm[m] || 0), x.sk]; })]);
+  add('Detalle por promotor', [['Región', 'Zona', 'Supervisor', 'User', 'Promotor', 'Account_vv', 'Account_int', 'POS', 'HC_R', 'TG', 'SO', 'A/R', 'Proyección'],
+    ...filasPromotor(C).sort((a, b) => ordReg(a.p.region, b.p.region) || ordZona(a.p.zone, b.p.zone) || (a.nom || '').localeCompare(b.nom || '', 'es')).map(y => [y.p.region, y.p.zone, y.p.sup, y.cod, y.nom, y.p.acc, y.p.accInt, y.p.pos, r2(y.hc), y.tg, y.so, r2(pct(y.so, y.tg)), r2(pct(y.so, y.tg) * C.factor)])]);
   const { dias, L } = filasDiario(C);
   add('Daily Detail', [['Región', 'Zona', 'POS', 'Account_vv', 'Supervisor', ...dias, 'Total general'], ...L.map(x => [x.p.region, x.p.zone, x.p.pos, x.p.acc, x.p.sup, ...dias.map(d => x.d[d] || 0), x.t])]);
   XLSX.writeFile(wb, `Performance_Stock_${F.accvv || 'TODAS'}_${C.D}.xlsx`);
