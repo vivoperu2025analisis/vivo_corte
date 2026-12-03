@@ -178,7 +178,7 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
   <div class="pane" id="p-seg">
     <div class="secrow"><div class="sec">Supervisores que aún no cargan corte</div><button class="cbtn alt" onclick="copiarCortesTodo()">Copiar mensajes de todos (WhatsApp)</button></div>
     <p class="hint" id="sc-hint"></p>
-    <div class="tw"><table><thead><tr><th>Supervisor</th><th>Zona</th><th>Estado</th><th class="n">Promotores</th><th class="n">Corte 1</th><th class="n">Corte 2</th><th class="n">Corte 3</th><th>Promotores pendientes</th><th></th></tr></thead><tbody id="t-sc"></tbody></table></div>
+    <div class="tw"><table><thead><tr><th>Supervisor</th><th>Zona</th><th>Estado</th><th class="n">Promotores</th><th class="n">Corte 1</th><th class="n">Corte 2</th><th class="n">Corte 3</th></tr></thead><tbody id="t-sc"></tbody></table></div>
     <div class="secrow"><div class="sec">Promotores que no han cargado venta</div><button class="cbtn alt" onclick="copiarTodo()">Copiar mensajes de todos (WhatsApp)</button></div>
     <p class="hint" id="seg-hint"></p>
     <div class="tw"><table><thead><tr><th>Supervisor</th><th>Zona</th><th class="n">Sin venta</th><th>Promotores</th><th></th></tr></thead><tbody id="t-sin"></tbody></table></div>
@@ -648,8 +648,8 @@ function renderSeg() {
   const nSin = SC.filter(s => !s.c[cEval - 1]).length, nPar = SC.length - nSin;
   $('sc-hint').innerHTML = `Corte evaluado: <b>Corte ${cEval}</b> del <b>${fCorta(F.fecha)}</b>${F.corte ? '' : ' (el último que ya empezó a cargarse hoy; elegí un corte arriba para revisar otro)'}. <b>${nSin}</b> supervisores sin ninguna carga y <b>${nPar}</b> con carga parcial, de <b>${porSupT.size}</b>. Un promotor cuenta como cargado si registró cualquier fila (venta o stock) en ese corte. Las columnas de corte muestran promotores que cargaron / total.`;
   const celC = (x, n) => `<td class="n"><span class="pill ${x >= n ? 'g' : x > 0 ? 'w' : 'b'}">${x}/${n}</span></td>`;
-  $('t-sc').innerHTML = SC.length ? SC.map((s, i) => `<tr><td><b>${esc(s.sup)}</b></td><td>${esc([...s.zonas].sort().join(', '))}</td><td>${s.c[cEval - 1] ? '<span class="pill w">Parcial</span>' : '<span class="pill b">Sin carga</span>'}</td><td class="n">${s.pros.length}</td>${s.c.map(x => celC(x, s.pros.length)).join('')}<td>${s.falta.map(p => `<span class="chip">${esc(p.nom || p.cod)}</span>`).join('')}</td><td><button class="cbtn" onclick="copiarCorteSup(${i})">Copiar</button></td></tr>`).join('')
-    : `<tr><td colspan="9" style="text-align:center;color:var(--good);font-weight:700;padding:18px">Todos los supervisores cargaron el Corte ${cEval} ✓</td></tr>`;
+  $('t-sc').innerHTML = SC.length ? SC.map((s, i) => `<tr><td><b>${esc(s.sup)}</b></td><td>${esc([...s.zonas].sort().join(', '))}</td><td>${s.c[cEval - 1] ? '<span class="pill w">Parcial</span>' : '<span class="pill b">Sin carga</span>'}</td><td class="n">${s.pros.length}</td>${s.c.map(x => celC(x, s.pros.length)).join('')}</tr>`).join('')
+    : `<tr><td colspan="7" style="text-align:center;color:var(--good);font-weight:700;padding:18px">Todos los supervisores cargaron el Corte ${cEval} ✓</td></tr>`;
 }
 
 /* ══════════ TOPS ══════════ */
@@ -691,7 +691,7 @@ function renderTops() {
 
   /* POS */
   const mPos = metas(r => r.posK);
-  pintar('t-top-pos', agrupar(r => r.posK, r => ({ pos: r.pos, accVv: r.accVv })), 9, (x, mx) => `<td><b>${esc(x.pos)}</b></td><td>${esc(x.accVv)}</td><td>${zs(x)}</td><td class="n">${x.pros.size}</td>${fin(x.so, mx, mPos.get(x.k) || 0)}`);
+  pintar('t-top-pos', agrupar(r => r.posK, r => ({ nomPos: r.pos, accVv: r.accVv })), 9, (x, mx) => `<td><b>${esc(x.nomPos)}</b></td><td>${esc(x.accVv)}</td><td>${zs(x)}</td><td class="n">${x.pros.size}</td>${fin(x.so, mx, mPos.get(x.k) || 0)}`);
 
   /* Promotor: meta = suma de sus metas en la cobertura (día: cada meta ÷ días del mes, hacia arriba) */
   const metaPro = new Map();
