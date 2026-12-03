@@ -83,6 +83,7 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
     <button class="tab" data-t="modelo" onclick="irTab('modelo')">Resumen por modelo</button>
     <button class="tab" data-t="detalle" onclick="irTab('detalle')">Detalle POS</button>
     <button class="tab" data-t="diario" onclick="irTab('diario')">Detalle diario</button>
+    <button class="tab" data-t="bd" id="tab-bd" onclick="irTab('bd')" style="display:none">BD</button>
   </div>
 </div>
 
@@ -127,6 +128,19 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
     <p class="hint">Un POS por fila (account_vv + POS). CV_p = HC planeado del POS (HC_Plan) · CV_r = HC real (HC_Real): un promotor de ruta suma su fracción en cada POS, así el total da promotores. Promotores con primer apellido y primer nombre. SK = último stock hasta la fecha elegida.</p>
     <div class="tw" style="max-height:720px"><table id="t-det"></table></div>
   </div>
+  <div class="pane" id="p-bd">
+    <div class="fuente" style="line-height:1.8"><b>Excel BD</b> (solo analistas y especialistas): mismo formato que el reporte anterior — archivo <code>reporte_mensual_vivo_AAAA-MM-DD.xls</code> con las hojas <b>Reporte</b> (una fila por POS × modelo × atributo SO/SK, sin ceros) y <b>Detalle diario</b> (fecha × POS × modelo). Usa la fecha y los filtros de arriba, y los mismos datos de esta página (validado.js primero, después el Corte 3 de la BD).</div>
+    <div class="kpis" id="bd-kpis"></div>
+    <div class="filters" style="align-items:center">
+      <button class="xbtn" onclick="exportarBD()">⬇ Descargar Excel BD (.xls)</button>
+      <button class="xbtn" style="background:#fff;color:var(--accent);border:1.5px solid var(--accent)" onclick="document.getElementById('f-dni').click()">⬆ Cargar tabla de códigos (DNI)</button>
+      <input type="file" id="f-dni" accept=".xlsx,.xls,.csv" hidden onchange="cargarDni(this)">
+      <span class="small" id="bd-dni" style="font-size:12px"></span>
+    </div>
+    <p class="hint">Las columnas <b>DNI1 / DNI2</b> necesitan la <b>tabla de códigos</b> (DNI → user_vw) que descargas en el panel del analista (pestaña BD → "Tabla de códigos") o la plantilla t_user. Se lee solo en este navegador y no se publica; si no la cargas, esas columnas salen vacías. <b>User1 / User2</b> = user_vw del promotor · <b>account</b> = grupo de account_int (ENTEL, CLARO, RETAIL, OM) · <b>channel</b> = Tpf / Claro / Retail / OM (como en el tg_month).</p>
+    <div class="sec">Vista previa — hoja Reporte (primeras 30 filas)</div>
+    <div class="tw" style="max-height:420px"><table id="t-bd"></table></div>
+  </div>
   <div class="pane" id="p-diario">
     <p class="hint">SO por día del mes hasta la fecha elegida. La primera fila (TTL) es el total del día.</p>
     <div class="tw" style="max-height:720px"><table id="t-dia"></table></div>
@@ -165,7 +179,7 @@ const pill = p => !Number.isFinite(p) ? '<span class="pill pn">—</span>' : `<s
 const nz = (v, cls) => v ? `<td class="n ${cls || ''}">${fmt(v)}</td>` : `<td class="n z">0</td>`;
 
 /* ══════════ ESTADO ══════════ */
-let PIN = '', timer = null, COB = new Map(), EXTRA = new Map(), SO = [], SK = [], INFO = {}, VISTA = null;
+let ES_BD = false, DNI_MAP = new Map(), PIN = '', timer = null, COB = new Map(), EXTRA = new Map(), SO = [], SK = [], INFO = {}, VISTA = null;
 
 /* ── Cobertura (datos.js): un registro por POS (account_vv + POS) con supervisor, promotores y meta ── */
 function prepararCobertura() {
@@ -254,6 +268,9 @@ async function cargar(primera) {
     const j = await res.json();
     if (!j.ok) { if (primera === true || /PIN/.test(j.error || '')) { limpiar(); mostrarGate(j.error || 'Código no válido.'); } else $('upd').textContent = j.error || 'No se pudo actualizar'; return; }
     try { sessionStorage.setItem('vivo_perf_pin', PIN); } catch (e) {}
+    ES_BD = /analista|especialista/.test(norm(j.puesto || ''));
+    $('tab-bd').style.display = ES_BD ? '' : 'none';
+    if (!ES_BD && document.querySelector('.tab.on').dataset.t === 'bd') irTab('canal');
     prepararVentas(j.campos, j.rows);
     $('gate').style.display = 'none'; $('app').style.display = 'block'; $('tabs').style.display = 'flex'; $('btn-act').style.display = ''; $('btn-salir').style.display = '';
     $('dot').classList.remove('off');
@@ -271,8 +288,8 @@ async function cargar(primera) {
 function fechaInicial() { const hoy = hoyLima(), f = SO.map(r => r.fecha).filter(x => x <= hoy).sort().pop(); return f || hoy; }
 function limpiar() { PIN = ''; try { sessionStorage.removeItem('vivo_perf_pin'); } catch (e) {} }
 function mostrarGate(msg) { $('app').style.display = 'none'; $('tabs').style.display = 'none'; $('btn-act').style.display = 'none'; $('btn-salir').style.display = 'none'; $('gate').style.display = 'block'; $('gate-err').textContent = msg || ''; $('pin').value = ''; }
-function salir() { limpiar(); if (timer) { clearInterval(timer); timer = null; } SO = []; SK = []; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; mostrarGate(''); $('pin').focus(); }
-function irTab(t) { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); }
+function salir() { limpiar(); ES_BD = false; DNI_MAP = new Map(); $('tab-bd').style.display = 'none'; irTab('canal'); if (timer) { clearInterval(timer); timer = null; } SO = []; SK = []; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; mostrarGate(''); $('pin').focus(); }
+function irTab(t) { if (t === 'bd' && !ES_BD) t = 'canal'; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); }
 
 /* ══════════ FILTROS ══════════ */
 const F = {};
@@ -337,7 +354,7 @@ function render() {
     kp(fmt(tSk), 'Stock actual') + kp(C.P.length, 'POS') + kp(conVenta, 'POS con venta') + kp(`${(Math.round(cvR * 10) / 10).toLocaleString('es-PE')} / ${(Math.round(cvP * 10) / 10).toLocaleString('es-PE')}`, 'CV_r / CV_p');
   $('fstatus').innerHTML = `Mes <b>${C.D.slice(0, 7)}</b> hasta el <b>${fCorta(C.D)}</b><br><b>${C.so.length}</b> filas de SO · <b>${C.sk.length}</b> POS × modelo con stock`;
   pintarFuente(C);
-  renderCanal(C); renderModelo(C); renderDetalle(C); renderDiario(C);
+  renderCanal(C); renderModelo(C); renderDetalle(C); renderDiario(C); if (ES_BD) renderBD(C);
 }
 function pintarFuente(C) {
   if (!INFO.hayV) { $('fuente').innerHTML = '<div class="fuente warn"><b>No encontré validado.js.</b> Se muestra lo reportado en la BD (último corte de cada día). Genéralo en el validador y súbelo a GitHub para ver el SO y SK corregidos.</div>'; return; }
@@ -421,6 +438,81 @@ function renderDiario(C) {
     `<tr class="ttl"><td colspan="4">TTL</td>${dias.map(d => `<td class="n">${fmt(tot[d])}</td>`).join('')}<td class="n sep">${fmt(T)}</td></tr>` +
     (L.map(x => `<tr><td>${esc(x.p.region)}</td><td>${esc(x.p.zone)}</td><td><b>${esc(x.p.pos)}</b> <span class="small">${esc(x.p.acc)}</span></td><td>${esc(x.p.sup)}</td>${dias.map(d => nz(x.d[d])).join('')}<td class="n sep"><b>${fmt(x.t)}</b></td></tr>`).join('') ||
      `<tr><td colspan="${dias.length + 5}" style="text-align:center;color:var(--muted);padding:16px">Sin ventas en el mes con estos filtros.</td></tr>`) + '</tbody>';
+}
+
+/* ══════════ BD: Excel con el formato del reporte anterior (solo analistas y especialistas) ══════════
+   Hoja "Reporte": Región, Zona, account, account_int, account_vv, channel, POS, CV_p, CV_r, DNI1, User1, DNI2, User2, SO, Cuota, A/R, SK, Atributo, modelo, qty
+   (una fila por POS × modelo × atributo SO/SK, solo cuando qty > 0) · Hoja "Detalle diario": fecha, Región, Zona, account, account_int, account_vv, channel_, POS, model, qty. */
+const CANAL_BD = { ENTEL: 'Tpf', CLARO: 'Claro', RETAIL: 'Retail', OM: 'OM' };
+function datosBD(C) {
+  const L = filasDetalle(C), mods = [...new Set([...C.modelos, ...C.modelosSk])];
+  const dni = cod => DNI_MAP.get(kPro(cod)) || '';
+  const rep = [];
+  L.forEach(x => {
+    const p = x.p, a = p.reales[0], b = p.reales[1], ar = p.cuota > 0 ? x.so / p.cuota * 100 : (x.so > 0 ? 100 : 0);
+    const comunes = [p.region, p.zone, p.grupo, p.accInt, p.acc, CANAL_BD[p.grupo], p.pos, r6(p.cvP), r6(p.cvR), a ? dni(a.cod) : '', a ? a.cod : '', b ? dni(b.cod) : '', b ? b.cod : '', x.so, p.cuota, Math.round(ar) + '%', x.sk];
+    mods.forEach(m => { const qs = x.som[m] || 0, qk = x.skm[m] || 0;
+      if (qs > 0) rep.push([...comunes, 'SO', modCorto(m), qs]);
+      if (qk > 0) rep.push([...comunes, 'SK', modCorto(m), qk]); });
+  });
+  const dd = new Map();
+  C.so.forEach(r => { const k = r.fecha + '|' + r.k + '|' + r.modelo, y = dd.get(k); if (y) y.q += r.q; else dd.set(k, { f: r.fecha, g: r.g, m: r.modelo, q: r.q }); });
+  const dia = [...dd.values()].sort((a, b) => a.f.localeCompare(b.f) || ordReg(a.g.region, b.g.region) || a.g.pos.localeCompare(b.g.pos, 'es'))
+    .map(y => [y.f, y.g.region, y.g.zone, y.g.grupo, y.g.accInt, y.g.acc, CANAL_BD[y.g.grupo], y.g.pos, modCorto(y.m), y.q]);
+  return { rep, dia, pos: L.length };
+}
+const r6 = x => Math.round(x * 1e6) / 1e6;
+const H_REP = ['Región', 'Zona', 'account', 'account_int', 'account_vv', 'channel', 'POS', 'CV_p', 'CV_r', 'DNI1', 'User1', 'DNI2', 'User2', 'SO', 'Cuota', 'A/R', 'SK', 'Atributo', 'modelo', 'qty'];
+const T_REP = 'SSSSSSSNNSSSSNNSNSSN';   // tipo de cada columna en el .xls (S = texto, N = número), igual que el reporte anterior
+const H_DIA = ['fecha', 'Región', 'Zona', 'account', 'account_int', 'account_vv', 'channel_', 'POS', 'model', 'qty'];
+const T_DIA = 'SSSSSSSSSN';
+function renderBD(C) {
+  const { rep, dia, pos } = datosBD(C), kp = (v, l) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  $('bd-kpis').innerHTML = kp(pos, 'POS') + kp(rep.length, 'Filas hoja Reporte') + kp(dia.length, 'Filas Detalle diario') + kp(DNI_MAP.size ? DNI_MAP.size : '—', 'DNI cargados');
+  $('bd-dni').textContent = DNI_MAP.size ? `✓ ${DNI_MAP.size} códigos con DNI cargados (solo en este navegador)` : 'Sin tabla de códigos: DNI1 y DNI2 saldrán vacíos.';
+  $('t-bd').innerHTML = `<thead><tr>${H_REP.map((h, i) => `<th class="${T_REP[i] === 'N' ? 'n' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>` +
+    (rep.slice(0, 30).map(r => `<tr>${r.map((v, i) => `<td class="${T_REP[i] === 'N' ? 'n' : ''}">${esc(T_REP[i] === 'N' ? fmt(v) : v)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${H_REP.length}" style="text-align:center;color:var(--muted);padding:16px">Sin filas con estos filtros.</td></tr>`) + '</tbody>';
+}
+/* tabla de códigos del panel del analista (tipo, DNI, nombre, user_vw, zona) o plantilla t_user (DNI, user_vw): user_vw → DNI */
+async function cargarDni(input) {
+  const file = input.files[0]; if (!file) return;
+  try {
+    const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array', raw: false });
+    const m = new Map();
+    wb.SheetNames.forEach(n => {
+      const M = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: false });
+      const hi = M.findIndex(r => r.map(norm).includes('dni') && r.map(norm).includes('uservw')); if (hi < 0) return;
+      const iD = M[hi].map(norm).indexOf('dni'), iU = M[hi].map(norm).indexOf('uservw');
+      M.slice(hi + 1).forEach(r => { const u = String(r[iU] || '').trim(), d = String(r[iD] || '').replace(/\D/g, ''); if (u && d) m.set(kPro(u), d.replace(/^0+/, '').slice(-8).padStart(8, '0')); });
+    });
+    if (!m.size) throw new Error('No encontré las columnas DNI y user_vw.');
+    DNI_MAP = m; render();
+  } catch (e) { $('bd-dni').textContent = '✕ ' + e.message; }
+  input.value = '';
+}
+function exportarBD() {
+  if (!ES_BD || !VISTA) return;
+  const C = VISTA, { rep, dia } = datosBD(C);
+  const xe = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const celda = (v, t, st) => t === 'N' ? `<Cell${st ? ` ss:StyleID="${st}"` : ''}><Data ss:Type="Number">${Number(v) || 0}</Data></Cell>` : `<Cell${st ? ` ss:StyleID="${st}"` : ''}><Data ss:Type="String">${xe(v)}</Data></Cell>`;
+  const cab = h => '<Row>' + h.map(x => celda(x, 'S', 'Header')).join('') + '</Row>';
+  const filas = (L, T) => L.map(r => '<Row>' + r.map((v, i) => celda(v, T[i])).join('') + '</Row>').join('');
+  const xml = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Styles>
+<Style ss:ID="Header"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1E46E6" ss:Pattern="Solid"/></Style>
+</Styles>
+<Worksheet ss:Name="Reporte">
+<Table>${cab(H_REP)}${filas(rep, T_REP)}</Table>
+</Worksheet>
+<Worksheet ss:Name="Detalle diario">
+<Table>${cab(H_DIA)}${filas(dia, T_DIA)}</Table>
+</Worksheet>
+</Workbook>`;
+  const url = URL.createObjectURL(new Blob(['﻿', xml], { type: 'application/vnd.ms-excel' }));
+  const a = document.createElement('a'); a.href = url; a.download = `reporte_mensual_vivo_${C.D}.xls`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
 /* ══════════ EXCEL ══════════ */
