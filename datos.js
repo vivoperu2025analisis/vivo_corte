@@ -1,6 +1,6 @@
-/* Generado por analista.html el 2026-12-03 10:52 (hora Lima) desde la pestaña "Nueva Cobertura". No editar a mano. Sin DNI. Con primer apellido y primer nombre (nomPro), meta de cada promotor (tgPro), CV del POS (cvP = HC_Plan, cvR = HC_Real), HC_Real de cada promotor (hcPro) y meta de los cupos Open (tgOpen). */
+/* Generado por analista.html el 2026-12-04 12:07 (hora Lima) desde la pestaña "Nueva Cobertura". No editar a mano. Sin DNI. Con primer apellido y primer nombre (nomPro), meta de cada promotor (tgPro), CV del POS (cvP = HC_Plan, cvR = HC_Real), HC_Real de cada promotor (hcPro) y meta de los cupos Open (tgOpen). */
 window.DATOS_VIVO = {
- "generado": "2026-12-03 10:52",
+ "generado": "2026-12-04 12:07",
  "filas": [
   {"sup":"Supervisor 778","zone":"Center 1","acc":"CLARO","accInt":"CLARO","pos":"Cac Huancayo","pro":["1505"],"nomSup":"Gutierrez, Betzabeth","nomPro":["García Marian"],"tgPro":[40],"tg":40,"tgOpen":0,"cvP":1,"cvR":1,"hcPro":[1]},
   {"sup":"Supervisor 778","zone":"Center 1","acc":"CLARO","accInt":"RETAIL","pos":"Cell Shop_D.Hyo","pro":["1489","800"],"nomSup":"Gutierrez, Betzabeth","nom":["Steven","Jorge"],"nomPro":["Silva Steven","Aquino Jorge"],"tgPro":[0,9],"tg":9,"tgOpen":0,"cvP":0.236111,"cvR":0.236111,"hcPro":[0.111111,0.125]},
@@ -430,7 +430,8 @@ window.DATOS_VIVO = {
   {"sup":"Supervisor 1127","zone":"North 5","acc":"CLARO","accInt":"RETAIL","pos":"Cardey_Piu","pro":["SIN CÓDIGO"],"nomSup":"Alban, Mariagracia","nomPro":["Rugel Claudia"],"tgPro":[1],"tg":1,"tgOpen":0,"cvP":0.1,"cvR":0.1,"hcPro":[0.1]},
   {"sup":"Supervisor 1127","zone":"North 5","acc":"CLARO","accInt":"RETAIL","pos":"Carsa Sullana","pro":["SIN CÓDIGO"],"nomSup":"Alban, Mariagracia","nomPro":["Rugel Claudia"],"tgPro":[1],"tg":1,"tgOpen":0,"cvP":0.1,"cvR":0.1,"hcPro":[0.1]},
   {"sup":"Supervisor 1127","zone":"North 5","acc":"CLARO","accInt":"RETAIL","pos":"Efe Sullana","pro":["SIN CÓDIGO"],"nomSup":"Alban, Mariagracia","nomPro":["Rugel Claudia"],"tgPro":[1],"tg":1,"tgOpen":0,"cvP":0.1,"cvR":0.1,"hcPro":[0.1]},
-  {"sup":"Supervisor 1127","zone":"North 5","acc":"CLARO","accInt":"CLARO","pos":"Mahadi Op Piura","pro":[],"nomSup":"Alban, Mariagracia","nomPro":[],"tgPro":[],"tg":15,"tgOpen":15,"cvP":1,"cvR":0,"hcPro":[]},
+  {"sup":"Supervisor 1127","zone":"North 5","acc":"CLARO","accInt":"CLARO","pos":"Mahadi Op Piura","pro":[],"nomSup":"Alban, Mariagracia","nomPro":[],"tgPro":[],"tg":15,"tgOpen":15,"cvP":0.5,"cvR":0,"hcPro":[]},
+  {"sup":"Supervisor 1127","zone":"North 5","acc":"CLARO","accInt":"CLARO","pos":"Mahadi Real Plaza Piura","pro":[],"nomSup":"Alban, Mariagracia","nomPro":[],"tgPro":[],"tg":20,"tgOpen":20,"cvP":0.5,"cvR":0,"hcPro":[]},
   {"sup":"Supervisor 1127","zone":"North 5","acc":"CLARO","accInt":"RETAIL","pos":"Mya Open Plaza","pro":[],"nomSup":"Alban, Mariagracia","nomPro":[],"tgPro":[],"tg":1,"tgOpen":1,"cvP":0,"cvR":0,"hcPro":[]},
   {"sup":"Supervisor 1127","zone":"North 5","acc":"CLARO","accInt":"RETAIL","pos":"Mya Sullana","pro":["1300"],"nomSup":"Alban, Mariagracia","nomPro":["Aguilar Cindy"],"tgPro":[0],"tg":0,"tgOpen":0,"cvP":0.25,"cvR":0.25,"hcPro":[0.25]},
   {"sup":"Supervisor 1127","zone":"North 5","acc":"CLARO","accInt":"CLARO","pos":"Peru Phone_D.Paita","pro":["1454"],"nomSup":"Alban, Mariagracia","nomPro":["Seminario Leonard"],"tgPro":[0],"tg":0,"tgOpen":0,"cvP":0.25,"cvR":0.25,"hcPro":[0.25]},
@@ -673,7 +674,9 @@ window.DATOS_VIVO = {
   "VIVO Y21 4GB 256GB 5G",
   "VIVO Y11 4GB 128GB 5G",
   "VIVO Y05 4GB 128GB 4G",
-  "VIVO Y04 4GB 128GB 4G"
+  "VIVO Y04 4GB 128GB 4G",
+  "VIVO Y39 8GB 256GB 5G",
+  "VIVO Y21D 6GB 256GB 4G"
  ],
  "RIPLEY": [
   "VIVO V60 LITE 8GB 256GB 5G",
