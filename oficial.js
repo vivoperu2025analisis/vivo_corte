@@ -1,16 +1,77 @@
-/* Generado por analista.html el 2026-12-02 15:28 (hora Lima): SO y SK oficial, un archivo por cuenta. Cada fila de so y sk es [fecha, account_vv, pos_vv, group_model, qty]. No editar a mano. */
+/* Generado por analista.html el 2026-12-05 10:20 (hora Lima): SO y SK oficial, un archivo por cuenta. Cada fila de so y sk es [fecha, account_vv, pos_vv, group_model, qty]. No editar a mano. */
 window.OFICIAL_VIVO = {
- "generado": "2026-12-02 15:28",
+ "generado": "2026-12-05 10:20",
  "desde": "2026-10-16",
  "columnas": ["fecha", "account_vv", "pos_vv", "group_model", "qty"],
  "cuentas": ["CLARO","CREDIVARGAS","ENTEL","ESTILOS","HIRAOKA","OECHSLE","OM","PLAZA VEA","RIPLEY","TAILOY"],
  "fuentes": {
+ "sk_claro": {
+  "tipo": "sk",
+  "cuenta": "claro",
+  "periodo": "diario",
+  "archivo": "SK_CLARO.xlsx",
+  "cargado": "2026-12-05 10:20",
+  "desde": "2026-11-29",
+  "hasta": "2026-11-29",
+  "fechas": [
+   "2026-11-29"
+  ],
+  "cuentas": [
+   "CLARO"
+  ],
+  "filas": 450
+ },
+ "sk_entel": {
+  "tipo": "sk",
+  "cuenta": "entel",
+  "periodo": "diario",
+  "archivo": "SK_ENTEL.xlsx",
+  "cargado": "2026-12-05 10:20",
+  "desde": "2026-11-29",
+  "hasta": "2026-11-29",
+  "fechas": [
+   "2026-11-29"
+  ],
+  "cuentas": [
+   "ENTEL"
+  ],
+  "filas": 821
+ },
+ "sk_om": {
+  "tipo": "sk",
+  "cuenta": "om",
+  "periodo": "semanal",
+  "archivo": "SK_OM.xlsx",
+  "cargado": "2026-12-05 10:20",
+  "desde": "2026-10-18",
+  "hasta": "2026-11-29",
+  "fechas": [
+   "2026-10-18",
+   "2026-10-25",
+   "2026-11-01",
+   "2026-11-08",
+   "2026-11-15",
+   "2026-11-22",
+   "2026-11-29"
+  ],
+  "cuentas": [
+   "CREDIVARGAS",
+   "ESTILOS",
+   "HIRAOKA",
+   "OECHSLE",
+   "OM",
+   "PLAZA VEA",
+   "RIPLEY",
+   "TAILOY"
+  ],
+  "filas": 3144
+ },
  "so_claro": {
   "tipo": "so",
   "cuenta": "claro",
   "periodo": "diario",
   "archivo": "SO_CLARO.xlsx",
-  "cargado": "2026-12-02 15:28",
+  "cargado": "2026-12-05 10:20",
   "desde": "2026-11-01",
   "hasta": "2026-11-22",
   "fechas": [
@@ -47,7 +108,7 @@ window.OFICIAL_VIVO = {
   "cuenta": "entel",
   "periodo": "diario",
   "archivo": "SO_ENTEL.xlsx",
-  "cargado": "2026-12-02 15:28",
+  "cargado": "2026-12-05 10:20",
   "desde": "2026-11-01",
   "hasta": "2026-11-22",
   "fechas": [
@@ -84,7 +145,7 @@ window.OFICIAL_VIVO = {
   "cuenta": "om",
   "periodo": "semanal",
   "archivo": "SO_OM.xlsx",
-  "cargado": "2026-12-02 15:28",
+  "cargado": "2026-12-05 10:20",
   "desde": "2026-10-18",
   "hasta": "2026-11-29",
   "fechas": [
@@ -105,67 +166,6 @@ window.OFICIAL_VIVO = {
    "RIPLEY"
   ],
   "filas": 716
- },
- "sk_claro": {
-  "tipo": "sk",
-  "cuenta": "claro",
-  "periodo": "diario",
-  "archivo": "SK_CLARO.xlsx",
-  "cargado": "2026-12-02 15:28",
-  "desde": "2026-11-29",
-  "hasta": "2026-11-29",
-  "fechas": [
-   "2026-11-29"
-  ],
-  "cuentas": [
-   "CLARO"
-  ],
-  "filas": 450
- },
- "sk_entel": {
-  "tipo": "sk",
-  "cuenta": "entel",
-  "periodo": "diario",
-  "archivo": "SK_ENTEL.xlsx",
-  "cargado": "2026-12-02 15:28",
-  "desde": "2026-11-29",
-  "hasta": "2026-11-29",
-  "fechas": [
-   "2026-11-29"
-  ],
-  "cuentas": [
-   "ENTEL"
-  ],
-  "filas": 821
- },
- "sk_om": {
-  "tipo": "sk",
-  "cuenta": "om",
-  "periodo": "semanal",
-  "archivo": "SK_OM.xlsx",
-  "cargado": "2026-12-02 15:28",
-  "desde": "2026-10-18",
-  "hasta": "2026-11-29",
-  "fechas": [
-   "2026-10-18",
-   "2026-10-25",
-   "2026-11-01",
-   "2026-11-08",
-   "2026-11-15",
-   "2026-11-22",
-   "2026-11-29"
-  ],
-  "cuentas": [
-   "CREDIVARGAS",
-   "ESTILOS",
-   "HIRAOKA",
-   "OECHSLE",
-   "OM",
-   "PLAZA VEA",
-   "RIPLEY",
-   "TAILOY"
-  ],
-  "filas": 3144
  }
 },
  "so": [
@@ -6419,10 +6419,10 @@ window.OFICIAL_VIVO = {
   ["2026-11-29","CLARO","Tottus Agustino","VIVO Y11 4GB 128GB 5G",1],
   ["2026-11-29","CLARO","Tottus Agustino","VIVO Y21 4GB 256GB 5G",1],
   ["2026-11-29","CLARO","Tottus Atocongo","VIVO Y11 4GB 128GB 5G",1],
-  ["2026-11-29","CLARO","Tottus Canta Callao","VIVO Y11 4GB 128GB 5G",2],
-  ["2026-11-29","CLARO","Tottus Canta Callao","VIVO Y21 4GB 256GB 5G",1],
   ["2026-11-29","CLARO","Tottus Cañete","VIVO Y11 4GB 128GB 5G",2],
   ["2026-11-29","CLARO","Tottus Cañete","VIVO Y21 4GB 256GB 5G",1],
+  ["2026-11-29","CLARO","Tottus Canta Callao","VIVO Y11 4GB 128GB 5G",2],
+  ["2026-11-29","CLARO","Tottus Canta Callao","VIVO Y21 4GB 256GB 5G",1],
   ["2026-11-29","CLARO","Tottus Cayma","VIVO Y11 4GB 128GB 5G",1],
   ["2026-11-29","CLARO","Tottus Cayma","VIVO V70FE 8GB 256GB 5G",1],
   ["2026-11-29","CLARO","Tottus Chimbote","VIVO Y11 4GB 128GB 5G",3],
@@ -7230,12 +7230,12 @@ window.OFICIAL_VIVO = {
   ["2026-11-29","ENTEL","Tottus Atocongo","VIVO Y11 4GB 128GB 5G",3],
   ["2026-11-29","ENTEL","Tottus Atocongo","VIVO Y21 4GB 256GB 5G",3],
   ["2026-11-29","ENTEL","Tottus Atocongo","VIVO Y31 6GB 256GB 5G",2],
-  ["2026-11-29","ENTEL","Tottus Canta Callao","VIVO Y31 6GB 256GB 5G",3],
-  ["2026-11-29","ENTEL","Tottus Canta Callao","VIVO Y11 4GB 128GB 5G",3],
-  ["2026-11-29","ENTEL","Tottus Canta Callao","VIVO Y21 4GB 256GB 5G",2],
   ["2026-11-29","ENTEL","Tottus Cañete","VIVO Y21 4GB 256GB 5G",3],
   ["2026-11-29","ENTEL","Tottus Cañete","VIVO Y31 6GB 256GB 5G",2],
   ["2026-11-29","ENTEL","Tottus Cañete","VIVO Y11 4GB 128GB 5G",2],
+  ["2026-11-29","ENTEL","Tottus Canta Callao","VIVO Y31 6GB 256GB 5G",3],
+  ["2026-11-29","ENTEL","Tottus Canta Callao","VIVO Y11 4GB 128GB 5G",3],
+  ["2026-11-29","ENTEL","Tottus Canta Callao","VIVO Y21 4GB 256GB 5G",2],
   ["2026-11-29","ENTEL","Tottus Cayma","VIVO Y31 6GB 256GB 5G",2],
   ["2026-11-29","ENTEL","Tottus Cayma","VIVO Y21 4GB 256GB 5G",2],
   ["2026-11-29","ENTEL","Tottus Cayma","VIVO Y11 4GB 128GB 5G",4],
