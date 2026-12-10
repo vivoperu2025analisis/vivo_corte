@@ -133,7 +133,8 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
       <div class="field"><label>Fecha</label><input type="date" id="f-fecha"></div>
       <div class="field"><label>Corte</label><select id="f-corte"><option value="">Todos</option><option>1</option><option>2</option><option>3</option></select></div>
       <div class="field"><label>Región</label><select id="f-region"></select></div>
-      <div class="field"><label>Account_int</label><select id="f-grupo"></select></div>
+      <div class="field"><label>Account_</label><select id="f-grupo"></select></div>
+      <div class="field"><label>Account_int</label><select id="f-accint"></select></div>
       <div class="field"><label>Account_vv</label><select id="f-accvv"></select></div>
       <div class="field"><label>Zona</label><select id="f-zona"></select></div>
       <div class="field"><label>POS (buscar)</label><input type="text" id="f-pos" list="dl-pos" placeholder="Escribí para buscar…" autocomplete="off"></div>
@@ -303,7 +304,7 @@ function prepararCobertura() {
   D.filas.forEach(f => {
     const pro = (Array.isArray(f.pro) ? f.pro : (f.pro && f.pro !== '0' ? [f.pro] : [])).map(String);
     const tgPro = pro.map((_, i) => { const v = Array.isArray(f.tgPro) ? f.tgPro[i] : undefined; return v === undefined || v === null ? (pro.length === 1 ? num(f.tg) : 0) : num(v); });
-    const r = { sup: f.sup, nomSup: f.nomSup || '', zone: f.zone, region: regionDe(f.zone), accVv: String(f.acc || '').toUpperCase(), accInt: grupoDe(f.accInt || f.acc),   // account_int: ENTEL / CLARO / RETAIL; cualquier otro = OM
+    const r = { sup: f.sup, nomSup: f.nomSup || '', zone: f.zone, region: regionDe(f.zone), accVv: String(f.acc || '').toUpperCase(), accInt: String(f.accInt || f.acc || '').toUpperCase(),
       pos: f.pos, posK: kPos(f.zone, f.acc, f.pos), pro, tgPro, nomPro: (Array.isArray(f.nomPro) ? f.nomPro : []).map(nomBonito) };
     r.grupo = grupoDe(r.accInt);
     r.hcPro = Array.isArray(f.hcPro) ? pro.map((_, i) => num(f.hcPro[i])) : null;   // HC_Real de cada promotor en el POS (datos.js nuevo)
@@ -323,7 +324,7 @@ function prepararCobertura() {
 }
 
 /* Ventas (Sheet BD vía Apps Script) */
-const enriquecer = o => { o.accInt = grupoDe(o.accInt); o.proK = kPro(o.pro); o.region = regionDe(o.zone); o.grupo = grupoDe(o.accInt); o.posK = kPos(o.zone, o.accVv, o.pos); return o; };
+const enriquecer = o => { o.proK = kPro(o.pro); o.region = regionDe(o.zone); o.grupo = grupoDe(o.accInt); o.posK = kPos(o.zone, o.accVv, o.pos); return o; };
 /* Los cortes son ACUMULADOS POR PROMOTOR: el Corte 2 de un promotor trae todo lo que vendió hasta ese momento (incluye su Corte 1) y el Corte 3 es su total del día.
    Por eso, con "Todos los cortes", el SO de cada promotor y modelo es el de su último corte cargado ese día (no se suman los cortes).
    El SK es uno solo por POS y modelo (el formulario carga un SK por POS, aunque haya dos promotores): en cada corte se queda un único valor. */
@@ -463,23 +464,25 @@ window.addEventListener('resize', () => { if (window.innerWidth > 860) ajustarLa
 document.querySelectorAll('details.zc').forEach(d => d.addEventListener('toggle', () => { if (d.open) Object.values(charts).forEach(c => c.resize()); }));
 
 /* ══════════ FILTROS ══════════ */
-const F = { fecha: '', corte: '', region: '', grupo: '', accvv: '', zona: '', pos: '', promotor: '', modelo: '' };
-const IDS = { fecha: 'f-fecha', corte: 'f-corte', region: 'f-region', grupo: 'f-grupo', accvv: 'f-accvv', zona: 'f-zona', pos: 'f-pos', promotor: 'f-promotor', modelo: 'f-modelo' };
+const F = { fecha: '', corte: '', region: '', grupo: '', accint: '', accvv: '', zona: '', pos: '', promotor: '', modelo: '' };
+const IDS = { fecha: 'f-fecha', corte: 'f-corte', region: 'f-region', grupo: 'f-grupo', accint: 'f-accint', accvv: 'f-accvv', zona: 'f-zona', pos: 'f-pos', promotor: 'f-promotor', modelo: 'f-modelo' };
 function leerFiltros() { Object.keys(IDS).forEach(k => { F[k] = $(IDS[k]).value.trim(); }); }
 function opts(sel, lista, todos) {
   const prev = sel.value;
   sel.innerHTML = `<option value="">${todos}</option>` + lista.map(x => `<option>${esc(x)}</option>`).join('');
   if (lista.includes(prev)) sel.value = prev;
 }
-/* Los desplegables se acotan entre sí: región → account_int → account_vv → zona → POS / promotor. */
+/* Los desplegables se acotan entre sí: región → Account_ (CLARO/ENTEL/RETAIL/OM) → account_int → account_vv → zona → POS / promotor. */
 function poblarFiltros() {
   leerFiltros();
-  const base = [...COB.map(r => ({ region: r.region, zone: r.zone, grupo: r.grupo, accVv: r.accVv, pos: r.pos })), ...VENTAS.map(r => ({ region: r.region, zone: r.zone, grupo: r.grupo, accVv: r.accVv, pos: r.pos }))];
+  const base = [...COB.map(r => ({ region: r.region, zone: r.zone, grupo: r.grupo, accInt: r.accInt, accVv: r.accVv, pos: r.pos })), ...VENTAS.map(r => ({ region: r.region, zone: r.zone, grupo: r.grupo, accInt: r.accInt, accVv: r.accVv, pos: r.pos }))];
   const u = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'es'));
   opts($('f-region'), u(base.map(r => r.region)), 'Todas'); F.region = $('f-region').value;
   const b1 = base.filter(r => !F.region || r.region === F.region);
   opts($('f-grupo'), GRUPOS.filter(g => b1.some(r => r.grupo === g)), 'Todas'); F.grupo = $('f-grupo').value;
-  const b2 = b1.filter(r => !F.grupo || r.grupo === F.grupo);
+  const b1b = b1.filter(r => !F.grupo || r.grupo === F.grupo);
+  opts($('f-accint'), u(b1b.map(r => r.accInt)), 'Todas'); F.accint = $('f-accint').value;
+  const b2 = b1b.filter(r => !F.accint || r.accInt === F.accint);
   opts($('f-accvv'), u(b2.map(r => r.accVv)), 'Todas'); F.accvv = $('f-accvv').value;
   const b3 = b2.filter(r => !F.accvv || r.accVv === F.accvv);
   opts($('f-zona'), u(b3.map(r => r.zone)), 'Todas'); F.zona = $('f-zona').value;
@@ -487,7 +490,7 @@ function poblarFiltros() {
   const listaPos = u(b4.map(r => r.pos)); POS_EXACT = new Set(listaPos);
   $('dl-pos').innerHTML = listaPos.map(p => `<option value="${esc(p)}">`).join('');
   const pros = new Map();
-  COB.filter(r => (!F.region || r.region === F.region) && (!F.grupo || r.grupo === F.grupo) && (!F.accvv || r.accVv === F.accvv) && (!F.zona || r.zone === F.zona))
+  COB.filter(r => (!F.region || r.region === F.region) && (!F.grupo || r.grupo === F.grupo) && (!F.accint || r.accInt === F.accint) && (!F.accvv || r.accVv === F.accvv) && (!F.zona || r.zone === F.zona))
     .forEach(r => r.pro.forEach((c, i) => { if (!/^sin\s*c/i.test(c)) pros.set(kPro(c), r.nomPro[i] || c); }));
   $('dl-pro').innerHTML = [...pros.values()].sort((a, b) => a.localeCompare(b, 'es')).map(n => `<option value="${esc(n)}">`).join('');
   opts($('f-modelo'), u(VENTAS.map(r => r.modelo)), 'Todos');
@@ -495,13 +498,13 @@ function poblarFiltros() {
 let deb = null;
 ['f-fecha', 'f-corte', 'f-modelo'].forEach(id => $(id).addEventListener('change', render));
 $('f-fuente').addEventListener('change', () => { aplicarFuente(); poblarFiltros(); render(); });
-['f-region', 'f-grupo', 'f-accvv', 'f-zona'].forEach(id => $(id).addEventListener('change', () => { poblarFiltros(); render(); }));
+['f-region', 'f-grupo', 'f-accint', 'f-accvv', 'f-zona'].forEach(id => $(id).addEventListener('change', () => { poblarFiltros(); render(); }));
 ['f-pos', 'f-promotor'].forEach(id => $(id).addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(render, 250); }));
 $('f-per').addEventListener('change', render);
 
 /* POS: si lo escrito es un POS exacto de la lista, se filtra ese; si no, se buscan los que lo contengan. */
 const posOk = p => !F.pos || (POS_EXACT.has(F.pos) ? p === F.pos : nm(p).includes(nm(F.pos)));
-const geoOk = r => (!F.region || r.region === F.region) && (!F.zona || r.zone === F.zona) && (!F.grupo || r.grupo === F.grupo) && (!F.accvv || r.accVv === F.accvv) && posOk(r.pos);
+const geoOk = r => (!F.region || r.region === F.region) && (!F.zona || r.zone === F.zona) && (!F.grupo || r.grupo === F.grupo) && (!F.accint || r.accInt === F.accint) && (!F.accvv || r.accVv === F.accvv) && posOk(r.pos);
 const proOkV = r => { if (!F.promotor) return true; const inf = PRO.get(r.proK); return nm((inf ? inf.nom : '') + ' ' + r.pro).includes(nm(F.promotor)); };
 const ventasBase = () => VENTAS.filter(r => geoOk(r) && proOkV(r) && (!F.modelo || r.modelo === F.modelo));
 const ventasDe = (opt = {}) => ventasBase().filter(r => r.fecha === F.fecha && (opt.sinCorte || !F.corte || r.corte === +F.corte));
