@@ -75,6 +75,12 @@ tr.pend td { background:#fffbea; }
 #tbl-sk td.cp { min-width:80px; max-width:120px; }
 .avl { margin:4px 0 0 18px; font-size:12.5px; line-height:1.6; }
 @media (max-width:860px) { .main { padding:14px 10px 0; } .topbar { padding:10px 14px; } .hero { padding:18px 14px 0; } th, td { padding:7px 8px; } .kpi .v { font-size:22px; } }
+/* fecha siempre AAAA-MM-DD (campo de texto + botón de calendario) */
+.fiso { position:relative; display:flex; gap:6px; align-items:center; width:100%; }
+.fiso > input[type="text"] { flex:1; min-width:0; letter-spacing:.02em; }
+.fiso-btn { background:var(--bg); border:1.5px solid var(--border); border-radius:8px; padding:6px 9px; cursor:pointer; font-size:14px; line-height:1.2; flex-shrink:0; }
+.fiso-btn:hover { border-color:var(--accent); }
+.fiso-pick { position:absolute; right:0; bottom:0; width:1px; height:1px; opacity:0; pointer-events:none; border:0; padding:0; }
 </style>
 </head>
 <body>
@@ -183,6 +189,35 @@ tr.pend td { background:#fffbea; }
 </div>
 
 <script>
+
+/* ══════════ FECHA EN FORMATO AAAA-MM-DD ══════════
+   El campo de fecha es de texto, así siempre se ve año-mes-día sin importar el idioma del navegador.
+   El botón 📅 abre el calendario. También acepta escribir dd/mm/aaaa (se convierte). */
+function fechaISO(id) {
+  const t = document.getElementById(id); if (!t || t.dataset.iso) return; t.dataset.iso = '1';
+  t.type = 'text'; t.placeholder = 'AAAA-MM-DD'; t.maxLength = 10; t.autocomplete = 'off';
+  const w = document.createElement('div'); w.className = 'fiso'; t.parentNode.insertBefore(w, t); w.appendChild(t);
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'fiso-btn'; b.textContent = '📅'; b.title = 'Elegir en el calendario';
+  const d = document.createElement('input'); d.type = 'date'; d.tabIndex = -1; d.className = 'fiso-pick'; d.setAttribute('aria-hidden', 'true');
+  w.append(b, d);
+  const valida = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + 'T12:00:00Z')) && new Date(v + 'T12:00:00Z').toISOString().slice(0, 10) === v;
+  let ok = t.value;
+  t.addEventListener('focus', () => { ok = t.value; });
+  t.addEventListener('keydown', e => { if (e.key === 'Enter') t.blur(); });
+  /* se ejecuta antes que los demás "change": si la fecha no es válida, vuelve a la anterior y no se recalcula nada */
+  t.addEventListener('change', e => {
+    let v = t.value.trim().replace(/[\/.]/g, '-');
+    const m = v.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/); if (m) v = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    if (v === '' && ok === '') return;
+    if (!valida(v)) { t.value = ok; e.stopImmediatePropagation(); return; }
+    if (t.max && v > t.max) v = t.max;
+    if (t.min && v < t.min) v = t.min;
+    t.value = v; ok = v;
+  }, true);
+  b.onclick = () => { d.max = t.max || ''; d.min = t.min || ''; d.value = valida(t.value) ? t.value : ''; try { d.showPicker(); } catch (x) { d.focus(); d.click(); } };
+  d.addEventListener('change', () => { if (!d.value) return; t.value = d.value; ok = d.value; t.dispatchEvent(new Event('change', { bubbles: true })); });
+}
+fechaISO('f-desde'); fechaISO('f-hasta'); 
 /* ══════════ CONFIGURACIÓN ══════════ */
 const APPS_URL = 'https://script.google.com/macros/s/AKfycbx2cIal-i0_Sw7yrGxrcMg9_QF5HWRzBTGxSJj5EOxmcNJa4_zA_2qM-G-Bw6zC1RsJqQ/exec';   // el mismo del dashboard de cortes
 const TZ = 'America/Lima';
@@ -282,7 +317,7 @@ const nomPro = c => c === 'SIN ASIGNAR' ? 'Sin asignar' : (NOMBRE.get(kPro(c)) |
 /* datos de un POS para exportar: cobertura primero, BD de respaldo */
 function infoAP(acc, pos, supRep) {
   const k = kAP(acc, pos), c = COBP.get(k), b = POSBD.get(k) || {};
-  return { zone: (c && c.zone) || b.zone || '', accInt: (c && c.accInt) || b.accInt || '', supCod: (c && c.supCod) || supRep || b.sup || '', supNom: (c && c.sup) || supRep || b.sup || '' };
+  return { zone: (c && c.zone) || b.zone || '', accInt: grupoDe((c && c.accInt) || b.accInt || ''),   /* ENTEL / CLARO / RETAIL; cualquier otro = OM */ supCod: (c && c.supCod) || supRep || b.sup || '', supNom: (c && c.sup) || supRep || b.sup || '' };
 }
 
 /* ══════════ FILTROS GEOGRÁFICOS (los mismos de Ventas por corte) ══════════ */
