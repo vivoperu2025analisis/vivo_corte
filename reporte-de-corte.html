@@ -204,6 +204,12 @@ td.cell-qty { text-align: right; color: var(--muted); font-weight: 600; font-siz
 .th-pro { display: block; margin-top: 3px; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink2); }
 select:disabled { opacity: .75; cursor: not-allowed; }
 @media (max-width: 480px) { .id-grid.two { grid-template-columns: 1fr; } .login-row { flex-direction: column; } }
+/* fecha siempre AAAA-MM-DD (campo de texto + botón de calendario) */
+.fiso { position:relative; display:flex; gap:6px; align-items:center; width:100%; }
+.fiso > input[type="text"] { flex:1; min-width:0; letter-spacing:.02em; }
+.fiso-btn { background:var(--bg); border:1.5px solid var(--border); border-radius:8px; padding:6px 9px; cursor:pointer; font-size:14px; line-height:1.2; flex-shrink:0; }
+.fiso-btn:hover { border-color:var(--accent); }
+.fiso-pick { position:absolute; right:0; bottom:0; width:1px; height:1px; opacity:0; pointer-events:none; border:0; padding:0; }
 </style>
 </head>
 <body>
@@ -333,6 +339,35 @@ select:disabled { opacity: .75; cursor: not-allowed; }
 </div>
 
 <script>
+
+/* ══════════ FECHA EN FORMATO AAAA-MM-DD ══════════
+   El campo de fecha es de texto, así siempre se ve año-mes-día sin importar el idioma del navegador.
+   El botón 📅 abre el calendario. También acepta escribir dd/mm/aaaa (se convierte). */
+function fechaISO(id) {
+  const t = document.getElementById(id); if (!t || t.dataset.iso) return; t.dataset.iso = '1';
+  t.type = 'text'; t.placeholder = 'AAAA-MM-DD'; t.maxLength = 10; t.autocomplete = 'off';
+  const w = document.createElement('div'); w.className = 'fiso'; t.parentNode.insertBefore(w, t); w.appendChild(t);
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'fiso-btn'; b.textContent = '📅'; b.title = 'Elegir en el calendario';
+  const d = document.createElement('input'); d.type = 'date'; d.tabIndex = -1; d.className = 'fiso-pick'; d.setAttribute('aria-hidden', 'true');
+  w.append(b, d);
+  const valida = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + 'T12:00:00Z')) && new Date(v + 'T12:00:00Z').toISOString().slice(0, 10) === v;
+  let ok = t.value;
+  t.addEventListener('focus', () => { ok = t.value; });
+  t.addEventListener('keydown', e => { if (e.key === 'Enter') t.blur(); });
+  /* se ejecuta antes que los demás "change": si la fecha no es válida, vuelve a la anterior y no se recalcula nada */
+  t.addEventListener('change', e => {
+    let v = t.value.trim().replace(/[\/.]/g, '-');
+    const m = v.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/); if (m) v = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    if (v === '' && ok === '') return;
+    if (!valida(v)) { t.value = ok; e.stopImmediatePropagation(); return; }
+    if (t.max && v > t.max) v = t.max;
+    if (t.min && v < t.min) v = t.min;
+    t.value = v; ok = v;
+  }, true);
+  b.onclick = () => { d.max = t.max || ''; d.min = t.min || ''; d.value = valida(t.value) ? t.value : ''; try { d.showPicker(); } catch (x) { d.focus(); d.click(); } };
+  d.addEventListener('change', () => { if (!d.value) return; t.value = d.value; ok = d.value; t.dispatchEvent(new Event('change', { bubbles: true })); });
+}
+fechaISO('fecha'); 
 /* ════════════════════════════════════════════════════════════════════════
    PARTE 1 — CONFIGURACIÓN
    ════════════════════════════════════════════════════════════════════════ */
@@ -759,6 +794,8 @@ $('confirm-modal').addEventListener('click', function (e) { if (e.target === thi
    pos_vv | group_model | so | sk | tg | tg_day
    ════════════════════════════════════════════════════════════════════════ */
 /* Días del mes de una fecha AAAA-MM-DD (febrero y años bisiestos incluidos). */
+/* account_int que se guarda en la BD: ENTEL / CLARO / RETAIL; cualquier otro = OM */
+const grupoDe = ai => { const a = String(ai ?? '').trim().toUpperCase(); return ['ENTEL', 'CLARO', 'RETAIL'].includes(a) ? a : 'OM'; };
 const diasDelMes = iso => { const [y, m] = iso.split('-').map(Number); return new Date(y, m, 0).getDate(); };
 
 function armarFilas() {
@@ -778,7 +815,7 @@ function armarFilas() {
         rows.push({
           fecha, corte,
           user_vw_sup: b.sup, user_vw_pro: c.cod,
-          zone: b.zone, account_vv: b.acc, account_int: b.accInt, pos_vv: b.pos,
+          zone: b.zone, account_vv: b.acc, account_int: grupoDe(b.accInt || b.acc), pos_vv: b.pos,
           group_model: m, so, sk: stock,
           tg: poner ? c.tg : '',
           tg_day: poner ? Math.ceil(c.tg / dias) : ''
