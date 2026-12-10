@@ -106,6 +106,7 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
   <div class="filters">
     <div class="field"><label>Fecha (corte del mes)</label><input type="date" id="f-fecha"></div>
     <div class="field"><label>Account_vv</label><select id="f-accvv"></select></div>
+    <div class="field"><label>Account_</label><select id="f-grupo"></select></div>
     <div class="field"><label>Account_int</label><select id="f-canal"></select></div>
     <div class="field"><label>Región</label><select id="f-region"></select></div>
     <div class="field"><label>Zona</label><select id="f-zona"></select></div>
@@ -136,7 +137,7 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
     <div class="tw" style="max-height:720px"><table id="t-det"></table></div>
   </div>
   <div class="pane" id="p-bd">
-    <div class="fuente" style="line-height:1.8"><b>Excel BD</b> (solo analistas y especialistas): mismo formato que el reporte anterior — archivo <code>reporte_mensual_vivo_AAAA-MM-DD.xls</code> con las hojas <b>Reporte</b> (una fila por POS × modelo × atributo SO/SK, sin ceros) y <b>Detalle diario</b> (POS × modelo). SO y A/R = <b>acumulado del mes</b> hasta la fecha elegida; Detalle diario = una fila por día del mes; SK = stock de la <b>fecha más reciente</b>; Cuota = cuota del mes. Usa la fecha y los filtros de arriba, y los mismos datos de esta página (validado.js primero, después el Corte 3 de la BD).</div>
+    <div class="fuente" style="line-height:1.8"><b>Excel BD</b> (solo analistas y especialistas): mismo formato que el reporte anterior — archivo <code>reporte_mensual_vivo_AAAA-MM-DD.xls</code> con las hojas <b>Reporte</b> (una fila por POS × modelo × atributo SO/SK, sin ceros; los POS sin venta ni stock llevan una fila con qty 0 para no perder su cuota) y <b>Detalle diario</b> (POS × modelo). SO y A/R = <b>acumulado del mes</b> hasta la fecha elegida; Detalle diario = una fila por día del mes; SK = stock de la <b>fecha más reciente</b>; Cuota = cuota del mes. Usa la fecha y los filtros de arriba, y los mismos datos de esta página (validado.js primero, después el Corte 3 de la BD).</div>
     <div class="kpis" id="bd-kpis"></div>
     <div class="filters" style="align-items:center">
       <button class="xbtn" onclick="exportarBD()">⬇ Descargar Excel BD (.xls)</button>
@@ -231,7 +232,7 @@ function prepararCobertura() {
     const cods = (Array.isArray(f.pro) ? f.pro : (f.pro ? [f.pro] : [])).map(String);
     const pros = cods.map((c, i) => ({ cod: c, nom: (Array.isArray(f.nomPro) ? f.nomPro[i] : '') || '', tg: Array.isArray(f.tgPro) ? num(f.tgPro[i]) : (cods.length === 1 ? num(f.tg) : 0), hc: Array.isArray(f.hcPro) ? num(f.hcPro[i]) : null }));
     const cvP = f.cvP !== undefined ? num(f.cvP) : null;
-    const grupo = grupoDe(f.accInt || f.acc), accInt = grupo;   // account_int: ENTEL / CLARO / RETAIL; cualquier otro = OM
+    const accInt = String(f.accInt || f.acc || '').toUpperCase(), grupo = grupoDe(accInt);   // accInt = account_int tal cual · grupo (Account_) = CLARO / ENTEL / RETAIL / OM
     const tgOpen = f.tgOpen !== undefined ? num(f.tgOpen) : (pros.length ? 0 : num(f.tg));   // meta de los cupos Open (datos.js anterior: solo POS sin promotor)
     const cuota = pros.reduce((s, p) => s + p.tg, 0) + tgOpen;                                // cuota del POS = metas de sus promotores + metas de sus cupos Open
     const x = COB.get(k);
@@ -250,7 +251,7 @@ function prepararCobertura() {
 function geoDe(k, r) {
   const c = COB.get(k); if (c) return c;
   let e = EXTRA.get(k);
-  if (!e) { const grupo = grupoDe(r.accInt), accInt = grupo;
+  if (!e) { const accInt = String(r.accInt || '').toUpperCase(), grupo = grupoDe(accInt);
     e = { k, acc: r.acc, pos: r.pos, zone: r.zone || '', region: regionDe(r.zone) || '(sin región)', accInt, grupo, canal: NOMBRE_CANAL[grupo], sup: 'Sin cobertura', supCod: '', pros: [], reales: [], cuota: 0, cvP: 0, cvR: 0, enCob: false };
     EXTRA.set(k, e); }
   if (!e.zone && r.zone) { e.zone = r.zone; e.region = regionDe(r.zone); }
@@ -344,15 +345,16 @@ function irTab(t) { if (t === 'bd' && !ES_BD) t = 'canal'; document.querySelecto
 
 /* ══════════ FILTROS ══════════ */
 const F = {};
-function leerF() { F.fecha = $('f-fecha').value || hoyLima(); F.accvv = $('f-accvv').value; F.canal = $('f-canal').value; F.region = $('f-region').value; F.zona = $('f-zona').value; F.sup = $('f-sup').value; F.pos = $('f-pos').value.trim(); F.modelo = $('f-modelo').value; }
+function leerF() { F.fecha = $('f-fecha').value || hoyLima(); F.accvv = $('f-accvv').value; F.grupo = $('f-grupo').value; F.canal = $('f-canal').value; F.region = $('f-region').value; F.zona = $('f-zona').value; F.sup = $('f-sup').value; F.pos = $('f-pos').value.trim(); F.modelo = $('f-modelo').value; }
 function opts(sel, lista, todos, etiqueta) { const prev = sel.value; sel.innerHTML = `<option value="">${todos}</option>` + lista.map(x => `<option value="${esc(x)}">${esc(etiqueta ? etiqueta(x) : x)}</option>`).join(''); if (lista.includes(prev)) sel.value = prev; }
 const todosPos = () => [...COB.values(), ...EXTRA.values()];
-/* los desplegables se acotan entre sí: account_vv → canal → región → zona → supervisor → POS */
+/* los desplegables se acotan entre sí: account_vv → Account_ (CLARO/ENTEL/RETAIL/OM) → account_int → región → zona → supervisor → POS */
 function poblarFiltros() {
   leerF();
   const u = a => [...new Set(a.filter(Boolean))];
   let B = todosPos();
   opts($('f-accvv'), u(B.map(g => g.acc)).sort(), 'Todas'); F.accvv = $('f-accvv').value; B = B.filter(g => !F.accvv || g.acc === F.accvv);
+  opts($('f-grupo'), GRUPOS.filter(x => B.some(g => g.grupo === x)), 'Todas'); F.grupo = $('f-grupo').value; B = B.filter(g => !F.grupo || g.grupo === F.grupo);
   opts($('f-canal'), u(B.map(g => g.accInt)).sort(), 'Todas'); F.canal = $('f-canal').value; B = B.filter(g => !F.canal || g.accInt === F.canal);
   opts($('f-region'), u(B.map(g => g.region)).sort(ordReg), 'Todas'); F.region = $('f-region').value; B = B.filter(g => !F.region || g.region === F.region);
   opts($('f-zona'), u(B.map(g => g.zone)).sort(ordZona), 'Todas'); F.zona = $('f-zona').value; B = B.filter(g => !F.zona || g.zone === F.zona);
@@ -360,10 +362,10 @@ function poblarFiltros() {
   $('dl-pos').innerHTML = u(B.map(g => g.pos)).sort((a, b) => a.localeCompare(b, 'es')).map(p => `<option value="${esc(p)}">`).join('');
   opts($('f-modelo'), u([...SO.map(r => r.modelo), ...SK.map(r => r.modelo)]).sort((a, b) => a.localeCompare(b, 'es')), 'Todos', modCorto);
 }
-const geoOk = g => (!F.accvv || g.acc === F.accvv) && (!F.canal || g.accInt === F.canal) && (!F.region || g.region === F.region) && (!F.zona || g.zone === F.zona) && (!F.sup || g.sup === F.sup) && (!F.pos || norm(g.pos).includes(norm(F.pos)));
+const geoOk = g => (!F.accvv || g.acc === F.accvv) && (!F.grupo || g.grupo === F.grupo) && (!F.canal || g.accInt === F.canal) && (!F.region || g.region === F.region) && (!F.zona || g.zone === F.zona) && (!F.sup || g.sup === F.sup) && (!F.pos || norm(g.pos).includes(norm(F.pos)));
 const modOk = m => !F.modelo || m === F.modelo;
 ['f-fecha', 'f-modelo'].forEach(id => $(id).addEventListener('change', render));
-['f-accvv', 'f-canal', 'f-region', 'f-zona', 'f-sup'].forEach(id => $(id).addEventListener('change', () => { poblarFiltros(); render(); }));
+['f-accvv', 'f-grupo', 'f-canal', 'f-region', 'f-zona', 'f-sup'].forEach(id => $(id).addEventListener('change', () => { poblarFiltros(); render(); }));
 let deb = null; $('f-pos').addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(render, 250); });
 
 /* ══════════ CÁLCULO ══════════ */
@@ -534,9 +536,11 @@ function datosBD(C) {
   L.forEach(x => {
     const p = x.p, a = p.reales[0], b = p.reales[1], ar = p.cuota > 0 ? x.so / p.cuota * 100 : (x.so > 0 ? 100 : 0);
     const comunes = [p.region, p.zone, p.grupo, p.accInt, p.acc, CANAL_BD[p.grupo] || '', p.pos, r6(p.cvP), r6(p.cvR), a ? dni(a.cod) : '', a ? (a.nom || a.cod) : '', b ? dni(b.cod) : '', b ? (b.nom || b.cod) : '', x.so, p.cuota, Math.round(ar) + '%', x.sk];
+    const n0 = rep.length;
     mods.forEach(m => { const qs = x.som[m] || 0, qk = x.skm[m] || 0;
       if (qs > 0) rep.push([...comunes, 'SO', modCorto(m), qs]);
       if (qk > 0) rep.push([...comunes, 'SK', modCorto(m), qk]); });
+    if (rep.length === n0) rep.push([...comunes, 'SO', '', 0]);   // POS sin venta ni stock: una fila igual, para que su cuota, CV y supervisor estén en el Excel
   });
   const dd = new Map();
   soDia.forEach(r => { const k = r.fecha + '|' + r.k + '|' + r.modelo, y = dd.get(k); if (y) y.q += r.q; else dd.set(k, { f: r.fecha, g: r.g, m: r.modelo, q: r.q }); });
