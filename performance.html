@@ -251,10 +251,11 @@ function prepararCobertura() {
 function geoDe(k, r) {
   const c = COB.get(k); if (c) return c;
   let e = EXTRA.get(k);
-  if (!e) { const accInt = String(r.accInt || '').toUpperCase(), grupo = grupoDe(accInt);
+  if (!e) { const accInt = String(r.accInt || r.acc || '').toUpperCase(), grupo = grupoDe(accInt);   // sin account_int: se usa el account_vv
     e = { k, acc: r.acc, pos: r.pos, zone: r.zone || '', region: regionDe(r.zone) || '(sin región)', accInt, grupo, canal: NOMBRE_CANAL[grupo], sup: 'Sin cobertura', supCod: '', pros: [], reales: [], cuota: 0, cvP: 0, cvR: 0, enCob: false };
     EXTRA.set(k, e); }
   if (!e.zone && r.zone) { e.zone = r.zone; e.region = regionDe(r.zone); }
+  if (r.accInt && e.accInt === String(e.acc || '').toUpperCase() && String(r.accInt).toUpperCase() !== e.accInt) { e.accInt = String(r.accInt).toUpperCase(); e.grupo = grupoDe(e.accInt); e.canal = NOMBRE_CANAL[e.grupo]; }   // si otra fila trae el account_int real, se usa ese
   return e;
 }
 
