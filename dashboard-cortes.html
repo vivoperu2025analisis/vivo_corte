@@ -150,7 +150,7 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
       <div class="kpi"><div class="v" id="k-ps">0</div><div class="l">POS con stock</div></div>
       <div class="kpi"><div class="v" id="k-cv">0</div><div class="l">CV_r / CV_p</div></div>
     </div>
-    <div class="sec">Avance del mes (último corte de cada promotor por día, hasta la fecha elegida)</div>
+    <div class="sec" id="sec-mes">Avance del mes (último corte de cada promotor por día, hasta la fecha elegida)</div>
     <div class="kpis">
       <div class="kpi so"><div class="v" id="k-mso">0</div><div class="l">SO del mes</div></div>
       <div class="kpi"><div class="v" id="k-mtg">0</div><div class="l">Meta del mes</div></div>
@@ -517,9 +517,11 @@ function renderResumen(v, cob) {
   const f1 = n => (Math.round(n * 10) / 10).toLocaleString('es-PE');   // CV con 1 decimal: los HC de las rutas (1/3, 1/7…) no dejan restos como 199,98
   $('k-cv').textContent = `${f1(cob.reduce((s, r) => s + cvR(r), 0))} / ${f1(cob.reduce((s, r) => s + cvP(r), 0))}`;
 
-  /* Avance del mes: todos los cortes, del día 1 a la fecha elegida, contra la meta mensual */
+  /* Avance del mes: del día 1 a la fecha elegida, contra la meta mensual.
+     Con un corte elegido, solo ese corte de cada día (p. ej. Corte 3 = cierre del día); con "Todos", el último corte de cada promotor por día. */
   const mes = F.fecha.slice(0, 7);
-  const soMes = ventasBase().filter(r => r.fecha.slice(0, 7) === mes && r.fecha <= F.fecha).reduce((s, r) => s + r.soUlt, 0);
+  const soMes = ventasBase().filter(r => r.fecha.slice(0, 7) === mes && r.fecha <= F.fecha && (!F.corte || r.corte === +F.corte)).reduce((s, r) => s + sov(r), 0);
+  $('sec-mes').textContent = F.corte ? `Avance del mes (solo Corte ${F.corte} de cada día, hasta la fecha elegida)` : 'Avance del mes (último corte de cada promotor por día, hasta la fecha elegida)';
   const tgMes = cob.reduce((s, r) => s + metaMes(r), 0);
   $('k-mso').textContent = fmt(soMes); $('k-mtg').textContent = fmt(tgMes);
   $('k-mar').textContent = (tgMes > 0 ? Math.round(soMes / tgMes * 100) : (soMes > 0 ? 100 : 0)) + '%';
