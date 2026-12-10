@@ -67,6 +67,12 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
 #gate button { width:100%; padding:12px; background:var(--accent); color:#fff; border:none; border-radius:9px; font-family:inherit; font-weight:700; font-size:14px; cursor:pointer; }
 .err { color:var(--bad); font-size:12.5px; font-weight:600; min-height:18px; margin-top:10px; }
 @media (max-width:860px) { .main { padding:14px 10px 0; } .topbar { padding:10px 14px; } .hero { padding:18px 14px 0; } .kpi .v { font-size:22px; } .fstatus { margin-left:0; text-align:left; } }
+/* fecha siempre AAAA-MM-DD (campo de texto + botón de calendario) */
+.fiso { position:relative; display:flex; gap:6px; align-items:center; width:100%; }
+.fiso > input[type="text"] { flex:1; min-width:0; letter-spacing:.02em; }
+.fiso-btn { background:var(--bg); border:1.5px solid var(--border); border-radius:8px; padding:6px 9px; cursor:pointer; font-size:14px; line-height:1.2; flex-shrink:0; }
+.fiso-btn:hover { border-color:var(--accent); }
+.fiso-pick { position:absolute; right:0; bottom:0; width:1px; height:1px; opacity:0; pointer-events:none; border:0; padding:0; }
 </style>
 </head>
 <body>
@@ -154,6 +160,35 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
 </div>
 
 <script>
+
+/* ══════════ FECHA EN FORMATO AAAA-MM-DD ══════════
+   El campo de fecha es de texto, así siempre se ve año-mes-día sin importar el idioma del navegador.
+   El botón 📅 abre el calendario. También acepta escribir dd/mm/aaaa (se convierte). */
+function fechaISO(id) {
+  const t = document.getElementById(id); if (!t || t.dataset.iso) return; t.dataset.iso = '1';
+  t.type = 'text'; t.placeholder = 'AAAA-MM-DD'; t.maxLength = 10; t.autocomplete = 'off';
+  const w = document.createElement('div'); w.className = 'fiso'; t.parentNode.insertBefore(w, t); w.appendChild(t);
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'fiso-btn'; b.textContent = '📅'; b.title = 'Elegir en el calendario';
+  const d = document.createElement('input'); d.type = 'date'; d.tabIndex = -1; d.className = 'fiso-pick'; d.setAttribute('aria-hidden', 'true');
+  w.append(b, d);
+  const valida = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + 'T12:00:00Z')) && new Date(v + 'T12:00:00Z').toISOString().slice(0, 10) === v;
+  let ok = t.value;
+  t.addEventListener('focus', () => { ok = t.value; });
+  t.addEventListener('keydown', e => { if (e.key === 'Enter') t.blur(); });
+  /* se ejecuta antes que los demás "change": si la fecha no es válida, vuelve a la anterior y no se recalcula nada */
+  t.addEventListener('change', e => {
+    let v = t.value.trim().replace(/[\/.]/g, '-');
+    const m = v.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/); if (m) v = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    if (v === '' && ok === '') return;
+    if (!valida(v)) { t.value = ok; e.stopImmediatePropagation(); return; }
+    if (t.max && v > t.max) v = t.max;
+    if (t.min && v < t.min) v = t.min;
+    t.value = v; ok = v;
+  }, true);
+  b.onclick = () => { d.max = t.max || ''; d.min = t.min || ''; d.value = valida(t.value) ? t.value : ''; try { d.showPicker(); } catch (x) { d.focus(); d.click(); } };
+  d.addEventListener('change', () => { if (!d.value) return; t.value = d.value; ok = d.value; t.dispatchEvent(new Event('change', { bubbles: true })); });
+}
+fechaISO('f-fecha'); 
 /* ══════════ CONFIGURACIÓN ══════════ */
 const APPS_URL = 'https://script.google.com/macros/s/AKfycbx2cIal-i0_Sw7yrGxrcMg9_QF5HWRzBTGxSJj5EOxmcNJa4_zA_2qM-G-Bw6zC1RsJqQ/exec';   // el mismo del dashboard de cortes
 const TZ = 'America/Lima';
@@ -196,7 +231,7 @@ function prepararCobertura() {
     const cods = (Array.isArray(f.pro) ? f.pro : (f.pro ? [f.pro] : [])).map(String);
     const pros = cods.map((c, i) => ({ cod: c, nom: (Array.isArray(f.nomPro) ? f.nomPro[i] : '') || '', tg: Array.isArray(f.tgPro) ? num(f.tgPro[i]) : (cods.length === 1 ? num(f.tg) : 0), hc: Array.isArray(f.hcPro) ? num(f.hcPro[i]) : null }));
     const cvP = f.cvP !== undefined ? num(f.cvP) : null;
-    const accInt = String(f.accInt || f.acc || '').toUpperCase(), grupo = grupoDe(accInt);
+    const grupo = grupoDe(f.accInt || f.acc), accInt = grupo;   // account_int: ENTEL / CLARO / RETAIL; cualquier otro = OM
     const tgOpen = f.tgOpen !== undefined ? num(f.tgOpen) : (pros.length ? 0 : num(f.tg));   // meta de los cupos Open (datos.js anterior: solo POS sin promotor)
     const cuota = pros.reduce((s, p) => s + p.tg, 0) + tgOpen;                                // cuota del POS = metas de sus promotores + metas de sus cupos Open
     const x = COB.get(k);
@@ -215,7 +250,7 @@ function prepararCobertura() {
 function geoDe(k, r) {
   const c = COB.get(k); if (c) return c;
   let e = EXTRA.get(k);
-  if (!e) { const accInt = String(r.accInt || '').toUpperCase(), grupo = grupoDe(accInt);
+  if (!e) { const grupo = grupoDe(r.accInt), accInt = grupo;
     e = { k, acc: r.acc, pos: r.pos, zone: r.zone || '', region: regionDe(r.zone) || '(sin región)', accInt, grupo, canal: NOMBRE_CANAL[grupo], sup: 'Sin cobertura', supCod: '', pros: [], reales: [], cuota: 0, cvP: 0, cvR: 0, enCob: false };
     EXTRA.set(k, e); }
   if (!e.zone && r.zone) { e.zone = r.zone; e.region = regionDe(r.zone); }
