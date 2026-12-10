@@ -317,7 +317,7 @@ const nomPro = c => c === 'SIN ASIGNAR' ? 'Sin asignar' : (NOMBRE.get(kPro(c)) |
 /* datos de un POS para exportar: cobertura primero, BD de respaldo */
 function infoAP(acc, pos, supRep) {
   const k = kAP(acc, pos), c = COBP.get(k), b = POSBD.get(k) || {};
-  return { zone: (c && c.zone) || b.zone || '', accInt: grupoDe((c && c.accInt) || b.accInt || ''),   /* ENTEL / CLARO / RETAIL; cualquier otro = OM */ supCod: (c && c.supCod) || supRep || b.sup || '', supNom: (c && c.sup) || supRep || b.sup || '' };
+  return { zone: (c && c.zone) || b.zone || '', accInt: (c && c.accInt) || b.accInt || '', supCod: (c && c.supCod) || supRep || b.sup || '', supNom: (c && c.sup) || supRep || b.sup || '' };
 }
 
 /* ══════════ FILTROS GEOGRÁFICOS (los mismos de Ventas por corte) ══════════ */
