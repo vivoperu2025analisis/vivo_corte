@@ -130,7 +130,7 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
     <div class="tw" style="max-height:720px"><table id="t-det"></table></div>
   </div>
   <div class="pane" id="p-bd">
-    <div class="fuente" style="line-height:1.8"><b>Excel BD</b> (solo analistas y especialistas): mismo formato que el reporte anterior — archivo <code>reporte_mensual_vivo_AAAA-MM-DD.xls</code> con las hojas <b>Reporte</b> (una fila por POS × modelo × atributo SO/SK, sin ceros) y <b>Detalle diario</b> (fecha × POS × modelo). Usa la fecha y los filtros de arriba, y los mismos datos de esta página (validado.js primero, después el Corte 3 de la BD).</div>
+    <div class="fuente" style="line-height:1.8"><b>Excel BD</b> (solo analistas y especialistas): mismo formato que el reporte anterior — archivo <code>reporte_mensual_vivo_AAAA-MM-DD.xls</code> con las hojas <b>Reporte</b> (una fila por POS × modelo × atributo SO/SK, sin ceros) y <b>Detalle diario</b> (POS × modelo). Es un reporte <b>del día</b>: SO, A/R y Detalle diario son solo de la fecha elegida; SK = stock a esa fecha; Cuota = cuota del mes. Usa la fecha y los filtros de arriba, y los mismos datos de esta página (validado.js primero, después el Corte 3 de la BD).</div>
     <div class="kpis" id="bd-kpis"></div>
     <div class="filters" style="align-items:center">
       <button class="xbtn" onclick="exportarBD()">⬇ Descargar Excel BD (.xls)</button>
@@ -476,23 +476,26 @@ function renderDiario(C) {
 
 /* ══════════ BD: Excel con el formato del reporte anterior (solo analistas y especialistas) ══════════
    Hoja "Reporte": Región, Zona, account, account_int, account_vv, channel, POS, CV_p, CV_r, DNI1, User1, DNI2, User2, SO, Cuota, A/R, SK, Atributo, modelo, qty
-   (una fila por POS × modelo × atributo SO/SK, solo cuando qty > 0) · Hoja "Detalle diario": fecha, Región, Zona, account, account_int, account_vv, channel_, POS, model, qty. */
+   (una fila por POS × modelo × atributo SO/SK, solo cuando qty > 0) · Hoja "Detalle diario": fecha, Región, Zona, account, account_int, account_vv, channel_, POS, model, qty.
+   Reporte DIARIO: el SO (columna SO, filas Atributo=SO, A/R y Detalle diario) es solo el del día elegido; SK = último stock hasta ese día; Cuota = cuota del mes. */
 const CANAL_BD = { ENTEL: 'Tpf', CLARO: 'Claro', RETAIL: 'Retail', OM: 'OM' };
 function datosBD(C) {
-  const L = filasDetalle(C), mods = [...new Set([...C.modelos, ...C.modelosSk])];
+  const soDia = C.so.filter(r => r.fecha === C.D);
+  const ordenMod = rs => { const t = new Map(); rs.forEach(r => t.set(r.modelo, (t.get(r.modelo) || 0) + r.q)); return [...t.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]); };
+  const L = filasDetalle({ ...C, so: soDia }), mods = [...new Set([...ordenMod(soDia), ...C.modelosSk])];
   const dni = cod => DNI_MAP.get(kPro(cod)) || '';
   const rep = [];
   L.forEach(x => {
     const p = x.p, a = p.reales[0], b = p.reales[1], ar = p.cuota > 0 ? x.so / p.cuota * 100 : (x.so > 0 ? 100 : 0);
-    const comunes = [p.region, p.zone, p.grupo, p.accInt, p.acc, CANAL_BD[p.grupo], p.pos, r6(p.cvP), r6(p.cvR), a ? dni(a.cod) : '', a ? (a.nom || a.cod) : '', b ? dni(b.cod) : '', b ? (b.nom || b.cod) : '', x.so, p.cuota, Math.round(ar) + '%', x.sk];
+    const comunes = [p.region, p.zone, p.grupo, p.accInt, p.acc, CANAL_BD[p.grupo] || '', p.pos, r6(p.cvP), r6(p.cvR), a ? dni(a.cod) : '', a ? (a.nom || a.cod) : '', b ? dni(b.cod) : '', b ? (b.nom || b.cod) : '', x.so, p.cuota, Math.round(ar) + '%', x.sk];
     mods.forEach(m => { const qs = x.som[m] || 0, qk = x.skm[m] || 0;
       if (qs > 0) rep.push([...comunes, 'SO', modCorto(m), qs]);
       if (qk > 0) rep.push([...comunes, 'SK', modCorto(m), qk]); });
   });
   const dd = new Map();
-  C.so.forEach(r => { const k = r.fecha + '|' + r.k + '|' + r.modelo, y = dd.get(k); if (y) y.q += r.q; else dd.set(k, { f: r.fecha, g: r.g, m: r.modelo, q: r.q }); });
+  soDia.forEach(r => { const k = r.fecha + '|' + r.k + '|' + r.modelo, y = dd.get(k); if (y) y.q += r.q; else dd.set(k, { f: r.fecha, g: r.g, m: r.modelo, q: r.q }); });
   const dia = [...dd.values()].sort((a, b) => a.f.localeCompare(b.f) || ordReg(a.g.region, b.g.region) || a.g.pos.localeCompare(b.g.pos, 'es'))
-    .map(y => [y.f, y.g.region, y.g.zone, y.g.grupo, y.g.accInt, y.g.acc, CANAL_BD[y.g.grupo], y.g.pos, modCorto(y.m), y.q]);
+    .map(y => [y.f, y.g.region, y.g.zone, y.g.grupo, y.g.accInt, y.g.acc, CANAL_BD[y.g.grupo] || '', y.g.pos, modCorto(y.m), y.q]);
   return { rep, dia, pos: L.length };
 }
 const r6 = x => Math.round(x * 1e6) / 1e6;
