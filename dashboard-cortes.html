@@ -101,7 +101,7 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
 
 <div class="topbar">
   <div class="brand"><div class="dot off" id="dot"></div> VIVO — Dashboard de cortes</div>
-  <div class="top-right"><span id="upd">Sin datos</span><button class="btn" id="btn-act" onclick="cargar()" style="display:none">Actualizar</button><button class="btn" id="btn-salir" onclick="salir()" style="display:none">Salir</button></div>
+  <div class="top-right"><span id="upd">Sin datos</span><button class="btn" id="btn-act" onclick="actualizar()" style="display:none">Actualizar</button><button class="btn" id="btn-salir" onclick="salir()" style="display:none">Salir</button></div>
 </div>
 <div class="hero">
   <h1>Ventas por <span>corte</span></h1>
@@ -398,6 +398,26 @@ function aplicarValidado(base) {
 const skv = r => F.corte ? r.skC : r.skUlt;
 const sov = r => F.corte ? r.so : r.soUlt;   // con "Todos los cortes": último corte (acumulado), sin sumar cortes
 
+const JS_RECARGA = ['datos.js', 'oficial.js', 'validado.js'];
+
+/* ══════════ BOTÓN ACTUALIZAR ══════════
+   Antes solo volvía a leer la BD (Sheet): datos.js y validado.js quedaban como al abrir la página, así que un validado.js
+   o un datos.js nuevo subido a GitHub no se veía hasta recargar todo. Ahora también se vuelven a bajar esos archivos. */
+function recargarJs(nombres) {
+  return Promise.all(nombres.map(n => new Promise(res => {
+    const s = document.createElement('script'); s.src = n + '?v=' + Date.now();
+    const fin = () => { clearTimeout(t); res(); }, t = setTimeout(fin, 15000);
+    s.onload = fin; s.onerror = fin; document.head.appendChild(s);
+  })));
+}
+let ACTUALIZANDO = false;
+async function actualizar(silencioso) {
+  if (ACTUALIZANDO || !PIN) return; ACTUALIZANDO = true;
+  const b = $('btn-act'); if (!silencioso) { b.disabled = true; b.textContent = 'Actualizando…'; }
+  try { await recargarJs(JS_RECARGA); await cargar(false); }
+  finally { ACTUALIZANDO = false; b.disabled = false; b.textContent = 'Actualizar'; }
+}
+
 /* ══════════ ACCESO Y CARGA ══════════ */
 function entrar() {
   const p = $('pin').value.trim();
@@ -428,7 +448,7 @@ async function cargar(primera) {
     if (!$('f-fecha').value) $('f-fecha').value = hoyLima();
     ajustarLayout(true);
     poblarFiltros(); render();
-    if (!timer && AUTO_REFRESH_SECONDS > 0) timer = setInterval(() => cargar(false), AUTO_REFRESH_SECONDS * 1000);
+    if (!timer && AUTO_REFRESH_SECONDS > 0) timer = setInterval(() => actualizar(true), AUTO_REFRESH_SECONDS * 1000);
   } catch (e) {
     $('dot').classList.add('off');
     if ($('app').style.display === 'block') $('upd').textContent = 'Sin conexión — mostrando lo último cargado';
