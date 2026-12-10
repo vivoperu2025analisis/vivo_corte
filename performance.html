@@ -77,7 +77,7 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
 </div>
 <div class="hero">
   <h1>Performance <span>y stock del mes</span></h1>
-  <p>SO acumulado del mes y stock actual por canal, región, supervisor, POS y modelo. El SO y el SK salen primero de <b>validado.js</b> (oficial repartido y corregido); los días que el validado todavía no cubre se completan con lo reportado en la BD. La cobertura, el supervisor, los promotores y la cuota salen de <b>datos.js</b>.</p>
+  <p>SO acumulado del mes y stock actual por canal, región, supervisor, POS y modelo. El SO sale primero de <b>validado.js</b> (oficial repartido y corregido) y los días que el validado no cubre se completan con lo reportado en la BD. El SK es el reportado en el Corte 3 de la BD, reemplazado por validado.js donde el validador lo corrigió (igual que el dashboard de cortes). La cobertura, el supervisor, los promotores y la cuota salen de <b>datos.js</b>.</p>
   <div class="tabs" id="tabs" style="display:none">
     <button class="tab on" data-t="canal" onclick="irTab('canal')">Canal</button>
     <button class="tab" data-t="modelo" onclick="irTab('modelo')">Resumen por modelo</button>
@@ -227,6 +227,7 @@ function prepararVentas(campos, rows) {
   SO = []; SK = []; EXTRA = new Map();
   const V = window.VALIDADO_VIVO, hayV = !!(V && Array.isArray(V.so));
   const hastaV = hayV ? (V.hasta || '') : '';
+  const vsk = [];   // SK de validado.js (se aplica al final, igual que el dashboard de cortes)
   INFO = { hayV, hastaV, gen: hayV ? V.generado : '', cob: hayV ? (V.cobertura_so || {}) : {}, nV: 0, nBD: 0, fuentes: {} };
   if (hayV) {
     const cs = V.cols_so || [], ck = V.cols_sk || [];
@@ -235,28 +236,37 @@ function prepararVentas(campos, rows) {
       SO.push({ fecha: String(gs(x, 'fecha')).slice(0, 10), k: kPos(acc, pos), acc, pos, zone: gs(x, 'zone') || '', accInt: gs(x, 'account_int') || '', modelo: String(gs(x, 'group_model') || ''), pro: String(gs(x, 'user_vw_pro') || ''), q, fu: gs(x, 'fuente') || 'validado' }); INFO.nV++;
       INFO.fuentes[gs(x, 'fuente')] = (INFO.fuentes[gs(x, 'fuente')] || 0) + q; });
     (V.sk || []).forEach(x => { const acc = String(gk(x, 'account_vv') || '').toUpperCase(), pos = String(gk(x, 'pos_vv') || '');
-      SK.push({ fecha: String(gk(x, 'fecha')).slice(0, 10), k: kPos(acc, pos), acc, pos, zone: gk(x, 'zone') || '', accInt: gk(x, 'account_int') || '', modelo: String(gk(x, 'group_model') || ''), q: num(gk(x, 'qty')), fu: gk(x, 'fuente') || 'validado' }); });
+      vsk.push({ fecha: String(gk(x, 'fecha')).slice(0, 10), k: kPos(acc, pos), acc, pos, zone: gk(x, 'zone') || '', accInt: gk(x, 'account_int') || '', modelo: String(gk(x, 'group_model') || ''), q: num(gk(x, 'qty')), fu: gk(x, 'fuente') || 'validado' }); });
   }
-  /* BD (Sheet vía Apps Script): solo fechas posteriores a lo que cubre el validado, y solo el Corte 3 (cierre del día), igual que el validador.
+  /* BD (Sheet vía Apps Script), solo el Corte 3 (cierre del día):
+     · SO: solo fechas posteriores a lo que cubre el validado.
+     · SK: TODAS las fechas, como el dashboard de cortes; después validado.js reemplaza solo donde el validador corrigió el stock.
      Un día sin Corte 3 todavía no suma SO ni cambia el stock: el avance del día dentro de los cortes se ve en Ventas por corte. */
-  if (Array.isArray(campos) && Array.isArray(rows)) {
+  const hayBD = Array.isArray(campos) && Array.isArray(rows), posBD = new Set();
+  if (hayBD) {
     const ix = n => campos.indexOf(n), so = new Map(), sk = new Map();
     rows.forEach(r => {
       const g = n => ix(n) < 0 ? '' : r[ix(n)];
       const fecha = String(g('fecha')).slice(0, 10), pos = String(g('pos_vv') ?? '').trim();
-      if (!fecha || !pos || (hastaV && fecha <= hastaV)) return;
+      if (!fecha || !pos) return;
+      posBD.add(kPos(String(g('account_vv') ?? '').trim(), pos));
       const corte = parseInt(String(g('corte')).replace(/\D/g, '')) || 0; if (corte !== 3) return;
+      const soOk = !(hastaV && fecha <= hastaV);
       const acc = String(g('account_vv') ?? '').trim().toUpperCase(), modelo = String(g('group_model') ?? '').trim();
       const base = { fecha, k: kPos(acc, pos), acc, pos, zone: String(g('zone') ?? '').trim(), accInt: String(g('account_int') ?? '').trim().toUpperCase(), modelo };
       const pro = String(g('user_vw_pro') ?? '').trim().replace(/\.0+$/, '');
       const ks = fecha + '|' + base.k + '|' + norm(modelo) + '|' + kPro(pro), xs = so.get(ks);
-      if (!xs || corte > xs.corte) so.set(ks, { ...base, pro, corte, q: num(g('so')), fu: 'reportado BD (Corte 3)' });
+      if (soOk && (!xs || corte > xs.corte)) so.set(ks, { ...base, pro, corte, q: num(g('so')), fu: 'reportado BD (Corte 3)' });
       const kk = fecha + '|' + base.k + '|' + norm(modelo), xk = sk.get(kk), skv = num(g('sk'));
       if (!xk || corte > xk.corte || (corte === xk.corte && skv > xk.q)) sk.set(kk, { ...base, corte, q: skv, fu: 'reportado BD (Corte 3)' });
     });
     so.forEach(x => { if (x.q) { SO.push(x); INFO.nBD++; } });
+    /* SK de validado.js: reemplaza al reportado solo donde el validador lo corrigió (oficial, calculado o a mano);
+       "validado" y "sin_base" son iguales a lo reportado. POS que no están en la cobertura ni en la BD no se agregan. */
+    vsk.forEach(x => { if (x.fu === 'validado' || x.fu === 'sin_base') return; if (!COB.has(x.k) && !posBD.has(x.k)) return;
+      sk.set(x.fecha + '|' + x.k + '|' + norm(x.modelo), x); });
     sk.forEach(x => SK.push(x));
-  }
+  } else vsk.forEach(x => SK.push(x));   // sin BD: solo lo que trae validado.js
   SO.forEach(r => r.g = geoDe(r.k, r)); SK.forEach(r => r.g = geoDe(r.k, r));
 }
 
@@ -367,7 +377,7 @@ function pintarFuente(C) {
   if (!INFO.hayV) { $('fuente').innerHTML = '<div class="fuente warn"><b>No encontré validado.js.</b> Se muestra lo reportado en la BD (último corte de cada día). Genéralo en el validador y súbelo a GitHub para ver el SO y SK corregidos.</div>'; return; }
   const of = Object.entries(INFO.cob).map(([a, c]) => `${a} ${fCorta(c.hasta).slice(0, 5)}`).join(' · ') || '—';
   const conBD = C.so.some(r => r.fu !== undefined && String(r.fu).startsWith('reportado BD'));
-  $('fuente').innerHTML = `<div class="fuente">SO y SK de <b>validado.js</b> (generado ${esc(INFO.gen)}) hasta el <b>${fCorta(INFO.hastaV)}</b> · oficial hasta: ${esc(of)}, lo demás va con lo reportado en el Corte 3.` +
+  $('fuente').innerHTML = `<div class="fuente">SK = Corte 3 reportado en la BD, con las correcciones del validador. SO de <b>validado.js</b> (generado ${esc(INFO.gen)}) hasta el <b>${fCorta(INFO.hastaV)}</b> · oficial hasta: ${esc(of)}, lo demás va con lo reportado en el Corte 3.` +
     (C.D > INFO.hastaV ? ` Desde el <b>${fCorta(sigDia(INFO.hastaV)).slice(0, 5)}</b> se usa el <b>Corte 3</b> reportado en la BD${conBD ? '' : ' (todavía no hay Corte 3 en esos días)'}; un día sin Corte 3 no suma SO ni cambia el stock.` : '') + '</div>';
 }
 
