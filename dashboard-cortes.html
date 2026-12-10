@@ -324,7 +324,8 @@ function prepararCobertura() {
 }
 
 /* Ventas (Sheet BD vía Apps Script) */
-const enriquecer = o => { o.proK = kPro(o.pro); o.region = regionDe(o.zone); o.grupo = grupoDe(o.accInt); o.posK = kPos(o.zone, o.accVv, o.pos); return o; };
+/* account_int vacío (POS del oficial que no está en la cobertura ni en la BD): se usa el account_vv */
+const enriquecer = o => { if (!String(o.accInt ?? '').trim()) o.accInt = String(o.accVv ?? '').toUpperCase(); o.proK = kPro(o.pro); o.region = regionDe(o.zone); o.grupo = grupoDe(o.accInt); o.posK = kPos(o.zone, o.accVv, o.pos); return o; };
 /* Los cortes son ACUMULADOS POR PROMOTOR: el Corte 2 de un promotor trae todo lo que vendió hasta ese momento (incluye su Corte 1) y el Corte 3 es su total del día.
    Por eso, con "Todos los cortes", el SO de cada promotor y modelo es el de su último corte cargado ese día (no se suman los cortes).
    El SK es uno solo por POS y modelo (el formulario carga un SK por POS, aunque haya dos promotores): en cada corte se queda un único valor. */
