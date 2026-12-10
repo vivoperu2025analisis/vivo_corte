@@ -251,6 +251,7 @@ let CES = null;          // pestaña CESES normalizada
 let T_USER = new Map();  // DNI (8 dígitos, texto) -> {vw, idur, nombre, ps}
 let ZONA_SUP = new Map();// norm(supervisor) -> zona (según Nueva Cobertura)
 let DQ = { dniAjust: [] };
+let MSUP = [];           // filas de supervisor cuya meta se sumó como Open a un POS que ya tenía otra fila
 let SIN_CODIGO = { pro: [], sup: [] };
 let UBI = { id: new Map(), ap: new Map(), dep: new Map(), vv: new Map() };   // v_pos: id_vv / (cuenta|POS) / departamento -> región y distrito
 const TZ = 'America/Lima';
@@ -365,9 +366,16 @@ async function cargarCobertura(input) {
                    temporal: getCol(f, ['Cobertura Temporal']), noCons: esNoConsiderar(getCol(f, ['Cobertura Temporal'])) });
     });
     if (!filas.length) throw new Error('No se encontraron filas válidas.');
-    /* filas Status_coverage = Supervisor: entran como POS Open solo si ese POS (zona + cuenta + POS) no tiene ya otra fila; así no se duplica meta ni HC */
+    /* filas Status_coverage = Supervisor:
+       · si el POS (zona + cuenta + POS) no tiene otra fila, entra como POS Open (con su meta y su HC);
+       · si el POS ya tiene otra fila, NO se crea otro POS ni se suma HC, pero su meta (HC_Tg) SÍ se suma al POS como cupo Open.
+         Antes esa meta se perdía (ej. Estilos Jaen: promotor con meta 0 en una ruta + fila de supervisor con meta 10 en otra). */
     const kz = f => [f.zone, f.acc, f.pos].join('|'), conFila = new Set(filas.map(kz));
-    filasSup.forEach(f => { if (!conFila.has(kz(f))) { filas.push({ ...f, deSupervisor: true }); sups++; } });
+    MSUP = [];
+    filasSup.forEach(f => {
+      if (!conFila.has(kz(f))) { filas.push({ ...f, deSupervisor: true }); sups++; return; }
+      if (f.tg) { filas.push({ ...f, deSupervisor: true, soloMeta: true, hcPlan: 0, hcReal: 0 }); MSUP.push({ zone: f.zone, acc: f.acc, pos: f.pos, tg: f.tg, ruta: f.ruta }); }
+    });
     COB = filas; armarBloques();
     ZONA_SUP = new Map(); filas.forEach(f => { if (!ZONA_SUP.has(norm(f.sup))) ZONA_SUP.set(norm(f.sup), f.zone); });
 
@@ -402,7 +410,7 @@ async function cargarCobertura(input) {
       });
       msgCes = ` · ${CES.length} filas de ceses`;
     }
-    setEstado('e-cv', `✓ ${file.name}: ${filas.length} filas de POS (${sups} POS atendidos por supervisor incluidos como Open; ${filasSup.length - sups} repetidos omitidos) · ${omitidas} vacías omitidas${msgSup}${msgCes}`, 'ok');
+    setEstado('e-cv', `✓ ${file.name}: ${filas.length - MSUP.length} filas de POS (${sups} POS atendidos por supervisor incluidos como Open; ${filasSup.length - sups} filas de supervisor en POS que ya tenían otra fila: ${MSUP.length} con meta, sumada como Open) · ${omitidas} vacías omitidas${msgSup}${msgCes}`, 'ok');
   } catch (err) { COB = null; BLOQUES = null; CES = null; SUPS = []; setEstado('e-cv', '✕ ' + err.message, 'err'); }
   input.value = '';
   actualizarVistaPrevia(); refrescarAnalisis();
@@ -610,6 +618,7 @@ function actualizarVistaPrevia() {
     const supZ = {}; BLOQUES.forEach(b => { (supZ[b.sup] = supZ[b.sup] || new Set()).add(b.zone); });
     const supMulti = Object.entries(supZ).filter(([, z]) => z.size > 1).map(([s, z]) => `${s} (${[...z].join(', ')})`);
     if (supMulti.length) avisos.push({ tipo: 'warn', t: `Supervisores en más de una zona: ${supMulti.join('; ')}` });
+    if (MSUP.length) avisos.push({ tipo: 'warn', t: `Meta de filas de supervisor sumada como Open en ${MSUP.length} POS que ya tenían otra fila (antes se perdía): ${MSUP.map(m => `${m.pos} [${m.zone}, ${m.acc}] +${fmtN(m.tg)}`).join(', ')}.` });
     const ncFilas = COB.filter(f => f.noCons).length;
     if (ncFilas) { const ncB = BLOQUES.filter(b => b.filas === b.filasNC).length; avisos.push({ tipo: 'warn', t: `Cobertura Temporal = "No considerar": ${ncFilas} filas (${ncB} POS completos) no irán en el datos.js: ${BLOQUES.filter(b => b.filasNC).map(b => `${b.pos} [${b.zone}]`).join(', ')}.` }); }
     VALID = calcularValidaciones();
