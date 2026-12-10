@@ -126,11 +126,11 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
     <div class="tw"><table id="t-ms"></table></div>
   </div>
   <div class="pane" id="p-detalle">
-    <p class="hint">Un POS por fila (account_vv + POS). CV_p = HC planeado del POS (HC_Plan) · CV_r = HC real (HC_Real): un promotor de ruta suma su fracción en cada POS, así el total da promotores. Promotores con primer apellido y primer nombre. SK = último stock hasta la fecha elegida.</p>
+    <p class="hint">Un POS por fila (account_vv + POS). CV_p = HC planeado del POS (HC_Plan) · CV_r = HC real (HC_Real): un promotor de ruta suma su fracción en cada POS, así el total da promotores. Promotores con primer apellido y primer nombre. SK = stock de la fecha más reciente con stock (hasta la fecha elegida).</p>
     <div class="tw" style="max-height:720px"><table id="t-det"></table></div>
   </div>
   <div class="pane" id="p-bd">
-    <div class="fuente" style="line-height:1.8"><b>Excel BD</b> (solo analistas y especialistas): mismo formato que el reporte anterior — archivo <code>reporte_mensual_vivo_AAAA-MM-DD.xls</code> con las hojas <b>Reporte</b> (una fila por POS × modelo × atributo SO/SK, sin ceros) y <b>Detalle diario</b> (POS × modelo). Es un reporte <b>del día</b>: SO, A/R y Detalle diario son solo de la fecha elegida; SK = stock a esa fecha; Cuota = cuota del mes. Usa la fecha y los filtros de arriba, y los mismos datos de esta página (validado.js primero, después el Corte 3 de la BD).</div>
+    <div class="fuente" style="line-height:1.8"><b>Excel BD</b> (solo analistas y especialistas): mismo formato que el reporte anterior — archivo <code>reporte_mensual_vivo_AAAA-MM-DD.xls</code> con las hojas <b>Reporte</b> (una fila por POS × modelo × atributo SO/SK, sin ceros) y <b>Detalle diario</b> (POS × modelo). SO y A/R = <b>acumulado del mes</b> hasta la fecha elegida; Detalle diario = una fila por día del mes; SK = stock de la <b>fecha más reciente</b>; Cuota = cuota del mes. Usa la fecha y los filtros de arriba, y los mismos datos de esta página (validado.js primero, después el Corte 3 de la BD).</div>
     <div class="kpis" id="bd-kpis"></div>
     <div class="filters" style="align-items:center">
       <button class="xbtn" onclick="exportarBD()">⬇ Descargar Excel BD (.xls)</button>
@@ -326,9 +326,10 @@ function calcular() {
   leerF();
   const D = F.fecha, ini = D.slice(0, 8) + '01', dm = diasMes(D), dia = +D.slice(8, 10), factor = dm / dia;
   const so = SO.filter(r => r.fecha >= ini && r.fecha <= D && geoOk(r.g) && modOk(r.modelo));
-  /* SK actual: el último valor de cada POS y modelo hasta la fecha elegida */
+  /* SK actual: solo el stock de la fecha más reciente con stock hasta la fecha elegida (no se arrastra stock de días anteriores) */
+  const fechaSk = SK.reduce((mx, r) => r.fecha <= D && r.fecha > mx ? r.fecha : mx, '');
   const ult = new Map();
-  SK.forEach(r => { if (r.fecha > D || !geoOk(r.g) || !modOk(r.modelo)) return; const k = r.k + '|' + norm(r.modelo), x = ult.get(k); if (!x || r.fecha > x.fecha) ult.set(k, r); });
+  SK.forEach(r => { if (r.fecha !== fechaSk || !geoOk(r.g) || !modOk(r.modelo)) return; const k = r.k + '|' + norm(r.modelo), x = ult.get(k); if (x) x.q += r.q; else ult.set(k, { ...r }); });
   const sk = [...ult.values()].filter(r => r.q);
   /* POS del reporte: los de la cobertura con los filtros + los que tienen SO o SK aunque no estén en la cobertura */
   const pos = new Map(); COB.forEach(c => { if (geoOk(c)) pos.set(c.k, c); }); so.forEach(r => pos.set(r.k, r.g)); sk.forEach(r => pos.set(r.k, r.g));
@@ -336,7 +337,7 @@ function calcular() {
   const modelos = [...new Set(so.map(r => r.modelo))].map(m => [m, so.filter(r => r.modelo === m).reduce((s, r) => s + r.q, 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
   const modelosSk = [...new Set(sk.map(r => r.modelo))].map(m => [m, sk.filter(r => r.modelo === m).reduce((s, r) => s + r.q, 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
   const canales = GRUPOS.filter(g => P.some(p => p.grupo === g));
-  return { D, ini, dm, dia, factor, so, sk, P, modelos, modelosSk, canales };
+  return { D, ini, dm, dia, factor, so, sk, fechaSk, P, modelos, modelosSk, canales };
 }
 /* agrupa por una llave de POS: SO total, SO por canal y por modelo, cuota total y por canal, SK */
 function agrupar(C, keyFn) {
@@ -357,8 +358,8 @@ function render() {
   const kp = (v, l, c) => `<div class="kpi ${c || ''}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
   $('kpis').innerHTML = kp(fmt(tSo), 'SO del mes', 'so') + kp(fmt(tCu), 'Cuota del mes') + kp(Number.isFinite(ar) ? Math.round(ar * 100) + '%' : '—', 'A/R', cls(ar)) +
     kp(Number.isFinite(ar) ? Math.round(ar * C.factor * 100) + '%' : '—', 'Proyección fin de mes', cls(ar * C.factor)) + kp(`${C.dia} / ${C.dm}`, 'Día del mes') +
-    kp(fmt(tSk), 'Stock actual') + kp(C.P.length, 'POS') + kp(conVenta, 'POS con venta') + kp(`${(Math.round(cvR * 10) / 10).toLocaleString('es-PE')} / ${(Math.round(cvP * 10) / 10).toLocaleString('es-PE')}`, 'CV_r / CV_p');
-  $('fstatus').innerHTML = `Mes <b>${C.D.slice(0, 7)}</b> hasta el <b>${fCorta(C.D)}</b><br><b>${C.so.length}</b> filas de SO · <b>${C.sk.length}</b> POS × modelo con stock`;
+    kp(fmt(tSk), 'Stock al ' + (C.fechaSk ? fCorta(C.fechaSk).slice(0, 5) : '—')) + kp(C.P.length, 'POS') + kp(conVenta, 'POS con venta') + kp(`${(Math.round(cvR * 10) / 10).toLocaleString('es-PE')} / ${(Math.round(cvP * 10) / 10).toLocaleString('es-PE')}`, 'CV_r / CV_p');
+  $('fstatus').innerHTML = `Mes <b>${C.D.slice(0, 7)}</b> hasta el <b>${fCorta(C.D)}</b><br><b>${C.so.length}</b> filas de SO · <b>${C.sk.length}</b> POS × modelo con stock al <b>${fCorta(C.fechaSk)}</b>`;
   pintarFuente(C);
   renderCanal(C); renderModelo(C); renderDetalle(C); renderDiario(C); renderPromotor(C); if (ES_BD) renderBD(C);
 }
@@ -477,10 +478,10 @@ function renderDiario(C) {
 /* ══════════ BD: Excel con el formato del reporte anterior (solo analistas y especialistas) ══════════
    Hoja "Reporte": Región, Zona, account, account_int, account_vv, channel, POS, CV_p, CV_r, DNI1, User1, DNI2, User2, SO, Cuota, A/R, SK, Atributo, modelo, qty
    (una fila por POS × modelo × atributo SO/SK, solo cuando qty > 0) · Hoja "Detalle diario": fecha, Región, Zona, account, account_int, account_vv, channel_, POS, model, qty.
-   Reporte DIARIO: el SO (columna SO, filas Atributo=SO, A/R y Detalle diario) es solo el del día elegido; SK = último stock hasta ese día; Cuota = cuota del mes. */
+   Reporte MENSUAL: el SO (columna SO, filas Atributo=SO, A/R y Detalle diario) es el acumulado del mes hasta el día elegido; SK = stock de la fecha más reciente; Cuota = cuota del mes. */
 const CANAL_BD = { ENTEL: 'Tpf', CLARO: 'Claro', RETAIL: 'Retail', OM: 'OM' };
 function datosBD(C) {
-  const soDia = C.so.filter(r => r.fecha === C.D);
+  const soDia = C.so;   // SO de todos los días del mes hasta la fecha elegida (ya filtrado)
   const ordenMod = rs => { const t = new Map(); rs.forEach(r => t.set(r.modelo, (t.get(r.modelo) || 0) + r.q)); return [...t.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]); };
   const L = filasDetalle({ ...C, so: soDia }), mods = [...new Set([...ordenMod(soDia), ...C.modelosSk])];
   const dni = cod => DNI_MAP.get(kPro(cod)) || '';
