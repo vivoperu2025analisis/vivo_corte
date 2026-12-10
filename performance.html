@@ -79,7 +79,7 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
 
 <div class="topbar">
   <div class="brand"><div class="dot off" id="dot"></div> VIVO — Performance y Stock</div>
-  <div class="top-right"><span id="upd">Sin datos</span><button class="btn" id="btn-act" onclick="cargar(false)" style="display:none">Actualizar</button><button class="btn" id="btn-salir" onclick="salir()" style="display:none">Salir</button></div>
+  <div class="top-right"><span id="upd">Sin datos</span><button class="btn" id="btn-act" onclick="actualizar()" style="display:none">Actualizar</button><button class="btn" id="btn-salir" onclick="salir()" style="display:none">Salir</button></div>
 </div>
 <div class="hero">
   <h1>Performance <span>y stock del mes</span></h1>
@@ -307,6 +307,26 @@ function prepararVentas(campos, rows) {
   SO.forEach(r => r.g = geoDe(r.k, r)); SK.forEach(r => r.g = geoDe(r.k, r));
 }
 
+const JS_RECARGA = ['datos.js', 'validado.js'];
+
+/* ══════════ BOTÓN ACTUALIZAR ══════════
+   Antes solo volvía a leer la BD (Sheet): datos.js y validado.js quedaban como al abrir la página, así que un validado.js
+   o un datos.js nuevo subido a GitHub no se veía hasta recargar todo. Ahora también se vuelven a bajar esos archivos. */
+function recargarJs(nombres) {
+  return Promise.all(nombres.map(n => new Promise(res => {
+    const s = document.createElement('script'); s.src = n + '?v=' + Date.now();
+    const fin = () => { clearTimeout(t); res(); }, t = setTimeout(fin, 15000);
+    s.onload = fin; s.onerror = fin; document.head.appendChild(s);
+  })));
+}
+let ACTUALIZANDO = false;
+async function actualizar(silencioso) {
+  if (ACTUALIZANDO || !PIN) return; ACTUALIZANDO = true;
+  const b = $('btn-act'); if (!silencioso) { b.disabled = true; b.textContent = 'Actualizando…'; }
+  try { await recargarJs(JS_RECARGA); await cargar(false); }
+  finally { ACTUALIZANDO = false; b.disabled = false; b.textContent = 'Actualizar'; }
+}
+
 /* ══════════ ACCESO Y CARGA ══════════ */
 async function entrar(guardado) {
   const p = guardado || $('pin').value.trim();
@@ -330,7 +350,7 @@ async function cargar(primera) {
     $('upd').textContent = `${j.usuario || ''}${j.puesto ? ' · ' + j.puesto : ''} · Actualizado ${new Date().toLocaleTimeString('es-PE', { timeZone: TZ })}`;
     if (!$('f-fecha').value) $('f-fecha').value = fechaInicial();
     poblarFiltros(); render();
-    if (!timer && AUTO_REFRESH_SECONDS > 0) timer = setInterval(() => { if (PIN) cargar(false); }, AUTO_REFRESH_SECONDS * 1000);
+    if (!timer && AUTO_REFRESH_SECONDS > 0) timer = setInterval(() => actualizar(true), AUTO_REFRESH_SECONDS * 1000);
   } catch (e) {
     console.error(e); $('dot').classList.add('off');
     if ($('app').style.display === 'block') $('upd').textContent = 'Sin conexión — mostrando lo último cargado';
