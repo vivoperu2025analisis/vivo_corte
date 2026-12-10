@@ -815,7 +815,7 @@ function armarFilas() {
         rows.push({
           fecha, corte,
           user_vw_sup: b.sup, user_vw_pro: c.cod,
-          zone: b.zone, account_vv: b.acc, account_int: grupoDe(b.accInt || b.acc), pos_vv: b.pos,
+          zone: b.zone, account_vv: b.acc, account_int: b.accInt, pos_vv: b.pos,
           group_model: m, so, sk: stock,
           tg: poner ? c.tg : '',
           tg_day: poner ? Math.ceil(c.tg / dias) : ''
