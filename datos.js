@@ -1,6 +1,6 @@
-/* Generado por analista.html el 2026-12-07 16:54 (hora Lima) desde la pestaña "Nueva Cobertura". No editar a mano. Sin DNI. Con primer apellido y primer nombre (nomPro), meta de cada promotor (tgPro), CV del POS (cvP = HC_Plan, cvR = HC_Real), HC_Real de cada promotor (hcPro) y meta de los cupos Open (tgOpen). */
+/* Generado por analista.html el 2026-12-10 14:12 (hora Lima) desde la pestaña "Nueva Cobertura". No editar a mano. Sin DNI. Con primer apellido y primer nombre (nomPro), meta de cada promotor (tgPro), CV del POS (cvP = HC_Plan, cvR = HC_Real), HC_Real de cada promotor (hcPro) y meta de los cupos Open (tgOpen). */
 window.DATOS_VIVO = {
- "generado": "2026-12-07 16:54",
+ "generado": "2026-12-10 14:12",
  "filas": [
   {"sup":"Supervisor 778","zone":"Center 1","acc":"CLARO","accInt":"CLARO","pos":"Cac Huancayo","pro":["1505"],"nomSup":"Gutierrez, Betzabeth","nomPro":["García Marian"],"tgPro":[40],"tg":40,"tgOpen":0,"cvP":1,"cvR":1,"hcPro":[1]},
   {"sup":"Supervisor 778","zone":"Center 1","acc":"CLARO","accInt":"RETAIL","pos":"Cell Shop_D.Hyo","pro":["1489"],"nomSup":"Gutierrez, Betzabeth","nomPro":["Silva Steven"],"tgPro":[0],"tg":9,"tgOpen":9,"cvP":0.236111,"cvR":0.111111,"hcPro":[0.111111]},
