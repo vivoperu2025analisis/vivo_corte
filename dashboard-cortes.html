@@ -271,8 +271,8 @@ const APPS_URL = 'https://script.google.com/macros/s/AKfycbx2cIal-i0_Sw7yrGxrcMg
 const AUTO_REFRESH_SECONDS = 600;
 const MAX_BASE = 15;           // días máximos entre el SK oficial (domingo) y la fecha que se revisa — igual que el validador
 const TZ = 'America/Lima';
-const GRUPOS = ['ENTEL', 'CLARO', 'RETAIL', 'OM'];       // account_int: ENTEL / CLARO / RETAIL / todo lo demás = OM
-const COLORES = { ENTEL: '#4fc3f7', CLARO: '#ff8a80', RETAIL: '#7bd389', OM: '#ffa94d' };
+const GRUPOS = ['ENTEL', 'CLARO', 'OM'];       // Account_ sale del account_vv: ENTEL → ENTEL, CLARO → CLARO, todo lo demás = OM
+const COLORES = { ENTEL: '#4fc3f7', CLARO: '#ff8a80', OM: '#ffa94d' };
 
 /* ══════════ AUXILIARES ══════════ */
 const $ = id => document.getElementById(id);
@@ -309,7 +309,7 @@ function prepararCobertura() {
     const tgPro = pro.map((_, i) => { const v = Array.isArray(f.tgPro) ? f.tgPro[i] : undefined; return v === undefined || v === null ? (pro.length === 1 ? num(f.tg) : 0) : num(v); });
     const r = { sup: f.sup, nomSup: f.nomSup || '', zone: f.zone, region: regionDe(f.zone), accVv: String(f.acc || '').toUpperCase(), accInt: String(f.accInt || f.acc || '').toUpperCase(),
       pos: f.pos, posK: kPos(f.zone, f.acc, f.pos), pro, tgPro, nomPro: (Array.isArray(f.nomPro) ? f.nomPro : []).map(nomBonito) };
-    r.grupo = grupoDe(r.accInt);
+    r.grupo = grupoDe(r.accVv);
     r.hcPro = Array.isArray(f.hcPro) ? pro.map((_, i) => num(f.hcPro[i])) : null;   // HC_Real de cada promotor en el POS (datos.js nuevo)
     r.cvPv = f.cvP !== undefined ? num(f.cvP) : null;
     r.tgOpen = f.tgOpen !== undefined ? num(f.tgOpen) : (pro.length ? 0 : num(f.tg));   // meta de los cupos Open del POS                               // CV_p del POS = suma de HC_Plan
@@ -328,7 +328,7 @@ function prepararCobertura() {
 
 /* Ventas (Sheet BD vía Apps Script) */
 /* account_int vacío (POS del oficial que no está en la cobertura ni en la BD): se usa el account_vv */
-const enriquecer = o => { if (!String(o.accInt ?? '').trim()) o.accInt = String(o.accVv ?? '').toUpperCase(); o.proK = kPro(o.pro); o.region = regionDe(o.zone); o.grupo = grupoDe(o.accInt); o.posK = kPos(o.zone, o.accVv, o.pos); return o; };
+const enriquecer = o => { if (!String(o.accInt ?? '').trim()) o.accInt = String(o.accVv ?? '').toUpperCase(); o.proK = kPro(o.pro); o.region = regionDe(o.zone); o.grupo = grupoDe(o.accVv); o.posK = kPos(o.zone, o.accVv, o.pos); return o; };
 /* Los cortes son ACUMULADOS POR PROMOTOR: el Corte 2 de un promotor trae todo lo que vendió hasta ese momento (incluye su Corte 1) y el Corte 3 es su total del día.
    Por eso, con "Todos los cortes", el SO de cada promotor y modelo es el de su último corte cargado ese día (no se suman los cortes).
    El SK es uno solo por POS y modelo (el formulario carga un SK por POS, aunque haya dos promotores): en cada corte se queda un único valor. */
@@ -496,7 +496,7 @@ function opts(sel, lista, todos) {
   sel.innerHTML = `<option value="">${todos}</option>` + lista.map(x => `<option>${esc(x)}</option>`).join('');
   if (lista.includes(prev)) sel.value = prev;
 }
-/* Los desplegables se acotan entre sí: región → Account_ (CLARO/ENTEL/RETAIL/OM) → account_int → account_vv → zona → POS / promotor. */
+/* Los desplegables se acotan entre sí: región → Account_ (ENTEL/CLARO/OM, según account_vv) → account_int → account_vv → zona → POS / promotor. */
 function poblarFiltros() {
   leerFiltros();
   const base = [...COB.map(r => ({ region: r.region, zone: r.zone, grupo: r.grupo, accInt: r.accInt, accVv: r.accVv, pos: r.pos })), ...VENTAS.map(r => ({ region: r.region, zone: r.zone, grupo: r.grupo, accInt: r.accInt, accVv: r.accVv, pos: r.pos }))];
@@ -593,7 +593,7 @@ function renderResumen(v, cob) {
 }
 
 function apilado(items, claveX, valor) {          // { x: {ENTEL:n,...} }
-  const m = {}; items.forEach(r => { const x = claveX(r); if (!x) return; (m[x] = m[x] || { ENTEL: 0, CLARO: 0, RETAIL: 0, OM: 0 })[r.grupo] += valor(r); });
+  const m = {}; items.forEach(r => { const x = claveX(r); if (!x) return; (m[x] = m[x] || { ENTEL: 0, CLARO: 0, OM: 0 })[r.grupo] += valor(r); });
   return m;
 }
 function dibujar(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
@@ -615,7 +615,7 @@ function graficos(v, cob) {
   vc.forEach(r => { if (!r.corte) return; const k = r.posK + '|' + norm(r.modelo) + '|' + r.proK, x = acc.get(k) || { grupo: r.grupo, c: {} }; x.c[r.corte] = (x.c[r.corte] || 0) + r.so; acc.set(k, x); });
   acc.forEach(x => { let prev = 0; [1, 2, 3].forEach(c => { if (x.c[c] === undefined) return; inc.push({ grupo: x.grupo, corte: c, so: Math.max(0, x.c[c] - prev) }); prev = x.c[c]; }); });
   const mCor = apilado(inc, r => 'Corte ' + r.corte, r => r.so);
-  ['Corte 1', 'Corte 2', 'Corte 3'].forEach(c => { if (!mCor[c]) mCor[c] = { ENTEL: 0, CLARO: 0, RETAIL: 0, OM: 0 }; });
+  ['Corte 1', 'Corte 2', 'Corte 3'].forEach(c => { if (!mCor[c]) mCor[c] = { ENTEL: 0, CLARO: 0, OM: 0 }; });
   dibujar('c-corte', stack(['Corte 1', 'Corte 2', 'Corte 3'], mCor));
 
   /* Modelo: todos, ordenados por SO (la altura crece con la cantidad de modelos) */
@@ -626,12 +626,13 @@ function graficos(v, cob) {
     options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: leg, datalabels: { anchor: 'end', align: 'end', color: '#0d1540', font: { weight: '700', size: 10 }, formatter: x => fmt(x) } }, scales: { x: { beginAtZero: true, grid: { color: '#eaeefc' } }, y: { grid: { display: false } } } }, plugins: [ChartDataLabels] });
 
   /* Avance por cuenta: en la MISMA columna van el SO y la diferencia que falta para llegar a la meta (SO + diferencia = meta) */
-  /* Se dibuja dos veces: izquierda por Account_ (ENTEL/CLARO/RETAIL/OM), derecha por account_int */
+  /* Se dibuja dos veces: izquierda por Account_ (ENTEL/CLARO/OM según account_vv), derecha por account_int */
   const avance = (id, keys, soM, tgM) => dibujar(id, { type: 'bar', data: { labels: keys.map(x => [x, 'meta ' + fmt(tgM[x] || 0)]), datasets: [
       { label: 'SO', data: keys.map(x => soM[x] || 0), backgroundColor: '#1e46e6', borderRadius: 5, maxBarThickness: 70, stack: 'a' },
-      { label: 'Diferencia (falta para la meta)', data: keys.map(x => Math.max(0, (tgM[x] || 0) - (soM[x] || 0))), backgroundColor: '#c9d1ff', borderRadius: 5, maxBarThickness: 70, stack: 'a' }] },
-    options: { maintainAspectRatio: false, plugins: { legend: leg, datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'center', align: 'center', color: c => c.datasetIndex === 0 ? '#fff' : '#0d1540', font: { weight: '700', size: 11 }, formatter: x => fmt(x) },
-      tooltip: { callbacks: { footer: its => { const g = keys[its[0].dataIndex], s = soM[g] || 0, t = tgM[g] || 0; return `Meta del día: ${fmt(t)}` + (s > t ? ` · superó la meta por ${fmt(s - t)}` : ''); } } } },
+      { label: 'Diferencia (falta para la meta)', data: keys.map(x => Math.max(0, (tgM[x] || 0) - (soM[x] || 0))), backgroundColor: 'rgba(0,0,0,0)', borderColor: '#1e46e6', borderWidth: 2, borderSkipped: 'bottom', borderRadius: 5, maxBarThickness: 70, stack: 'a' }] },
+    options: { maintainAspectRatio: false, plugins: { legend: leg, datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'center', align: 'center', color: c => c.datasetIndex === 0 ? '#fff' : '#0d1540',
+        backgroundColor: c => c.datasetIndex === 0 ? '#1e46e6' : null, borderRadius: 4, padding: { top: 2, bottom: 2, left: 6, right: 6 }, font: { weight: '700', size: 11 }, formatter: x => fmt(x) },
+      tooltip: { callbacks: { title: its => keys[its[0].dataIndex], footer: its => { const g = keys[its[0].dataIndex], s = soM[g] || 0, t = tgM[g] || 0; return `Meta del día: ${fmt(t)}` + (s > t ? ` · superó la meta por ${fmt(s - t)}` : ''); } } } },
       scales: { y: { stacked: true, beginAtZero: true, grid: { color: '#eaeefc' } }, x: { stacked: true, grid: { display: false }, ticks: { autoSkip: false } } } }, plugins: [ChartDataLabels] });
   const soG = {}, tgG = {}; GRUPOS.forEach(gr => { soG[gr] = 0; tgG[gr] = 0; });
   v.forEach(r => soG[r.grupo] += sov(r)); cob.forEach(r => tgG[r.grupo] += metaDe(r));
