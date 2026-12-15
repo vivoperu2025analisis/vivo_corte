@@ -137,8 +137,10 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
       <div class="card"><h3>SO del mes por región</h3><div class="cv"><canvas id="c-region"></canvas></div></div>
       <div class="card"><h3>SO por día del mes</h3><div class="cv"><canvas id="c-dia"></canvas></div></div>
     </div>
-    <div class="card"><h3>SO del mes / SK actual por modelo</h3><div class="cv" id="h-modelo"><canvas id="c-modelo"></canvas></div></div>
-    <div class="card"><h3>SO del mes y SK actual por zona</h3><div class="cv" id="h-z" style="overflow-x:auto;height:360px"><div id="h-z-in" style="position:relative;height:100%"><canvas id="c-z"></canvas></div></div></div>
+    <div class="grid2">
+      <div class="card"><h3>SO del mes y SK actual por zona</h3><div class="cv" id="h-z"><canvas id="c-z"></canvas></div></div>
+      <div class="card"><h3>SO del mes / SK actual por modelo</h3><div class="cv" id="h-modelo"><canvas id="c-modelo"></canvas></div></div>
+    </div>
   </div>
   <div class="pane" id="p-canal">
     <div class="sec">Región × canal</div>
@@ -479,7 +481,7 @@ function renderGraf(C) {
   if (typeof Chart === 'undefined' || typeof ChartDataLabels === 'undefined') { setTimeout(() => renderGraf(VISTA), 150); return; }
   const leg = { display: true, position: 'top', labels: { boxWidth: 12, font: { size: 11 } } };
   const altoPx = (c, v) => { const y = c.chart.scales.y; return y ? Math.abs(y.getPixelForValue(0) - y.getPixelForValue(v)) : 99; };
-  const dl = { display: c => c.dataset.data[c.dataIndex] > 0 && altoPx(c, c.dataset.data[c.dataIndex]) >= 14, anchor: 'center', align: 'center', color: '#fff', font: { weight: '700', size: 10 }, formatter: x => fmt(x) };
+  const dl = { display: c => c.dataset.data[c.dataIndex] > 0 && altoPx(c, c.dataset.data[c.dataIndex]) >= 17, anchor: 'center', align: 'center', color: '#fff', font: { weight: '700', size: 12 }, formatter: x => fmt(x) };
   const stack = (labels, m) => ({ type: 'bar', data: { labels, datasets: GRUPOS_VV.map(gr => ({ label: gr, data: labels.map(l => (m[l] || {})[gr] || 0), backgroundColor: TONOS[gr].d, borderRadius: 3, maxBarThickness: 40 })) },
     options: { maintainAspectRatio: false, plugins: { legend: leg, datalabels: dl }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, grid: { color: '#eaeefc' } } } }, plugins: [ChartDataLabels] });
   const apilado = (items, clave) => { const m = {}; items.forEach(r => { const x = clave(r); if (!x) return; (m[x] = m[x] || { ENTEL: 0, CLARO: 0, OM: 0 })[grupoVV(r.g.acc)] += r.q; }); return m; };
@@ -500,7 +502,7 @@ function renderGraf(C) {
           offset: 2, color: c => c.datasetIndex === 0 ? '#fff' : '#0d1540',
           backgroundColor: c => c.datasetIndex === 0 ? dark[c.dataIndex] : '#fff',
           borderColor: c => c.datasetIndex === 1 ? dark[c.dataIndex] : null, borderWidth: c => c.datasetIndex === 1 ? 1 : 0,
-          borderRadius: 4, padding: { top: 2, bottom: 2, left: 6, right: 6 }, font: { weight: '700', size: 11 }, formatter: x => fmt(x) },
+          borderRadius: 4, padding: { top: 2, bottom: 2, left: 6, right: 6 }, font: { weight: '700', size: 13 }, formatter: x => fmt(x) },
         tooltip: { callbacks: { title: its => keys[its[0].dataIndex], footer: its => { const g = keys[its[0].dataIndex], s = soM[g] || 0, t = tgM[g] || 0;
           return `Cuota del mes: ${fmt(t)}` + (t > 0 ? ` · A/R ${Math.round(s / t * 100)}% · proyección ${Math.round(s / t * C.factor * 100)}%` : '') + (s > t ? ` · superó la cuota por ${fmt(s - t)}` : ''); } } } },
       scales: { y: { stacked: true, beginAtZero: true, grace: '8%', grid: { color: '#eaeefc' } }, x: { stacked: true, grid: { display: false }, ticks: { autoSkip: false } } } }, plugins: [ChartDataLabels, bordePunteado] });
@@ -526,19 +528,22 @@ function renderGraf(C) {
   const cfgDia = stack(dias, mDia); cfgDia.data.labels = dias.map(d => d.slice(8)); cfgDia.data.datasets.forEach(ds => ds.maxBarThickness = 26);
   dibujar('c-dia', cfgDia);
 
-  /* SO / SK por modelo */
-  const pm = {}; C.so.forEach(r => { (pm[r.modelo] = pm[r.modelo] || { so: 0, sk: 0 }).so += r.q; }); C.sk.forEach(r => { (pm[r.modelo] = pm[r.modelo] || { so: 0, sk: 0 }).sk += r.q; });
-  const me = Object.entries(pm).filter(e => e[0]).sort((a, b) => b[1].so - a[1].so || b[1].sk - a[1].sk);
-  $('h-modelo').style.height = Math.max(240, me.length * 44 + 70) + 'px';
-  dibujar('c-modelo', { type: 'bar', data: { labels: me.map(e => modCorto(e[0])), datasets: [{ label: 'SO del mes', data: me.map(e => e[1].so), backgroundColor: '#1e46e6', borderRadius: 5, maxBarThickness: 16 }, { label: 'SK al ' + (C.fechaSk ? fCorta(C.fechaSk).slice(0, 5) : '—'), data: me.map(e => e[1].sk), backgroundColor: '#1a6b3a', borderRadius: 5, maxBarThickness: 16 }] },
-    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: leg, datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'end', align: 'end', color: '#0d1540', font: { weight: '700', size: 10 }, formatter: x => fmt(x) } }, scales: { x: { beginAtZero: true, grace: '8%', grid: { color: '#eaeefc' } }, y: { grid: { display: false } } } }, plugins: [ChartDataLabels] });
 
-  /* SO y SK por zona */
-  const mZ = {}; C.so.forEach(r => { const z = r.g.zone; if (z) (mZ[z] = mZ[z] || { so: 0, sk: 0 }).so += r.q; }); C.sk.forEach(r => { const z = r.g.zone; if (z) (mZ[z] = mZ[z] || { so: 0, sk: 0 }).sk += r.q; });
+  /* SO y SK: zona (izquierda) y modelo (derecha), las dos en barras horizontales y con la misma altura */
+  const mZ = {}, pm = {};
+  C.so.forEach(r => { const z = r.g.zone; if (z) (mZ[z] = mZ[z] || { so: 0, sk: 0 }).so += r.q; (pm[r.modelo] = pm[r.modelo] || { so: 0, sk: 0 }).so += r.q; });
+  C.sk.forEach(r => { const z = r.g.zone; if (z) (mZ[z] = mZ[z] || { so: 0, sk: 0 }).sk += r.q; (pm[r.modelo] = pm[r.modelo] || { so: 0, sk: 0 }).sk += r.q; });
   const zonas = Object.keys(mZ).sort(ordZona);
-  $('h-z-in').style.width = Math.max($('h-z').clientWidth || 900, zonas.length * 64) + 'px';
-  dibujar('c-z', { type: 'bar', data: { labels: zonas, datasets: [{ label: 'SO del mes', data: zonas.map(z => mZ[z].so), backgroundColor: '#1e46e6', borderRadius: 4, maxBarThickness: 30 }, { label: 'SK actual', data: zonas.map(z => mZ[z].sk), backgroundColor: '#1a6b3a', borderRadius: 4, maxBarThickness: 30 }] },
-    options: { maintainAspectRatio: false, plugins: { legend: leg, datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'end', align: 'end', color: '#0d1540', font: { weight: '700', size: 10 }, formatter: x => fmt(x) } }, scales: { y: { beginAtZero: true, grace: '8%', grid: { color: '#eaeefc' } }, x: { grid: { display: false } } } }, plugins: [ChartDataLabels] });
+  const me = Object.entries(pm).filter(e => e[0]).sort((a, b) => b[1].so - a[1].so || b[1].sk - a[1].sk);
+  const altoSosk = Math.max(260, Math.max(zonas.length, me.length) * 46 + 80) + 'px';
+  $('h-z').style.height = $('h-modelo').style.height = altoSosk;
+  const sosk = (id, labels, filas) => dibujar(id, { type: 'bar', data: { labels, datasets: [
+      { label: 'SO del mes', data: filas.map(f => f.so), backgroundColor: '#1e46e6', borderRadius: 5, maxBarThickness: 18 },
+      { label: 'SK al ' + (C.fechaSk ? fCorta(C.fechaSk).slice(0, 5) : '—'), data: filas.map(f => f.sk), backgroundColor: '#9fb2f7', borderRadius: 5, maxBarThickness: 18 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: leg, datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'end', align: 'end', color: '#0d1540', font: { weight: '700', size: 13 }, formatter: x => fmt(x) } },
+      scales: { x: { beginAtZero: true, grace: '12%', grid: { color: '#eaeefc' } }, y: { grid: { display: false }, ticks: { autoSkip: false, font: { size: 12 } } } } }, plugins: [ChartDataLabels] });
+  sosk('c-z', zonas, zonas.map(z => mZ[z]));
+  sosk('c-modelo', me.map(e => modCorto(e[0])), me.map(e => e[1]));
 }
 
 /* ── Canal: región y supervisor × canal (TPF / RETAIL / …) ── */
