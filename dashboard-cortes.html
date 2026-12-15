@@ -147,6 +147,14 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
 
   <!-- ═══ RESUMEN ═══ -->
   <div class="pane on" id="p-resumen">
+    <div class="sec" id="sec-mes">Avance del mes (último corte de cada promotor por día, hasta la fecha elegida)</div>
+    <div class="kpis">
+      <div class="kpi so"><div class="v" id="k-mso">0</div><div class="l">SO del mes</div></div>
+      <div class="kpi"><div class="v" id="k-mtg">0</div><div class="l">Meta del mes</div></div>
+      <div class="kpi ok"><div class="v" id="k-mar">0%</div><div class="l">Avance del mes</div></div>
+      <div class="kpi"><div class="v" id="k-mex">0%</div><div class="l">Esperado a la fecha</div></div>
+    </div>
+    <div class="sec">Avance del día</div>
     <div class="kpis">
       <div class="kpi so"><div class="v" id="k-so">0</div><div class="l">Total SO</div></div>
       <div class="kpi"><div class="v" id="k-sk">0</div><div class="l">Stock total</div></div>
@@ -160,13 +168,6 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
     <div class="grid2">
       <div class="card"><h3>Avance por Account_ (SO + diferencia = meta del día)</h3><div class="cv"><canvas id="c-cuenta"></canvas></div></div>
       <div class="card"><h3>Avance por Account_int (SO + diferencia = meta del día)</h3><div class="cv" id="h-ai" style="overflow-x:auto"><div id="h-ai-in" style="position:relative;height:100%"><canvas id="c-accint"></canvas></div></div></div>
-    </div>
-    <div class="sec" id="sec-mes">Avance del mes (último corte de cada promotor por día, hasta la fecha elegida)</div>
-    <div class="kpis">
-      <div class="kpi so"><div class="v" id="k-mso">0</div><div class="l">SO del mes</div></div>
-      <div class="kpi"><div class="v" id="k-mtg">0</div><div class="l">Meta del mes</div></div>
-      <div class="kpi ok"><div class="v" id="k-mar">0%</div><div class="l">Avance del mes</div></div>
-      <div class="kpi"><div class="v" id="k-mex">0%</div><div class="l">Esperado a la fecha</div></div>
     </div>
     <div class="grid2">
       <div class="card"><h3>SO por región</h3><div class="cv"><canvas id="c-region"></canvas></div></div>
@@ -187,12 +188,19 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
 
   <!-- ═══ SEGUIMIENTO ═══ -->
   <div class="pane" id="p-seg">
+    <div class="subtabs"><button class="stab on" data-s="sup" onclick="irSeg('sup')">Supervisores y promotores</button><button class="stab" data-s="pos" onclick="irSeg('pos')">POS sin venta</button></div>
+    <div id="seg-pos" style="display:none">
+      <p class="hint" id="psv-hint"></p>
+      <div class="tw"><table><thead><tr><th>Región</th><th>Zona</th><th>Supervisor</th><th>Account_vv</th><th>POS</th><th>Promotor</th><th class="n">tg_day</th><th>Estado</th></tr></thead><tbody id="t-psv"></tbody></table></div>
+    </div>
+    <div id="seg-sup">
     <div class="secrow"><div class="sec">Supervisores que aún no cargan corte</div><button class="cbtn alt" onclick="copiarCortesTodo()">Copiar mensajes de todos (WhatsApp)</button></div>
     <p class="hint" id="sc-hint"></p>
     <div class="tw"><table><thead><tr><th>Supervisor</th><th>Zona</th><th>Estado</th><th class="n">Promotores</th><th class="n">Corte 1</th><th class="n">Corte 2</th><th class="n">Corte 3</th></tr></thead><tbody id="t-sc"></tbody></table></div>
     <div class="secrow"><div class="sec">Promotores que no han cargado venta</div><button class="cbtn alt" onclick="copiarTodo()">Copiar mensajes de todos (WhatsApp)</button></div>
     <p class="hint" id="seg-hint"></p>
     <div class="tw"><table><thead><tr><th>Supervisor</th><th>Zona</th><th class="n">Sin venta</th><th>Promotores</th><th></th></tr></thead><tbody id="t-sin"></tbody></table></div>
+    </div>
   </div>
 
   <!-- ═══ TOPS ═══ -->
@@ -273,6 +281,18 @@ const MAX_BASE = 15;           // días máximos entre el SK oficial (domingo) y
 const TZ = 'America/Lima';
 const GRUPOS = ['ENTEL', 'CLARO', 'OM'];       // Account_ sale del account_vv: ENTEL → ENTEL, CLARO → CLARO, todo lo demás = OM
 const COLORES = { ENTEL: '#4fc3f7', CLARO: '#ff8a80', OM: '#ffa94d' };
+/* Tonos de los gráficos de avance: oscuro = SO, claro = lo que falta (con borde punteado). RETAIL solo existe en account_int. */
+const TONOS = { ENTEL: { d: '#0a8fd6', l: '#d4effd' }, CLARO: { d: '#e5483c', l: '#ffe1de' }, RETAIL: { d: '#5f6368', l: '#e3e5e8' }, OM: { d: '#e8820c', l: '#ffead2' } };
+const tonoAI = ai => { const a = String(ai ?? '').trim().toUpperCase(); return TONOS[a] && a !== 'OM' ? a : 'OM'; };   // account_int: ENTEL / CLARO / RETAIL / lo demás = OM
+/* Dibuja el borde punteado de "lo que falta" (Chart.js no hace barras punteadas) */
+const bordePunteado = { id: 'bordePunteado', afterDatasetDraw(chart, args) {
+  if (args.index !== 1 || !chart.config.options.punteado) return;
+  const ctx = chart.ctx, cols = chart.config.options.punteado;
+  args.meta.data.forEach((el, i) => { if (!(chart.data.datasets[1].data[i] > 0)) return;
+    const { x, y, base, width } = el.getProps(['x', 'y', 'base', 'width'], true);
+    ctx.save(); ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeStyle = cols[i];
+    ctx.strokeRect(x - width / 2 + 1, y + 1, width - 2, base - y - 1); ctx.restore(); });
+} };
 
 /* ══════════ AUXILIARES ══════════ */
 const $ = id => document.getElementById(id);
@@ -554,7 +574,7 @@ function render() {
   $('fstatus').innerHTML = (FALTA_BD.length ? `<span style="color:var(--bad);font-weight:700">⚠ En la hoja BD no encontré la columna ${FALTA_BD.join(', ')}: el encabezado debe llamarse exactamente así.</span><br>` : '') + `<b>${v.length}</b> filas de ventas · <b>${cob.length}</b> POS en cobertura` + (modoVal() ? `<br>${textoCobertura()}` : '');
   if (tab === 'resumen') renderResumen(v, cob);
   else if (tab === 'detalle') renderDetalle();
-  else if (tab === 'seg') renderSeg();
+  else if (tab === 'seg') { if (SEGTAB === 'pos') renderPosSin(); else renderSeg(); }
   else if (tab === 'tops') renderTops();
   else if (tab === 'cal') { if (CALTAB === 'so') renderCalSo(); else renderCal(); }
   else cargarAccesos();
@@ -599,9 +619,9 @@ function apilado(items, claveX, valor) {          // { x: {ENTEL:n,...} }
 function dibujar(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
 function graficos(v, cob) {
   if (typeof Chart === 'undefined') return;
-  const dl = { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'center', align: 'center', color: '#0d1540', font: { weight: '700', size: 10 }, formatter: x => fmt(x) };
+  const dl = { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'center', align: 'center', color: '#fff', font: { weight: '700', size: 10 }, formatter: x => fmt(x) };
   const leg = { display: true, position: 'top', labels: { boxWidth: 12, font: { size: 11 } } };
-  const stack = (labels, m, extra = {}) => ({ type: 'bar', data: { labels, datasets: GRUPOS.map(gr => ({ label: gr, data: labels.map(l => m[l][gr]), backgroundColor: COLORES[gr], borderRadius: 3, maxBarThickness: 40 })) },
+  const stack = (labels, m, extra = {}) => ({ type: 'bar', data: { labels, datasets: GRUPOS.map(gr => ({ label: gr, data: labels.map(l => m[l][gr]), backgroundColor: TONOS[gr].d, borderRadius: 3, maxBarThickness: 40 })) },
     options: { maintainAspectRatio: false, plugins: { legend: leg, datalabels: dl }, scales: { x: { stacked: true, beginAtZero: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, grid: { color: '#eaeefc' } } }, ...extra }, plugins: [ChartDataLabels] });
 
   const mReg = apilado(v, r => r.region, sov);
@@ -627,23 +647,37 @@ function graficos(v, cob) {
 
   /* Avance por cuenta: en la MISMA columna van el SO y la diferencia que falta para llegar a la meta (SO + diferencia = meta) */
   /* Se dibuja dos veces: izquierda por Account_ (ENTEL/CLARO/OM según account_vv), derecha por account_int */
-  const avance = (id, keys, soM, tgM) => dibujar(id, { type: 'bar', data: { labels: keys.map(x => [x, 'meta ' + fmt(tgM[x] || 0)]), datasets: [
-      { label: 'SO', data: keys.map(x => soM[x] || 0), backgroundColor: '#1e46e6', borderRadius: 5, maxBarThickness: 70, stack: 'a' },
-      { label: 'Diferencia (falta para la meta)', data: keys.map(x => Math.max(0, (tgM[x] || 0) - (soM[x] || 0))), backgroundColor: 'rgba(0,0,0,0)', borderColor: '#1e46e6', borderWidth: 2, borderSkipped: 'bottom', borderRadius: 5, maxBarThickness: 70, stack: 'a' }] },
-    options: { maintainAspectRatio: false, plugins: { legend: leg, datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'center', align: 'center', color: c => c.datasetIndex === 0 ? '#fff' : '#0d1540',
-        backgroundColor: c => c.datasetIndex === 0 ? '#1e46e6' : null, borderRadius: 4, padding: { top: 2, bottom: 2, left: 6, right: 6 }, font: { weight: '700', size: 11 }, formatter: x => fmt(x) },
-      tooltip: { callbacks: { title: its => keys[its[0].dataIndex], footer: its => { const g = keys[its[0].dataIndex], s = soM[g] || 0, t = tgM[g] || 0; return `Meta del día: ${fmt(t)}` + (s > t ? ` · superó la meta por ${fmt(s - t)}` : ''); } } } },
-      scales: { y: { stacked: true, beginAtZero: true, grid: { color: '#eaeefc' } }, x: { stacked: true, grid: { display: false }, ticks: { autoSkip: false } } } }, plugins: [ChartDataLabels] });
+  const avance = (id, keys, soM, tgM, tono) => {
+    const ton = keys.map(k => TONOS[tono(k)]), dark = ton.map(t => t.d);
+    const alto = (c, v) => { const y = c.chart.scales.y; return y ? Math.abs(y.getPixelForValue(0) - y.getPixelForValue(v)) : 99; };
+    dibujar(id, { type: 'bar', data: { labels: keys.map(x => [x, 'meta ' + fmt(tgM[x] || 0)]), datasets: [
+      { label: 'SO', data: keys.map(x => soM[x] || 0), backgroundColor: dark, borderRadius: 0, maxBarThickness: 70, stack: 'a' },
+      { label: 'Falta para la meta', data: keys.map(x => Math.max(0, (tgM[x] || 0) - (soM[x] || 0))), backgroundColor: ton.map(t => t.l), borderWidth: 0, maxBarThickness: 70, stack: 'a' }] },
+    options: { punteado: dark, maintainAspectRatio: false, layout: { padding: { top: 18 } },
+      plugins: { legend: { ...leg, labels: { ...leg.labels, generateLabels: () => [
+          { text: 'SO (color de la cuenta)', fillStyle: '#5f6368', strokeStyle: '#5f6368', lineWidth: 0, datasetIndex: 0 },
+          { text: 'Falta para la meta', fillStyle: '#eceef1', strokeStyle: '#5f6368', lineWidth: 2, lineDash: [4, 3], datasetIndex: 1 }] } },
+        datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, clamp: true,
+          /* lo que falta: si el tramo es muy bajo, el número va encima de la barra */
+          anchor: c => c.datasetIndex === 1 && alto(c, c.dataset.data[c.dataIndex]) < 22 ? 'end' : 'center',
+          align: c => c.datasetIndex === 1 && alto(c, c.dataset.data[c.dataIndex]) < 22 ? 'end' : 'center',
+          offset: 2, color: c => c.datasetIndex === 0 ? '#fff' : '#0d1540',
+          backgroundColor: c => c.datasetIndex === 0 ? dark[c.dataIndex] : '#fff',
+          borderColor: c => c.datasetIndex === 1 ? dark[c.dataIndex] : null, borderWidth: c => c.datasetIndex === 1 ? 1 : 0,
+          borderRadius: 4, padding: { top: 2, bottom: 2, left: 6, right: 6 }, font: { weight: '700', size: 11 }, formatter: x => fmt(x) },
+        tooltip: { callbacks: { title: its => keys[its[0].dataIndex], footer: its => { const g = keys[its[0].dataIndex], s = soM[g] || 0, t = tgM[g] || 0; return `Meta del día: ${fmt(t)}` + (s > t ? ` · superó la meta por ${fmt(s - t)}` : ''); } } } },
+      scales: { y: { stacked: true, beginAtZero: true, grace: '8%', grid: { color: '#eaeefc' } }, x: { stacked: true, grid: { display: false }, ticks: { autoSkip: false } } } }, plugins: [ChartDataLabels, bordePunteado] });
+  };
   const soG = {}, tgG = {}; GRUPOS.forEach(gr => { soG[gr] = 0; tgG[gr] = 0; });
   v.forEach(r => soG[r.grupo] += sov(r)); cob.forEach(r => tgG[r.grupo] += metaDe(r));
-  avance('c-cuenta', GRUPOS, soG, tgG);
+  avance('c-cuenta', GRUPOS, soG, tgG, g => g);
   const soI = {}, tgI = {};
   v.forEach(r => { if (r.accInt) soI[r.accInt] = (soI[r.accInt] || 0) + sov(r); });
   cob.forEach(r => { if (r.accInt) tgI[r.accInt] = (tgI[r.accInt] || 0) + metaDe(r); });
   const ais = [...new Set([...Object.keys(soI), ...Object.keys(tgI)])].filter(k => (soI[k] || 0) > 0 || (tgI[k] || 0) > 0)
     .sort((a, b) => (tgI[b] || 0) - (tgI[a] || 0) || (soI[b] || 0) - (soI[a] || 0) || a.localeCompare(b, 'es'));
   const wai = $('h-ai').clientWidth || 500; $('h-ai-in').style.width = Math.max(wai, ais.length * 80) + 'px';   // muchas cuentas: scroll horizontal
-  avance('c-accint', ais, soI, tgI);
+  avance('c-accint', ais, soI, tgI, tonoAI);
 
   /* Zonas: un solo gráfico vertical a todo el ancho, SO y SK por zona */
   const mZ = {}; v.forEach(r => { if (!r.zone) return; const z = mZ[r.zone] = mZ[r.zone] || { so: 0, sk: 0 }; z.so += sov(r); z.sk += skv(r); });
@@ -729,6 +763,28 @@ function renderSeg() {
   const celC = (x, n) => `<td class="n"><span class="pill ${x >= n ? 'g' : x > 0 ? 'w' : 'b'}">${x}/${n}</span></td>`;
   $('t-sc').innerHTML = SC.length ? SC.map((s, i) => `<tr><td><b>${esc(s.sup)}</b></td><td>${esc([...s.zonas].sort().join(', '))}</td><td>${s.c[cEval - 1] ? '<span class="pill w">Parcial</span>' : '<span class="pill b">Sin carga</span>'}</td><td class="n">${s.pros.length}</td>${s.c.map(x => celC(x, s.pros.length)).join('')}</tr>`).join('')
     : `<tr><td colspan="7" style="text-align:center;color:var(--good);font-weight:700;padding:18px">Todos los supervisores cargaron el Corte ${cEval} ✓</td></tr>`;
+}
+
+/* ── Seguimiento · POS sin venta ──
+   POS de la cobertura (con los filtros) que no tienen venta en el corte elegido; con "Todos los cortes", en ningún corte del día. Siempre lo reportado. */
+let SEGTAB = 'sup';
+function irSeg(s) { SEGTAB = s; document.querySelectorAll('#p-seg .stab').forEach(b => b.classList.toggle('on', b.dataset.s === s)); $('seg-sup').style.display = s === 'sup' ? '' : 'none'; $('seg-pos').style.display = s === 'pos' ? '' : 'none'; render(); }
+function renderPosSin() {
+  const dia = VREP.filter(r => r.fecha === F.fecha && (!F.corte || r.corte === +F.corte));
+  const conVenta = new Set(dia.filter(r => r.so > 0).map(r => r.posK)), conAlgo = new Set(dia.map(r => r.posK));
+  const m = new Map();
+  cobDe().forEach(r => {   // un POS con dos supervisores se junta en una fila
+    let x = m.get(r.posK); if (!x) { x = { posK: r.posK, region: r.region, zone: r.zone, accVv: r.accVv, pos: r.pos, sups: new Set(), pros: new Set(), tg: 0 }; m.set(r.posK, x); }
+    x.sups.add(r.nomSup || r.sup || '—'); x.tg += metaDe(r);
+    idxPro(r).forEach(i => { const c = r.pro[i]; x.pros.add(/^sin\s*c/i.test(c) ? 'Sin cobertura' : (r.nomPro[i] || c)); });
+    if (!r.pro.length) x.pros.add('Open (sin promotor)');
+  });
+  const todos = [...m.values()], sin = todos.filter(x => !conVenta.has(x.posK))
+    .sort((a, b) => a.region.localeCompare(b.region, 'es') || a.zone.localeCompare(b.zone, 'es') || [...a.sups][0].localeCompare([...b.sups][0], 'es') || a.pos.localeCompare(b.pos, 'es'));
+  const nSt = sin.filter(x => conAlgo.has(x.posK)).length;
+  $('psv-hint').innerHTML = `<b>${sin.length}</b> de <b>${todos.length}</b> POS de la cobertura sin venta el <b>${fCorta(F.fecha)}</b>${F.corte ? ' en el <b>Corte ' + F.corte + '</b>' : ' (en ningún corte)'} · ${nSt} cargaron solo stock. Elegí un corte arriba para ver los POS sin venta de ese corte. Siempre lo reportado; respeta los filtros de arriba.`;
+  $('t-psv').innerHTML = sin.length ? sin.slice(0, 1000).map(x => `<tr><td>${esc(x.region)}</td><td>${esc(x.zone)}</td><td>${esc([...x.sups].join(' / '))}</td><td>${esc(x.accVv)}</td><td><b>${esc(x.pos)}</b></td><td>${[...x.pros].map(p => `<span class="chip">${esc(p)}</span>`).join('') || '—'}</td><td class="n">${fmt(x.tg)}</td><td>${conAlgo.has(x.posK) ? '<span class="pill w">Solo stock</span>' : '<span class="pill b">Sin carga</span>'}</td></tr>`).join('') + (sin.length > 1000 ? `<tr><td colspan="8" style="text-align:center;color:var(--muted)">… y ${sin.length - 1000} más (filtra por región o zona)</td></tr>` : '')
+    : '<tr><td colspan="8" style="text-align:center;color:var(--good);font-weight:700;padding:18px">Todos los POS tienen venta ✓</td></tr>';
 }
 
 /* ══════════ TOPS ══════════ */
@@ -876,7 +932,7 @@ function renderCal() {
    Se revisa por POS × promotor × modelo: si el Corte 2 tiene MENOS ventas que el Corte 1 se observa; igual o más, no.
    Si el promotor no cargó el Corte 2, no se valida. El SO del Corte 3 ya no se valida: lo enviado se toma como correcto. */
 let CALTAB = 'sk';
-function irCal(c) { CALTAB = c; document.querySelectorAll('.stab').forEach(b => b.classList.toggle('on', b.dataset.c === c)); $('cal-sk').style.display = c === 'sk' ? '' : 'none'; $('cal-so').style.display = c === 'so' ? '' : 'none'; render(); }
+function irCal(c) { CALTAB = c; document.querySelectorAll('#p-cal .stab').forEach(b => b.classList.toggle('on', b.dataset.c === c)); $('cal-sk').style.display = c === 'sk' ? '' : 'none'; $('cal-so').style.display = c === 'so' ? '' : 'none'; render(); }
 function renderCalSo() {
   const D = F.fecha, sup = r => (r && (r.nomSup || r.sup)) || '—';
   const dia = VREP.filter(r => r.fecha === D && (r.corte === 1 || r.corte === 2) && geoOk(r) && proOkV(r));
