@@ -7,6 +7,8 @@
 <meta name="robots" content="noindex,nofollow">
 <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js" defer></script>
 <!-- datos.js: cobertura (POS, supervisor, promotores, meta)  ·  validado.js: SO y SK corregidos por el validador -->
 <script>document.write('<script src="datos.js?v=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="validado.js?v=' + Date.now() + '"><\/script>');</script>
@@ -67,6 +69,11 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
 #gate button { width:100%; padding:12px; background:var(--accent); color:#fff; border:none; border-radius:9px; font-family:inherit; font-weight:700; font-size:14px; cursor:pointer; }
 .err { color:var(--bad); font-size:12.5px; font-weight:600; min-height:18px; margin-top:10px; }
 @media (max-width:860px) { .main { padding:14px 10px 0; } .topbar { padding:10px 14px; } .hero { padding:18px 14px 0; } .kpi .v { font-size:22px; } .fstatus { margin-left:0; text-align:left; } }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:22px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px 10px; margin-bottom:22px; } .grid2 .card { margin-bottom:0; }
+.card h3 { font-size:13px; font-weight:700; color:var(--ink2); margin-bottom:10px; }
+.card .cv { position:relative; height:300px; }
+@media (max-width:860px) { .grid2 { grid-template-columns:1fr; } }
 /* fecha siempre AAAA-MM-DD (campo de texto + botón de calendario) */
 .fiso { position:relative; display:flex; gap:6px; align-items:center; width:100%; }
 .fiso > input[type="text"] { flex:1; min-width:0; letter-spacing:.02em; }
@@ -85,8 +92,9 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
   <h1>Performance <span>y stock del mes</span></h1>
   <p>SO acumulado del mes y stock actual por canal, región, supervisor, POS y modelo. El SO sale primero de <b>validado.js</b> (oficial repartido y corregido) y los días que el validado no cubre se completan con lo reportado en la BD. El SK es el reportado en el Corte 3 de la BD, reemplazado por validado.js donde el validador lo corrigió (igual que el dashboard de cortes). La cobertura, el supervisor, los promotores y la cuota salen de <b>datos.js</b>.</p>
   <div class="tabs" id="tabs" style="display:none">
-    <button class="tab on" data-t="canal" onclick="irTab('canal')">Canal</button>
-    <button class="tab" data-t="modelo" onclick="irTab('modelo')">Resumen por modelo</button>
+    <button class="tab on" data-t="graf" onclick="irTab('graf')">Gráficas</button>
+    <button class="tab" data-t="canal" onclick="irTab('canal')">Canal</button>
+    <button class="tab" data-t="modelo" onclick="irTab('modelo')">Detalle modelo</button>
     <button class="tab" data-t="detalle" onclick="irTab('detalle')">Detalle POS</button>
     <button class="tab" data-t="diario" onclick="irTab('diario')">Detalle diario</button>
     <button class="tab" data-t="promotor" onclick="irTab('promotor')">Detalle por promotor</button>
@@ -113,14 +121,26 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
     <div class="field"><label>Supervisor</label><select id="f-sup"></select></div>
     <div class="field"><label>POS (buscar)</label><input type="text" id="f-pos" list="dl-pos" placeholder="Escribí para buscar…" autocomplete="off"></div>
     <div class="field"><label>Modelo</label><select id="f-modelo"></select></div>
-    <div class="field" style="min-width:0"><label>&nbsp;</label><button class="xbtn" onclick="exportar()">⬇ Excel</button></div>
     <div class="fstatus" id="fstatus"></div>
     <datalist id="dl-pos"></datalist>
   </div>
   <div id="fuente"></div>
   <div class="kpis" id="kpis"></div>
 
-  <div class="pane on" id="p-canal">
+  <div class="pane on" id="p-graf">
+    <p class="hint">Mismos gráficos del dashboard de cortes, con el <b>SO acumulado del mes</b> hasta la fecha elegida contra la <b>cuota del mes</b>. Account_ = ENTEL / CLARO según el account_vv; todo lo demás, OM. Respeta los filtros de arriba.</p>
+    <div class="grid2">
+      <div class="card"><h3>Avance por Account_ (SO del mes + falta = cuota del mes)</h3><div class="cv"><canvas id="c-cuenta"></canvas></div></div>
+      <div class="card"><h3>Avance por Account_int (SO del mes + falta = cuota del mes)</h3><div class="cv" id="h-ai" style="overflow-x:auto"><div id="h-ai-in" style="position:relative;height:100%"><canvas id="c-accint"></canvas></div></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>SO del mes por región</h3><div class="cv"><canvas id="c-region"></canvas></div></div>
+      <div class="card"><h3>SO por día del mes</h3><div class="cv"><canvas id="c-dia"></canvas></div></div>
+    </div>
+    <div class="card"><h3>SO del mes / SK actual por modelo</h3><div class="cv" id="h-modelo"><canvas id="c-modelo"></canvas></div></div>
+    <div class="card"><h3>SO del mes y SK actual por zona</h3><div class="cv" id="h-z" style="overflow-x:auto;height:360px"><div id="h-z-in" style="position:relative;height:100%"><canvas id="c-z"></canvas></div></div></div>
+  </div>
+  <div class="pane" id="p-canal">
     <div class="sec">Región × canal</div>
     <div class="tw"><table id="t-cr"></table></div>
     <div class="sec">Supervisor × canal</div>
@@ -343,7 +363,7 @@ async function cargar(primera) {
     try { sessionStorage.setItem('vivo_perf_pin', PIN); } catch (e) {}
     ES_BD = /analista|especialista/.test(norm(j.puesto || ''));
     $('tab-bd').style.display = ES_BD ? '' : 'none';
-    if (!ES_BD && document.querySelector('.tab.on').dataset.t === 'bd') irTab('canal');
+    if (!ES_BD && document.querySelector('.tab.on').dataset.t === 'bd') irTab('graf');
     prepararVentas(j.campos, j.rows);
     $('gate').style.display = 'none'; $('app').style.display = 'block'; $('tabs').style.display = 'flex'; $('btn-act').style.display = ''; $('btn-salir').style.display = '';
     $('dot').classList.remove('off');
@@ -361,8 +381,8 @@ async function cargar(primera) {
 function fechaInicial() { const hoy = hoyLima(), f = SO.map(r => r.fecha).filter(x => x <= hoy).sort().pop(); return f || hoy; }
 function limpiar() { PIN = ''; try { sessionStorage.removeItem('vivo_perf_pin'); } catch (e) {} }
 function mostrarGate(msg) { $('app').style.display = 'none'; $('tabs').style.display = 'none'; $('btn-act').style.display = 'none'; $('btn-salir').style.display = 'none'; $('gate').style.display = 'block'; $('gate-err').textContent = msg || ''; $('pin').value = ''; }
-function salir() { limpiar(); ES_BD = false; DNI_MAP = new Map(); $('tab-bd').style.display = 'none'; irTab('canal'); if (timer) { clearInterval(timer); timer = null; } SO = []; SK = []; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; mostrarGate(''); $('pin').focus(); }
-function irTab(t) { if (t === 'bd' && !ES_BD) t = 'canal'; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); }
+function salir() { limpiar(); ES_BD = false; DNI_MAP = new Map(); $('tab-bd').style.display = 'none'; irTab('graf'); if (timer) { clearInterval(timer); timer = null; } SO = []; SK = []; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; mostrarGate(''); $('pin').focus(); }
+function irTab(t) { if (t === 'bd' && !ES_BD) t = 'graf'; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); if (t === 'graf' && VISTA) renderGraf(VISTA); }
 
 /* ══════════ FILTROS ══════════ */
 const F = {};
@@ -429,6 +449,7 @@ function render() {
     kp(fmt(tSk), 'Stock al ' + (C.fechaSk ? fCorta(C.fechaSk).slice(0, 5) : '—')) + kp(C.P.length, 'POS') + kp(conVenta, 'POS con venta') + kp(`${(Math.round(cvR * 10) / 10).toLocaleString('es-PE')} / ${(Math.round(cvP * 10) / 10).toLocaleString('es-PE')}`, 'CV_r / CV_p');
   $('fstatus').innerHTML = `Mes <b>${C.D.slice(0, 7)}</b> hasta el <b>${fCorta(C.D)}</b><br><b>${C.so.length}</b> filas de SO · <b>${C.sk.length}</b> POS × modelo con stock al <b>${fCorta(C.fechaSk)}</b>`;
   pintarFuente(C);
+  if ($('p-graf').classList.contains('on')) renderGraf(C);
   renderCanal(C); renderModelo(C); renderDetalle(C); renderDiario(C); renderPromotor(C); if (ES_BD) renderBD(C);
 }
 function pintarFuente(C) {
@@ -437,6 +458,87 @@ function pintarFuente(C) {
   const conBD = C.so.some(r => r.fu !== undefined && String(r.fu).startsWith('reportado BD'));
   $('fuente').innerHTML = `<div class="fuente">SK = Corte 3 reportado en la BD, con las correcciones del validador. SO de <b>validado.js</b> (generado ${esc(INFO.gen)}) hasta el <b>${fCorta(INFO.hastaV)}</b> · oficial hasta: ${esc(of)}, lo demás va con lo reportado en el Corte 3.` +
     (C.D > INFO.hastaV ? ` Desde el <b>${fCorta(sigDia(INFO.hastaV)).slice(0, 5)}</b> se usa el <b>Corte 3</b> reportado en la BD${conBD ? '' : ' (todavía no hay Corte 3 en esos días)'}; un día sin Corte 3 no suma SO ni cambia el stock.` : '') + '</div>';
+}
+
+/* ══════════ GRÁFICAS (las mismas del dashboard de cortes, con SO del mes y cuota del mes) ══════════ */
+const GRUPOS_VV = ['ENTEL', 'CLARO', 'OM'];                       // Account_ de los gráficos: según account_vv (ENTEL / CLARO / lo demás = OM)
+const grupoVV = acc => { const a = String(acc ?? '').trim().toUpperCase(); return a === 'ENTEL' || a === 'CLARO' ? a : 'OM'; };
+const TONOS = { ENTEL: { d: '#0a8fd6', l: '#d4effd' }, CLARO: { d: '#e5483c', l: '#ffe1de' }, RETAIL: { d: '#5f6368', l: '#e3e5e8' }, OM: { d: '#e8820c', l: '#ffead2' } };
+const tonoAI = ai => { const a = String(ai ?? '').trim().toUpperCase(); return TONOS[a] && a !== 'OM' ? a : 'OM'; };   // account_int: ENTEL / CLARO / RETAIL / lo demás = OM
+const bordePunteado = { id: 'bordePunteado', afterDatasetDraw(chart, args) {
+  if (args.index !== 1 || !chart.config.options.punteado) return;
+  const ctx = chart.ctx, cols = chart.config.options.punteado;
+  args.meta.data.forEach((el, i) => { if (!(chart.data.datasets[1].data[i] > 0)) return;
+    const { x, y, base, width } = el.getProps(['x', 'y', 'base', 'width'], true);
+    ctx.save(); ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.strokeStyle = cols[i];
+    ctx.strokeRect(x - width / 2 + 1, y + 1, width - 2, base - y - 1); ctx.restore(); });
+} };
+const charts = {};
+function dibujar(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
+function renderGraf(C) {
+  if (typeof Chart === 'undefined' || typeof ChartDataLabels === 'undefined') { setTimeout(() => renderGraf(VISTA), 150); return; }
+  const leg = { display: true, position: 'top', labels: { boxWidth: 12, font: { size: 11 } } };
+  const altoPx = (c, v) => { const y = c.chart.scales.y; return y ? Math.abs(y.getPixelForValue(0) - y.getPixelForValue(v)) : 99; };
+  const dl = { display: c => c.dataset.data[c.dataIndex] > 0 && altoPx(c, c.dataset.data[c.dataIndex]) >= 14, anchor: 'center', align: 'center', color: '#fff', font: { weight: '700', size: 10 }, formatter: x => fmt(x) };
+  const stack = (labels, m) => ({ type: 'bar', data: { labels, datasets: GRUPOS_VV.map(gr => ({ label: gr, data: labels.map(l => (m[l] || {})[gr] || 0), backgroundColor: TONOS[gr].d, borderRadius: 3, maxBarThickness: 40 })) },
+    options: { maintainAspectRatio: false, plugins: { legend: leg, datalabels: dl }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, grid: { color: '#eaeefc' } } } }, plugins: [ChartDataLabels] });
+  const apilado = (items, clave) => { const m = {}; items.forEach(r => { const x = clave(r); if (!x) return; (m[x] = m[x] || { ENTEL: 0, CLARO: 0, OM: 0 })[grupoVV(r.g.acc)] += r.q; }); return m; };
+
+  /* Avance: SO del mes (tono oscuro) + lo que falta para la cuota (tono claro con borde punteado) */
+  const avance = (id, keys, soM, tgM, tono) => {
+    const ton = keys.map(k => TONOS[tono(k)]), dark = ton.map(t => t.d);
+    dibujar(id, { type: 'bar', data: { labels: keys.map(x => [x, 'cuota ' + fmt(tgM[x] || 0)]), datasets: [
+      { label: 'SO', data: keys.map(x => soM[x] || 0), backgroundColor: dark, maxBarThickness: 70, stack: 'a' },
+      { label: 'Falta para la cuota', data: keys.map(x => Math.max(0, (tgM[x] || 0) - (soM[x] || 0))), backgroundColor: ton.map(t => t.l), borderWidth: 0, maxBarThickness: 70, stack: 'a' }] },
+    options: { punteado: dark, maintainAspectRatio: false, layout: { padding: { top: 18 } },
+      plugins: { legend: { ...leg, labels: { ...leg.labels, generateLabels: () => [
+          { text: 'SO del mes (color de la cuenta)', fillStyle: '#5f6368', strokeStyle: '#5f6368', lineWidth: 0, datasetIndex: 0 },
+          { text: 'Falta para la cuota', fillStyle: '#eceef1', strokeStyle: '#5f6368', lineWidth: 2, lineDash: [4, 3], datasetIndex: 1 }] } },
+        datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, clamp: true,
+          anchor: c => c.datasetIndex === 1 && altoPx(c, c.dataset.data[c.dataIndex]) < 22 ? 'end' : 'center',
+          align: c => c.datasetIndex === 1 && altoPx(c, c.dataset.data[c.dataIndex]) < 22 ? 'end' : 'center',
+          offset: 2, color: c => c.datasetIndex === 0 ? '#fff' : '#0d1540',
+          backgroundColor: c => c.datasetIndex === 0 ? dark[c.dataIndex] : '#fff',
+          borderColor: c => c.datasetIndex === 1 ? dark[c.dataIndex] : null, borderWidth: c => c.datasetIndex === 1 ? 1 : 0,
+          borderRadius: 4, padding: { top: 2, bottom: 2, left: 6, right: 6 }, font: { weight: '700', size: 11 }, formatter: x => fmt(x) },
+        tooltip: { callbacks: { title: its => keys[its[0].dataIndex], footer: its => { const g = keys[its[0].dataIndex], s = soM[g] || 0, t = tgM[g] || 0;
+          return `Cuota del mes: ${fmt(t)}` + (t > 0 ? ` · A/R ${Math.round(s / t * 100)}% · proyección ${Math.round(s / t * C.factor * 100)}%` : '') + (s > t ? ` · superó la cuota por ${fmt(s - t)}` : ''); } } } },
+      scales: { y: { stacked: true, beginAtZero: true, grace: '8%', grid: { color: '#eaeefc' } }, x: { stacked: true, grid: { display: false }, ticks: { autoSkip: false } } } }, plugins: [ChartDataLabels, bordePunteado] });
+  };
+  const soG = {}, tgG = {}; GRUPOS_VV.forEach(g => { soG[g] = 0; tgG[g] = 0; });
+  C.so.forEach(r => soG[grupoVV(r.g.acc)] += r.q); C.P.forEach(p => tgG[grupoVV(p.acc)] += p.cuota);
+  avance('c-cuenta', GRUPOS_VV, soG, tgG, g => g);
+  const soI = {}, tgI = {};
+  C.so.forEach(r => { const a = r.g.accInt || '(sin account_int)'; soI[a] = (soI[a] || 0) + r.q; });
+  C.P.forEach(p => { const a = p.accInt || '(sin account_int)'; tgI[a] = (tgI[a] || 0) + p.cuota; });
+  const ais = [...new Set([...Object.keys(soI), ...Object.keys(tgI)])].filter(k => (soI[k] || 0) > 0 || (tgI[k] || 0) > 0)
+    .sort((a, b) => (tgI[b] || 0) - (tgI[a] || 0) || (soI[b] || 0) - (soI[a] || 0) || a.localeCompare(b, 'es'));
+  $('h-ai-in').style.width = Math.max($('h-ai').clientWidth || 500, ais.length * 80) + 'px';
+  avance('c-accint', ais, soI, tgI, tonoAI);
+
+  /* SO del mes por región, apilado por Account_ */
+  const mReg = apilado(C.so, r => r.g.region || '(sin región)');
+  dibujar('c-region', stack(Object.keys(mReg).sort(ordReg), mReg));
+
+  /* SO por día del mes (en este reporte no hay cortes: cada día es su cierre) */
+  const dias = Array.from({ length: C.dia }, (_, i) => C.ini.slice(0, 8) + String(i + 1).padStart(2, '0'));
+  const mDia = apilado(C.so, r => r.fecha);
+  const cfgDia = stack(dias, mDia); cfgDia.data.labels = dias.map(d => d.slice(8)); cfgDia.data.datasets.forEach(ds => ds.maxBarThickness = 26);
+  dibujar('c-dia', cfgDia);
+
+  /* SO / SK por modelo */
+  const pm = {}; C.so.forEach(r => { (pm[r.modelo] = pm[r.modelo] || { so: 0, sk: 0 }).so += r.q; }); C.sk.forEach(r => { (pm[r.modelo] = pm[r.modelo] || { so: 0, sk: 0 }).sk += r.q; });
+  const me = Object.entries(pm).filter(e => e[0]).sort((a, b) => b[1].so - a[1].so || b[1].sk - a[1].sk);
+  $('h-modelo').style.height = Math.max(240, me.length * 44 + 70) + 'px';
+  dibujar('c-modelo', { type: 'bar', data: { labels: me.map(e => modCorto(e[0])), datasets: [{ label: 'SO del mes', data: me.map(e => e[1].so), backgroundColor: '#1e46e6', borderRadius: 5, maxBarThickness: 16 }, { label: 'SK al ' + (C.fechaSk ? fCorta(C.fechaSk).slice(0, 5) : '—'), data: me.map(e => e[1].sk), backgroundColor: '#1a6b3a', borderRadius: 5, maxBarThickness: 16 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: leg, datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'end', align: 'end', color: '#0d1540', font: { weight: '700', size: 10 }, formatter: x => fmt(x) } }, scales: { x: { beginAtZero: true, grace: '8%', grid: { color: '#eaeefc' } }, y: { grid: { display: false } } } }, plugins: [ChartDataLabels] });
+
+  /* SO y SK por zona */
+  const mZ = {}; C.so.forEach(r => { const z = r.g.zone; if (z) (mZ[z] = mZ[z] || { so: 0, sk: 0 }).so += r.q; }); C.sk.forEach(r => { const z = r.g.zone; if (z) (mZ[z] = mZ[z] || { so: 0, sk: 0 }).sk += r.q; });
+  const zonas = Object.keys(mZ).sort(ordZona);
+  $('h-z-in').style.width = Math.max($('h-z').clientWidth || 900, zonas.length * 64) + 'px';
+  dibujar('c-z', { type: 'bar', data: { labels: zonas, datasets: [{ label: 'SO del mes', data: zonas.map(z => mZ[z].so), backgroundColor: '#1e46e6', borderRadius: 4, maxBarThickness: 30 }, { label: 'SK actual', data: zonas.map(z => mZ[z].sk), backgroundColor: '#1a6b3a', borderRadius: 4, maxBarThickness: 30 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: leg, datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'end', align: 'end', color: '#0d1540', font: { weight: '700', size: 10 }, formatter: x => fmt(x) } }, scales: { y: { beginAtZero: true, grace: '8%', grid: { color: '#eaeefc' } }, x: { grid: { display: false } } } }, plugins: [ChartDataLabels] });
 }
 
 /* ── Canal: región y supervisor × canal (TPF / RETAIL / …) ── */
