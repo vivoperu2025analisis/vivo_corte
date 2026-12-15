@@ -173,8 +173,10 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
       <div class="card"><h3>SO por región</h3><div class="cv"><canvas id="c-region"></canvas></div></div>
       <div class="card"><h3>SO por corte (día seleccionado · venta nueva de cada corte)</h3><div class="cv"><canvas id="c-corte"></canvas></div></div>
     </div>
-    <div class="card" style="margin-bottom:24px"><h3>SO / SK por modelo</h3><div class="cv" id="h-modelo"><canvas id="c-modelo"></canvas></div></div>
-    <details class="card zc" open style="margin-bottom:24px"><summary>SO y SK por zona</summary><div class="cv" id="h-z" style="overflow-x:auto;height:360px"><div id="h-z-in" style="position:relative;height:100%"><canvas id="c-z"></canvas></div></div></details>
+    <div class="grid2">
+      <div class="card"><h3>SO y SK por zona</h3><div class="cv" id="h-z"><canvas id="c-z"></canvas></div></div>
+      <div class="card"><h3>SO / SK por modelo</h3><div class="cv" id="h-modelo"><canvas id="c-modelo"></canvas></div></div>
+    </div>
   </div>
 
   <!-- ═══ DETALLE ═══ -->
@@ -308,6 +310,8 @@ const kPos = (z, a, p) => norm(a) + '|' + norm(p);   // el POS se identifica SIE
 const hoyLima = () => new Date().toLocaleDateString('sv-SE', { timeZone: TZ });
 const diasMes = iso => { const [y, m] = iso.split('-').map(Number); return new Date(y, m, 0).getDate(); };
 function sumaDias(iso, d) { const [y, m, dd] = iso.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, dd + d)); return t.toISOString().slice(0, 10); }
+/* "VIVO Y21 4GB 256GB 5G" → "Y21 4+256 5G" */
+const modCorto = m => String(m || '').replace(/^VIVO\s+/i, '').replace(/(\d+)\s*GB\s+(\d+)\s*GB/i, '$1+$2').replace(/(\d+)\s*GB/gi, '$1').trim();
 const fCorta = iso => iso.split('-').reverse().join('/');
 const nomBonito = s => { const t = String(s || '').trim(); if (!t) return ''; const [a, ...r] = t.split(' '); return r.length ? a + ', ' + r.join(' ') : a; };
 const primerNombre = s => { const t = String(s || '').trim(); const p = t.includes(',') ? t.split(',')[1] : t; return (p.trim().split(/\s+/)[0]) || t; };
@@ -619,7 +623,7 @@ function apilado(items, claveX, valor) {          // { x: {ENTEL:n,...} }
 function dibujar(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
 function graficos(v, cob) {
   if (typeof Chart === 'undefined') return;
-  const dl = { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'center', align: 'center', color: '#fff', font: { weight: '700', size: 10 }, formatter: x => fmt(x) };
+  const dl = { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'center', align: 'center', color: '#fff', font: { weight: '700', size: 12 }, formatter: x => fmt(x) };
   const leg = { display: true, position: 'top', labels: { boxWidth: 12, font: { size: 11 } } };
   const stack = (labels, m, extra = {}) => ({ type: 'bar', data: { labels, datasets: GRUPOS.map(gr => ({ label: gr, data: labels.map(l => m[l][gr]), backgroundColor: TONOS[gr].d, borderRadius: 3, maxBarThickness: 40 })) },
     options: { maintainAspectRatio: false, plugins: { legend: leg, datalabels: dl }, scales: { x: { stacked: true, beginAtZero: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, grid: { color: '#eaeefc' } } }, ...extra }, plugins: [ChartDataLabels] });
@@ -638,12 +642,6 @@ function graficos(v, cob) {
   ['Corte 1', 'Corte 2', 'Corte 3'].forEach(c => { if (!mCor[c]) mCor[c] = { ENTEL: 0, CLARO: 0, OM: 0 }; });
   dibujar('c-corte', stack(['Corte 1', 'Corte 2', 'Corte 3'], mCor));
 
-  /* Modelo: todos, ordenados por SO (la altura crece con la cantidad de modelos) */
-  const pm = {}; v.forEach(r => { if (!r.modelo) return; (pm[r.modelo] = pm[r.modelo] || { so: 0, sk: 0 }); pm[r.modelo].so += sov(r); pm[r.modelo].sk += skv(r); });
-  const me = Object.entries(pm).sort((a, b) => b[1].so - a[1].so || b[1].sk - a[1].sk);
-  $('h-modelo').style.height = Math.max(240, me.length * 44 + 70) + 'px';
-  dibujar('c-modelo', { type: 'bar', data: { labels: me.map(e => e[0]), datasets: [{ label: 'SO', data: me.map(e => e[1].so), backgroundColor: '#1e46e6', borderRadius: 5, maxBarThickness: 16 }, { label: 'SK', data: me.map(e => e[1].sk), backgroundColor: '#1a6b3a', borderRadius: 5, maxBarThickness: 16 }] },
-    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: leg, datalabels: { anchor: 'end', align: 'end', color: '#0d1540', font: { weight: '700', size: 10 }, formatter: x => fmt(x) } }, scales: { x: { beginAtZero: true, grid: { color: '#eaeefc' } }, y: { grid: { display: false } } } }, plugins: [ChartDataLabels] });
 
   /* Avance por cuenta: en la MISMA columna van el SO y la diferencia que falta para llegar a la meta (SO + diferencia = meta) */
   /* Se dibuja dos veces: izquierda por Account_ (ENTEL/CLARO/OM según account_vv), derecha por account_int */
@@ -664,7 +662,7 @@ function graficos(v, cob) {
           offset: 2, color: c => c.datasetIndex === 0 ? '#fff' : '#0d1540',
           backgroundColor: c => c.datasetIndex === 0 ? dark[c.dataIndex] : '#fff',
           borderColor: c => c.datasetIndex === 1 ? dark[c.dataIndex] : null, borderWidth: c => c.datasetIndex === 1 ? 1 : 0,
-          borderRadius: 4, padding: { top: 2, bottom: 2, left: 6, right: 6 }, font: { weight: '700', size: 11 }, formatter: x => fmt(x) },
+          borderRadius: 4, padding: { top: 2, bottom: 2, left: 6, right: 6 }, font: { weight: '700', size: 13 }, formatter: x => fmt(x) },
         tooltip: { callbacks: { title: its => keys[its[0].dataIndex], footer: its => { const g = keys[its[0].dataIndex], s = soM[g] || 0, t = tgM[g] || 0; return `Meta del día: ${fmt(t)}` + (s > t ? ` · superó la meta por ${fmt(s - t)}` : ''); } } } },
       scales: { y: { stacked: true, beginAtZero: true, grace: '8%', grid: { color: '#eaeefc' } }, x: { stacked: true, grid: { display: false }, ticks: { autoSkip: false } } } }, plugins: [ChartDataLabels, bordePunteado] });
   };
@@ -679,12 +677,20 @@ function graficos(v, cob) {
   const wai = $('h-ai').clientWidth || 500; $('h-ai-in').style.width = Math.max(wai, ais.length * 80) + 'px';   // muchas cuentas: scroll horizontal
   avance('c-accint', ais, soI, tgI, tonoAI);
 
-  /* Zonas: un solo gráfico vertical a todo el ancho, SO y SK por zona */
-  const mZ = {}; v.forEach(r => { if (!r.zone) return; const z = mZ[r.zone] = mZ[r.zone] || { so: 0, sk: 0 }; z.so += sov(r); z.sk += skv(r); });
+  /* SO y SK: zona (izquierda) y modelo (derecha), las dos en barras horizontales y con la misma altura */
+  const mZ = {}, pm = {};
+  v.forEach(r => { if (r.zone) { const z = mZ[r.zone] = mZ[r.zone] || { so: 0, sk: 0 }; z.so += sov(r); z.sk += skv(r); } if (r.modelo) { const m = pm[r.modelo] = pm[r.modelo] || { so: 0, sk: 0 }; m.so += sov(r); m.sk += skv(r); } });
   const zonas = Object.keys(mZ).sort((a, b) => a.localeCompare(b, 'es'));
-  const wz = $('h-z').clientWidth || 900; $('h-z-in').style.width = Math.max(wz, zonas.length * 64) + 'px';
-  dibujar('c-z', { type: 'bar', data: { labels: zonas, datasets: [{ label: 'SO', data: zonas.map(z => mZ[z].so), backgroundColor: '#1e46e6', borderRadius: 4, maxBarThickness: 30 }, { label: 'SK', data: zonas.map(z => mZ[z].sk), backgroundColor: '#1a6b3a', borderRadius: 4, maxBarThickness: 30 }] },
-    options: { maintainAspectRatio: false, plugins: { legend: leg, datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'end', align: 'end', color: '#0d1540', font: { weight: '700', size: 10 }, formatter: x => fmt(x) } }, scales: { y: { beginAtZero: true, grid: { color: '#eaeefc' } }, x: { grid: { display: false } } } }, plugins: [ChartDataLabels] });
+  const me = Object.entries(pm).filter(e => e[0]).sort((a, b) => b[1].so - a[1].so || b[1].sk - a[1].sk);
+  const altoSosk = Math.max(260, Math.max(zonas.length, me.length) * 46 + 80) + 'px';
+  $('h-z').style.height = $('h-modelo').style.height = altoSosk;
+  const sosk = (id, labels, filas) => dibujar(id, { type: 'bar', data: { labels, datasets: [
+      { label: 'SO', data: filas.map(f => f.so), backgroundColor: '#1e46e6', borderRadius: 5, maxBarThickness: 18 },
+      { label: 'SK', data: filas.map(f => f.sk), backgroundColor: '#9fb2f7', borderRadius: 5, maxBarThickness: 18 }] },
+    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: leg, datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'end', align: 'end', color: '#0d1540', font: { weight: '700', size: 13 }, formatter: x => fmt(x) } },
+      scales: { x: { beginAtZero: true, grace: '12%', grid: { color: '#eaeefc' } }, y: { grid: { display: false }, ticks: { autoSkip: false, font: { size: 12 } } } } }, plugins: [ChartDataLabels] });
+  sosk('c-z', zonas, zonas.map(z => mZ[z]));
+  sosk('c-modelo', me.map(e => modCorto(e[0])), me.map(e => e[1]));
 }
 
 /* ══════════ DETALLE POS ══════════ */
