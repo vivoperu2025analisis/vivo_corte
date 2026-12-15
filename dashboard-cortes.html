@@ -157,6 +157,10 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
       <div class="kpi"><div class="v" id="k-ps">0</div><div class="l">POS con stock</div></div>
       <div class="kpi"><div class="v" id="k-cv">0</div><div class="l">CV_r / CV_p</div></div>
     </div>
+    <div class="grid2">
+      <div class="card"><h3>Avance por Account_ (SO + diferencia = meta del día)</h3><div class="cv"><canvas id="c-cuenta"></canvas></div></div>
+      <div class="card"><h3>Avance por Account_int (SO + diferencia = meta del día)</h3><div class="cv" id="h-ai" style="overflow-x:auto"><div id="h-ai-in" style="position:relative;height:100%"><canvas id="c-accint"></canvas></div></div></div>
+    </div>
     <div class="sec" id="sec-mes">Avance del mes (último corte de cada promotor por día, hasta la fecha elegida)</div>
     <div class="kpis">
       <div class="kpi so"><div class="v" id="k-mso">0</div><div class="l">SO del mes</div></div>
@@ -168,7 +172,6 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
       <div class="card"><h3>SO por región</h3><div class="cv"><canvas id="c-region"></canvas></div></div>
       <div class="card"><h3>SO por corte (día seleccionado · venta nueva de cada corte)</h3><div class="cv"><canvas id="c-corte"></canvas></div></div>
     </div>
-    <div class="card" style="margin-bottom:24px"><h3>Avance por cuenta (SO + diferencia = meta del día)</h3><div class="cv"><canvas id="c-cuenta"></canvas></div></div>
     <div class="card" style="margin-bottom:24px"><h3>SO / SK por modelo</h3><div class="cv" id="h-modelo"><canvas id="c-modelo"></canvas></div></div>
     <details class="card zc" open style="margin-bottom:24px"><summary>SO y SK por zona</summary><div class="cv" id="h-z" style="overflow-x:auto;height:360px"><div id="h-z-in" style="position:relative;height:100%"><canvas id="c-z"></canvas></div></div></details>
   </div>
@@ -623,14 +626,23 @@ function graficos(v, cob) {
     options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: leg, datalabels: { anchor: 'end', align: 'end', color: '#0d1540', font: { weight: '700', size: 10 }, formatter: x => fmt(x) } }, scales: { x: { beginAtZero: true, grid: { color: '#eaeefc' } }, y: { grid: { display: false } } } }, plugins: [ChartDataLabels] });
 
   /* Avance por cuenta: en la MISMA columna van el SO y la diferencia que falta para llegar a la meta (SO + diferencia = meta) */
+  /* Se dibuja dos veces: izquierda por Account_ (ENTEL/CLARO/RETAIL/OM), derecha por account_int */
+  const avance = (id, keys, soM, tgM) => dibujar(id, { type: 'bar', data: { labels: keys.map(x => [x, 'meta ' + fmt(tgM[x] || 0)]), datasets: [
+      { label: 'SO', data: keys.map(x => soM[x] || 0), backgroundColor: '#1e46e6', borderRadius: 5, maxBarThickness: 70, stack: 'a' },
+      { label: 'Diferencia (falta para la meta)', data: keys.map(x => Math.max(0, (tgM[x] || 0) - (soM[x] || 0))), backgroundColor: '#c9d1ff', borderRadius: 5, maxBarThickness: 70, stack: 'a' }] },
+    options: { maintainAspectRatio: false, plugins: { legend: leg, datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'center', align: 'center', color: c => c.datasetIndex === 0 ? '#fff' : '#0d1540', font: { weight: '700', size: 11 }, formatter: x => fmt(x) },
+      tooltip: { callbacks: { footer: its => { const g = keys[its[0].dataIndex], s = soM[g] || 0, t = tgM[g] || 0; return `Meta del día: ${fmt(t)}` + (s > t ? ` · superó la meta por ${fmt(s - t)}` : ''); } } } },
+      scales: { y: { stacked: true, beginAtZero: true, grid: { color: '#eaeefc' } }, x: { stacked: true, grid: { display: false }, ticks: { autoSkip: false } } } }, plugins: [ChartDataLabels] });
   const soG = {}, tgG = {}; GRUPOS.forEach(gr => { soG[gr] = 0; tgG[gr] = 0; });
   v.forEach(r => soG[r.grupo] += sov(r)); cob.forEach(r => tgG[r.grupo] += metaDe(r));
-  dibujar('c-cuenta', { type: 'bar', data: { labels: GRUPOS.map(x => `${x} · meta ${fmt(tgG[x])}`), datasets: [
-      { label: 'SO', data: GRUPOS.map(x => soG[x]), backgroundColor: '#1e46e6', borderRadius: 5, maxBarThickness: 70, stack: 'a' },
-      { label: 'Diferencia (falta para la meta)', data: GRUPOS.map(x => Math.max(0, tgG[x] - soG[x])), backgroundColor: '#c9d1ff', borderRadius: 5, maxBarThickness: 70, stack: 'a' }] },
-    options: { maintainAspectRatio: false, plugins: { legend: leg, datalabels: { display: c => c.dataset.data[c.dataIndex] > 0, anchor: 'center', align: 'center', color: c => c.datasetIndex === 0 ? '#fff' : '#0d1540', font: { weight: '700', size: 11 }, formatter: x => fmt(x) },
-      tooltip: { callbacks: { footer: its => { const i = its[0].dataIndex, g = GRUPOS[i]; return `Meta del día: ${fmt(tgG[g])}` + (soG[g] > tgG[g] ? ` · superó la meta por ${fmt(soG[g] - tgG[g])}` : ''); } } } },
-      scales: { y: { stacked: true, beginAtZero: true, grid: { color: '#eaeefc' } }, x: { stacked: true, grid: { display: false } } } }, plugins: [ChartDataLabels] });
+  avance('c-cuenta', GRUPOS, soG, tgG);
+  const soI = {}, tgI = {};
+  v.forEach(r => { if (r.accInt) soI[r.accInt] = (soI[r.accInt] || 0) + sov(r); });
+  cob.forEach(r => { if (r.accInt) tgI[r.accInt] = (tgI[r.accInt] || 0) + metaDe(r); });
+  const ais = [...new Set([...Object.keys(soI), ...Object.keys(tgI)])].filter(k => (soI[k] || 0) > 0 || (tgI[k] || 0) > 0)
+    .sort((a, b) => (tgI[b] || 0) - (tgI[a] || 0) || (soI[b] || 0) - (soI[a] || 0) || a.localeCompare(b, 'es'));
+  const wai = $('h-ai').clientWidth || 500; $('h-ai-in').style.width = Math.max(wai, ais.length * 80) + 'px';   // muchas cuentas: scroll horizontal
+  avance('c-accint', ais, soI, tgI);
 
   /* Zonas: un solo gráfico vertical a todo el ancho, SO y SK por zona */
   const mZ = {}; v.forEach(r => { if (!r.zone) return; const z = mZ[r.zone] = mZ[r.zone] || { so: 0, sk: 0 }; z.so += sov(r); z.sk += skv(r); });
