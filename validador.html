@@ -127,6 +127,7 @@ tr.pend td { background:#fffbea; }
     <div class="field fw-st" style="display:none"><label>Cambio manual</label><select id="f-stm"><option value="">Todos</option><option value="si">Con cambio manual</option><option value="no">Sin cambio manual</option></select></div>
     <div class="field fw-st" style="display:none"><label>Pendiente</label><select id="f-stp"><option value="si">Pendientes</option><option value="no">No pendientes</option><option value="sg">Sin guardar (amarillo)</option><option value="">Todos</option></select></div>
     <div class="field fw-st" style="display:none"><label>Observación</label><select id="f-sto"><option value="">Todas</option><option value="ok">Correcto</option><option value="sin">Sin reporte de stock</option><option value="nodesc">No descontó ventas</option><option value="menor">Menor al esperado</option><option value="ing">Posible ingreso</option><option value="mayor">Mayor al oficial</option><option value="nobase">Sin SK oficial base</option></select></div>
+    <div class="field fw-st" style="display:none"><label title="|SK oficial − SK cargado|; si no cargó SK se toma 0">Dif. SK oficial − SK cargado</label><select id="f-std"><option value="">Todas</option><option value="a">Menos de 3 (3 o menos)</option><option value="b">Entre 4 y 7</option><option value="c">Entre 8 y 12</option><option value="d">Más de 13 (13 o más)</option></select></div>
     <div class="fstatus" id="fstatus"></div>
     <datalist id="dl-pos"></datalist><datalist id="dl-pro"></datalist>
   </div>
@@ -528,14 +529,18 @@ function calcularStock() {
 const valSK = x => { const o = OVRSK[x.key]; if (o) return o.q; if (x.est === 'nobase') return x.rs; if (x.exacto) return x.q0; if (x.est === 'ok') return x.rs === null ? 0 : x.rs; return x.esp; };
 const fuenteSK = x => OVRSK[x.key] ? 'corregido' : x.est === 'nobase' ? 'sin_base' : x.exacto ? 'oficial' : x.est === 'ok' ? 'validado' : 'calculado';
 const skPend = x => !OVRSK[x.key] && x.est !== 'ok' && x.est !== 'nobase';
+/* diferencia entre el SK oficial y el SK cargado por el supervisor (sin carga = 0), en valor absoluto, en rangos */
+const difSkSo = x => x.est === 'nobase' ? null : Math.abs((x.qOf || 0) - (x.rs === null || x.rs === undefined ? 0 : x.rs));
+const rangoDif = d => d === null ? '' : d <= 3 ? 'a' : d <= 7 ? 'b' : d <= 12 ? 'c' : 'd';
 const skEstado = x => OVRSK[x.key] ? 'cor' : skPend(x) ? 'obs' : x.est;
 
 function stBase() { const sup = $('f-sup').value, cta = $('f-cta').value, F = leerF(); return STK.filter(x => enRango(x) && (!cta || x.cta === cta) && (!sup || (x.sup || '(sin supervisor)') === sup) && pasaGeo(F, x.acc, x.pos, x.modelo, prosPos(x.acc, x.pos))); }
 function stFiltradas() {
-  const man = $('f-stm').value, pen = $('f-stp').value, ob = $('f-sto').value;
+  const man = $('f-stm').value, pen = $('f-stp').value, ob = $('f-sto').value, rd = $('f-std').value;
   return stBase().filter(x => (!man || (man === 'si') === !!OVRSK[x.key])                                     // cambio manual guardado
     && (!pen || (pen === 'sg' ? x.key in PENDSK : (pen === 'si') === (skPend(x) || x.key in PENDSK)))         // pendiente = por revisar o con cambio sin guardar
-    && (!ob || x.est === ob));                                                                                 // observación
+    && (!ob || x.est === ob)                                                                                   // observación
+    && (!rd || rangoDif(difSkSo(x)) === rd));                                                                  // diferencia SK oficial − SK cargado                                                                                 // observación
 }
 function filaSk(x) {
   const pend = x.key in PENDSK, v = pend ? PENDSK[x.key] : valSK(x), cor = !!OVRSK[x.key];
@@ -607,7 +612,7 @@ function iniciarFiltros() {
   $('f-desde').value = ref.slice(0, 8) + '01'; $('f-hasta').value = enMes[enMes.length - 1] || ref;
   const ctas = [...new Set([...UNITS.map(u => u.cta), ...STK.map(x => x.cta)])].sort();
   $('f-cta').innerHTML = '<option value="">Todas</option>' + ctas.map(c => `<option>${esc(c)}</option>`).join('');
-  ['f-desde', 'f-hasta', 'f-cta', 'f-sup', 'f-est', 'f-soo', 'f-stm', 'f-stp', 'f-sto', 'f-modelo'].forEach(i => $(i).addEventListener('change', render));
+  ['f-desde', 'f-hasta', 'f-cta', 'f-sup', 'f-est', 'f-soo', 'f-stm', 'f-stp', 'f-sto', 'f-std', 'f-modelo'].forEach(i => $(i).addEventListener('change', render));
   ['f-region', 'f-grupo', 'f-accvv', 'f-zona'].forEach(i => $(i).addEventListener('change', () => { poblarGeo(); render(); }));
   let deb = null; ['f-pos', 'f-promotor'].forEach(i => $(i).addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(render, 250); }));
 }
