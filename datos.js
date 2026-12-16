@@ -1,6 +1,6 @@
-/* Generado por analista.html el 2026-12-15 14:26 (hora Lima) desde la pestaña "Nueva Cobertura". No editar a mano. Sin DNI. Con primer apellido y primer nombre (nomPro), meta de cada promotor (tgPro), CV del POS (cvP = HC_Plan, cvR = HC_Real), HC_Real de cada promotor (hcPro) y meta de los cupos Open (tgOpen). */
+/* Generado por analista.html el 2026-12-16 14:06 (hora Lima) desde la pestaña "Nueva Cobertura". No editar a mano. Sin DNI. Con primer apellido y primer nombre (nomPro), meta de cada promotor (tgPro), CV del POS (cvP = HC_Plan, cvR = HC_Real), HC_Real de cada promotor (hcPro) y meta de los cupos Open (tgOpen). */
 window.DATOS_VIVO = {
- "generado": "2026-12-15 14:26",
+ "generado": "2026-12-16 14:06",
  "filas": [
   {"sup":"Supervisor 778","zone":"Center 1","acc":"CLARO","accInt":"CLARO","pos":"Cac Huancayo","pro":["1505"],"nomSup":"Gutierrez, Betzabeth","nomPro":["García Marian"],"tgPro":[40],"tg":40,"tgOpen":0,"cvP":1,"cvR":1,"hcPro":[1]},
   {"sup":"Supervisor 778","zone":"Center 1","acc":"CLARO","accInt":"RETAIL","pos":"Cell Shop_D.Hyo","pro":["1536","1489"],"nomSup":"Gutierrez, Betzabeth","nom":["Lesly","Steven"],"nomPro":["Mucha Lesly","Silva Steven"],"tgPro":[9,0],"tg":9,"tgOpen":0,"cvP":0.236111,"cvR":0.236111,"hcPro":[0.125,0.111111]},
@@ -473,8 +473,8 @@ window.DATOS_VIVO = {
   {"sup":"Supervisor 1251","zone":"North 6","acc":"ENTEL","accInt":"RETAIL","pos":"Plaza Vea Cajamarca","pro":["1529"],"nomSup":"Roque, Sammy","nomPro":["Machuca Durvy"],"tgPro":[14],"tg":14,"tgOpen":0,"cvP":0.111111,"cvR":0.111111,"hcPro":[0.111111]},
   {"sup":"Supervisor 1251","zone":"North 6","acc":"ENTEL","accInt":"RETAIL","pos":"Plaza Vea Jaen","pro":["1508"],"nomSup":"Roque, Sammy","nomPro":["Cruzado Franco"],"tgPro":[0],"tg":1,"tgOpen":1,"cvP":0.142857,"cvR":0.142857,"hcPro":[0.142857]},
   {"sup":"Supervisor 1251","zone":"North 6","acc":"ENTEL","accInt":"ENTEL","pos":"Tf_Cajamarca","pro":[],"nomSup":"Roque, Sammy","nomPro":[],"tgPro":[],"tg":50,"tgOpen":50,"cvP":1,"cvR":0,"hcPro":[]},
-  {"sup":"Supervisor 1251","zone":"North 6","acc":"ENTEL","accInt":"ENTEL","pos":"Tf_Chabagua","pro":[],"nomSup":"Roque, Sammy","nomPro":[],"tgPro":[],"tg":35,"tgOpen":35,"cvP":0.5,"cvR":0,"hcPro":[]},
-  {"sup":"Supervisor 1251","zone":"North 6","acc":"ENTEL","accInt":"ENTEL","pos":"Tf_Chachapoyas","pro":[],"nomSup":"Roque, Sammy","nomPro":[],"tgPro":[],"tg":5,"tgOpen":5,"cvP":0.5,"cvR":0,"hcPro":[]},
+  {"sup":"Supervisor 1251","zone":"North 6","acc":"ENTEL","accInt":"ENTEL","pos":"Tf_Chabagua","pro":["1545"],"nomSup":"Roque, Sammy","nomPro":["Vila Bill"],"tgPro":[35],"tg":35,"tgOpen":0,"cvP":0.5,"cvR":0.5,"hcPro":[0.5]},
+  {"sup":"Supervisor 1251","zone":"North 6","acc":"ENTEL","accInt":"ENTEL","pos":"Tf_Chachapoyas","pro":["1545"],"nomSup":"Roque, Sammy","nomPro":["Vila Bill"],"tgPro":[5],"tg":5,"tgOpen":0,"cvP":0.5,"cvR":0.5,"hcPro":[0.5]},
   {"sup":"Supervisor 1251","zone":"North 6","acc":"ENTEL","accInt":"ENTEL","pos":"Tf_Jaen","pro":["1508"],"nomSup":"Roque, Sammy","nomPro":["Cruzado Franco"],"tgPro":[40],"tg":40,"tgOpen":0,"cvP":0.142857,"cvR":0.142857,"hcPro":[0.142857]},
   {"sup":"Supervisor 1251","zone":"North 6","acc":"ENTEL","accInt":"ENTEL","pos":"Tf_Moyobamba","pro":[],"nomSup":"Roque, Sammy","nomPro":[],"tgPro":[],"tg":30,"tgOpen":30,"cvP":1,"cvR":0,"hcPro":[]},
   {"sup":"Supervisor 1251","zone":"North 6","acc":"ENTEL","accInt":"ENTEL","pos":"Tf_Mpcajamarca","pro":["1319"],"nomSup":"Roque, Sammy","nomPro":["Quiroz Herson"],"tgPro":[50],"tg":50,"tgOpen":0,"cvP":1,"cvR":1,"hcPro":[1]},
