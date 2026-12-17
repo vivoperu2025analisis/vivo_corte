@@ -123,7 +123,7 @@ tr.pend td { background:#fffbea; }
     <div class="field"><label>Promotor (buscar)</label><input type="text" id="f-promotor" list="dl-pro" placeholder="Nombre o código…" autocomplete="off"></div>
     <div class="field"><label>Modelo</label><select id="f-modelo"><option value="">Todos</option></select></div>
     <div class="field" id="fw-est"><label>Estado</label><select id="f-est"><option value="rev">Por revisar</option><option value="cor">Corregidos</option><option value="ok">Sin observaciones</option><option value="">Todos</option></select></div>
-    <div class="field fw-so" style="display:none"><label>Observación</label><select id="f-soo"><option value="">Todas</option><option value="prop">Proporcional al modelo</option><option value="posp">Proporcional al POS</option><option value="pare">Parejo (sin reporte)</option><option value="sina">Sin asignar</option><option value="solo">Reportado sin oficial</option><option value="nocob">Promotor fuera de la cobertura</option><option value="neg">Ajuste negativo (devolución)</option></select></div>
+    <div class="field fw-so" style="display:none"><label>Observación</label><select id="f-soo"><option value="">Todas</option><option value="prop">Proporcional al modelo</option><option value="posp">Proporcional al POS</option><option value="pare">Parejo (sin reporte)</option><option value="sina">Sin asignar</option><option value="solo">Reportado sin oficial</option><option value="cobe">Reasignado a la cobertura (usuario 0 / SIN CÓDIGO)</option><option value="nocob">Promotor fuera de la cobertura</option><option value="neg">Ajuste negativo (devolución)</option></select></div>
     <div class="field fw-st" style="display:none"><label>Cambio manual</label><select id="f-stm"><option value="">Todos</option><option value="si">Con cambio manual</option><option value="no">Sin cambio manual</option></select></div>
     <div class="field fw-st" style="display:none"><label>Pendiente</label><select id="f-stp"><option value="si">Pendientes</option><option value="no">No pendientes</option><option value="sg">Sin guardar (amarillo)</option><option value="">Todos</option></select></div>
     <div class="field fw-st" style="display:none"><label>Observación</label><select id="f-sto"><option value="">Todas</option><option value="ok">Correcto</option><option value="sin">Sin reporte de stock</option><option value="nodesc">No descontó ventas</option><option value="menor">Menor al esperado</option><option value="ing">Posible ingreso</option><option value="mayor">Mayor al oficial</option><option value="nobase">Sin SK oficial base</option></select></div>
@@ -177,13 +177,13 @@ tr.pend td { background:#fffbea; }
         <li><b>SO</b>: una fila por <code>fecha × POS × promotor × modelo</code>. <code>fuente</code> = <code>oficial</code> (repartido automático), <code>corregido</code> (lo cambiaste a mano) o <code>reportado</code> (días que el oficial todavía no cubre: va lo del Corte 3, provisional).</li>
         <li><b>SK</b>: una fila por <code>fecha × POS × modelo</code> (de los días en que el reportado cuadró, solo va el día en que el stock cambia). <code>fuente</code> = <code>oficial</code>, <code>validado</code> (el reportado cuadró), <code>calculado</code> (no cuadró y va el esperado), <code>corregido</code> o <code>sin_base</code> (no hay SK oficial cercano: va lo reportado).</li>
         <li>Incluye el rango de fechas elegido arriba y <b>todos</b> los casos de ese rango, sin importar el filtro de estado, supervisor o POS. Lo que siga "por revisar" se descarga con el valor automático.</li>
-        <li>Las correcciones se guardan en este navegador. Puedes pasarlas a otra computadora con los botones de abajo.</li>
+        <li>Las correcciones se guardan en el Google Sheet (hoja <code>correcciones</code>) con el nombre de quien las hizo y la hora: todos los especialistas ven las mismas. En validado.js va quién modificó cada fila (<code>modificado_por</code> / <code>modificado_el</code>) y la lista <code>corr</code>, que el Dashboard de cortes y el Performance muestran. Antes de descargar se releen las últimas correcciones de todos.</li>
       </ol>
     </div>
     <div class="card">
       <h3>Correcciones guardadas</h3>
       <p id="cor-info"></p>
-      <div style="margin-top:10px"><button class="cbtn sec2" onclick="descargarCorr()">⬇ Guardar correcciones (.json)</button><button class="cbtn sec2" onclick="document.getElementById('f-corr').click()">⬆ Cargar correcciones</button><button class="cbtn sec2" onclick="borrarCorr()">Borrar todas</button></div>
+      <div style="margin-top:10px"><button class="cbtn sec2" onclick="descargarCorr()">⬇ Respaldo de correcciones (.json)</button><button class="cbtn sec2" onclick="document.getElementById('f-corr').click()">⬆ Subir correcciones de un .json</button><button class="cbtn sec2" onclick="borrarCorr()">Borrar las del rango de fechas</button></div>
       <input type="file" id="f-corr" accept=".json" hidden onchange="cargarCorr(this)">
     </div>
   </div>
@@ -228,8 +228,10 @@ const MAX_FILAS_SK = 400;          // filas que se dibujan en "Revisar SK"
 const MAX_BASE = 15;               // días máximos entre el SK oficial usado como base y la fecha del reporte
 const LS_KEY = 'vivo_validador_v1';        // correcciones de SO (mismo nombre de antes: no se pierde lo guardado)
 const LS_KEY_SK = 'vivo_validador_sk_v1';  // correcciones de SK
-const COLS_SO = ['fecha', 'account_vv', 'account_int', 'zone', 'pos_vv', 'user_vw_sup', 'supervisor', 'user_vw_pro', 'promotor', 'group_model', 'qty', 'fuente'];
-const COLS_SK = ['fecha', 'account_vv', 'account_int', 'zone', 'pos_vv', 'group_model', 'qty', 'fuente'];
+const COLS_SO = ['fecha', 'account_vv', 'account_int', 'zone', 'pos_vv', 'user_vw_sup', 'supervisor', 'user_vw_pro', 'promotor', 'group_model', 'qty', 'fuente', 'modificado_por', 'modificado_el'];
+const COLS_SK = ['fecha', 'account_vv', 'account_int', 'zone', 'pos_vv', 'group_model', 'qty', 'fuente', 'modificado_por', 'modificado_el'];
+/* registro de correcciones vigentes en el rango (lo leen el dashboard de cortes y el performance para mostrar quién cambió qué) */
+const COLS_CORR = ['tipo', 'fecha', 'account_vv', 'account_int', 'zone', 'pos_vv', 'group_model', 'automatico', 'corregido', 'detalle', 'modificado_por', 'modificado_el'];
 
 /* ══════════ AUXILIARES ══════════ */
 const $ = id => document.getElementById(id);
@@ -254,10 +256,52 @@ function bajar(texto, nombre, tipo) { const url = URL.createObjectURL(new Blob([
 let PENDSK = {}, PENDSO = {}, SELSK = new Set(), SEL_L = [], SELSO = new Set(), SELSO_L = [];   // cambios escritos en las tablas que todavía no se guardaron (se mantienen aunque cambies de filtro o pestaña)
 let PIN = '', BDR = [], BDSK = [], UNITS = [], PROV = [], AVISOS = [], CUB = {}, NOMBRE = new Map(), COBP = new Map(), POSBD = new Map(), CTA = new Map(), OVR = {}, OVRSK = {}, VISTA = [];
 const leerLS = k => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) { return {}; } };
-OVR = leerLS(LS_KEY); OVRSK = leerLS(LS_KEY_SK);
-const guardarLS = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); return true; } catch (e) { aviso('No se pudo guardar en este navegador'); return false; } };
-const guardarOvr = () => guardarLS(LS_KEY, OVR);
-const guardarOvrSk = () => guardarLS(LS_KEY_SK, OVRSK);
+/* ══════════ CORRECCIONES COMPARTIDAS ══════════
+   Ya no viven en este navegador: se guardan en la hoja "correcciones" del Google Sheet (vía Apps Script),
+   así todos los especialistas ven las mismas y queda quién y cuándo hizo cada una.
+   Lo que quedó guardado en el navegador con la versión anterior se puede subir desde la pestaña Descargar. */
+let USUARIO = '', META = { so: {}, sk: {} }, VER = { so: {}, sk: {} }, CORR_OK = false, CORR_ERR = '', CORR_HORA = '';
+const metaU = (tipo, key) => (META[tipo][key] || {}).u || '';
+const metaT = (tipo, key) => (META[tipo][key] || {}).t || '';
+const chipCor = (tipo, key) => `<span class="chip g" title="Corregido por ${esc(metaU(tipo, key) || '?')} el ${esc(metaT(tipo, key))}">Corregido · ${esc(metaU(tipo, key) || '?')}</span><div style="font-size:10.5px;color:var(--muted)">${esc(metaT(tipo, key))}</div>`;
+function aplicarEstado(j) {
+  OVR = {}; OVRSK = {}; META = { so: {}, sk: {} }; VER = { so: {}, sk: {} };
+  ['so', 'sk'].forEach(t => {
+    Object.entries(j[t] || {}).forEach(([k, x]) => { (t === 'so' ? OVR : OVRSK)[k] = x.v; META[t][k] = { u: x.u, t: x.t }; });
+    Object.entries((j.ver || {})[t] || {}).forEach(([k, id]) => { VER[t][k] = id; });
+  });
+  CORR_OK = true; CORR_ERR = ''; CORR_HORA = new Date().toLocaleTimeString('es-PE', { timeZone: TZ });
+}
+async function leerCorr() {
+  const res = await fetch(APPS_URL + '?pin=' + encodeURIComponent(PIN) + '&accion=corr_leer&t=' + Date.now());
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'No se pudieron leer las correcciones');
+  if (!j.corr) throw new Error('El Apps Script publicado todavía no tiene las correcciones compartidas: agrega correcciones.gs y publica una Nueva versión.');
+  aplicarEstado(j);
+}
+/* cambios: [{tipo:'so'|'sk', key, valor}] (valor null = restaurar). Devuelve las llaves que se guardaron.
+   Si otra persona cambió la misma fila mientras la editabas, no se pisa: ves su valor y tu cambio queda en amarillo. */
+async function guardarCambios(cambios, forzar) {
+  if (!cambios.length) return new Set();
+  if (!CORR_OK) { alert('No se pudieron leer las correcciones del servidor, así que no se puede guardar.\n\n' + (CORR_ERR || '') + '\n\nToca "Actualizar BD" y vuelve a intentar.'); return new Set(); }
+  aviso('Guardando…');
+  try {
+    const res = await fetch(APPS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ accion: 'corr_guardar', pin: PIN, forzar: !!forzar, cambios: cambios.map(c => ({ ...c, base: VER[c.tipo][c.key] || 0 })) }) });
+    const j = await res.json();
+    if (!j.ok) { alert(j.error || 'No se pudo guardar'); return new Set(); }
+    aplicarEstado(j);
+    const conf = j.conflictos || [], ck = new Set(conf.map(c => c.tipo + '|' + c.key));
+    if (conf.length) alert(`${conf.length} fila(s) las cambió otra persona (${[...new Set(conf.map(c => c.u).filter(Boolean))].join(', ') || '—'}) mientras tú las editabas.\nAhora ves su valor y tu cambio quedó en amarillo: si igual quieres el tuyo, vuelve a guardar.`);
+    return new Set(cambios.filter(c => !ck.has(c.tipo + '|' + c.key)).map(c => c.key));
+  } catch (e) { console.error(e); alert('No se pudo conectar para guardar (¿publicaste la nueva versión del Apps Script con doPost?). Tus cambios siguen sin guardar.'); return new Set(); }
+}
+/* correcciones viejas que quedaron en este navegador y no están en el servidor */
+function locales() {
+  const f = (l, srv) => Object.fromEntries(Object.entries(l).filter(([k]) => !srv[k]));
+  return { so: f(leerLS(LS_KEY), OVR), sk: f(leerLS(LS_KEY_SK), OVRSK) };
+}
+const nLocales = () => { const L = locales(); return Object.keys(L.so).length + Object.keys(L.sk).length; };
 
 /* ══════════ ACCESO Y CARGA ══════════ */
 function entrar() {
@@ -274,18 +318,20 @@ async function cargar(primera) {
     if (!/especialista/.test(norm(j.puesto || ''))) { limpiar(); mostrarGate(j.puesto === undefined ? 'El Apps Script publicado no devuelve el puesto: publica una Nueva versión del script.' : (j.puesto ? `Tu puesto es "${j.puesto}". Esta web es solo para especialistas.` : 'Tu usuario no tiene puesto en la hoja usuarios. Esta web es solo para especialistas.')); return; }
     try { sessionStorage.setItem('vivo_valid_pin', PIN); } catch (e) {}
     prepararBD(j.campos, j.rows);
+    USUARIO = j.usuario || '';
+    try { await leerCorr(); } catch (e) { console.error(e); CORR_OK = false; CORR_ERR = e.message; }
     prepararCobertura(); GEO = new Map();
     calcular(); calcularStock();
     $('gate').style.display = 'none'; $('app').style.display = 'block'; $('tabs').style.display = 'flex'; $('btn-act').style.display = ''; $('btn-salir').style.display = '';
     $('dot').classList.remove('off');
-    $('upd').textContent = `${j.usuario || ''} · BD actualizada ${new Date().toLocaleTimeString('es-PE', { timeZone: TZ })} · oficial.js del ${window.OFICIAL_VIVO.generado || '—'}`;
+    $('upd').textContent = `${j.usuario || ''} · BD actualizada ${new Date().toLocaleTimeString('es-PE', { timeZone: TZ })} · oficial.js del ${window.OFICIAL_VIVO.generado || '—'}` + (CORR_OK ? ' · correcciones compartidas ✓' : ' · ⚠ correcciones sin conexión');
     if (!$('f-desde').value) iniciarFiltros();
     poblarSup(); poblarGeo(); render();
   } catch (e) { console.error(e); mostrarGate('No se pudo conectar. Revisá tu conexión o la URL del Apps Script.'); }
 }
 function limpiar() { PIN = ''; try { sessionStorage.removeItem('vivo_valid_pin'); } catch (e) {} }
 function mostrarGate(msg) { $('app').style.display = 'none'; $('tabs').style.display = 'none'; $('btn-act').style.display = 'none'; $('btn-salir').style.display = 'none'; $('gate').style.display = 'block'; $('gate-err').textContent = msg || ''; $('pin').value = ''; }
-function salir() { if ((Object.keys(PENDSK).length || Object.keys(PENDSO).length) && !confirm('Tienes cambios sin guardar. ¿Salir igual?')) return; PENDSK = {}; PENDSO = {}; limpiar(); BDR = []; BDSK = []; UNITS = []; PROV = []; STK = []; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; irTab('resumen'); mostrarGate(''); $('pin').focus(); }
+function salir() { if ((Object.keys(PENDSK).length || Object.keys(PENDSO).length) && !confirm('Tienes cambios sin guardar. ¿Salir igual?')) return; PENDSK = {}; PENDSO = {}; OVR = {}; OVRSK = {}; META = { so: {}, sk: {} }; VER = { so: {}, sk: {} }; CORR_OK = false; limpiar(); BDR = []; BDSK = []; UNITS = []; PROV = []; STK = []; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; irTab('resumen'); mostrarGate(''); $('pin').focus(); }
 function irTab(t) { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); $('fw-est').style.display = t === 'rev' ? '' : 'none'; document.querySelectorAll('.fw-so').forEach(el => el.style.display = t === 'rev' ? '' : 'none'); document.querySelectorAll('.fw-st').forEach(el => el.style.display = t === 'stock' ? '' : 'none'); render(); }
 
 function prepararBD(campos, rows) {
@@ -382,8 +428,30 @@ const METODOS = {
   posp:  ['Proporcional al POS', 'Nadie reportó ese modelo; se reparte según lo reportado en el POS (otros modelos) en el período.', 'w'],
   pare:  ['Parejo (sin reporte)', 'El supervisor no reportó nada en el POS: se reparte parejo entre los promotores de la cobertura.', 'w'],
   sina:  ['Sin asignar', 'No hay reporte ni promotores en la cobertura: no hay a quién asignar.', 'b'],
-  solo:  ['Reportado sin oficial', 'El supervisor reportó venta que el oficial no trae (0 unidades oficiales).', 'b']
+  solo:  ['Reportado sin oficial', 'El supervisor reportó venta que el oficial no trae (0 unidades oficiales).', 'b'],
+  cobe:  ['Reasignado a la cobertura', 'Se reportó con usuario 0 / SIN CÓDIGO: esas unidades se asignaron a los promotores de la cobertura del POS (si hay varios, según lo que cada uno reportó en el POS en el período; si ninguno reportó, parejo).', 'w']
 };
+/* código de promotor que no es una persona: vacío, 0, SIN CÓDIGO, SIN ASIGNAR… */
+const codInvalido = c => { const k = kPro(c); return !k || /^0+$/.test(k) || /^sin(c|a)/.test(norm(c)); };
+/* arma los pesos del reparto. lista: [{cod, q, dias}] de lo reportado. Lo de códigos inválidos se pasa a la cobertura:
+   si el POS tiene varios promotores, en proporción a lo que cada uno reportó en el POS (pm); si ninguno reportó, parejo. */
+function aPesos(lista, cobPros, pm) {
+  const out = new Map(), dI = new Map(); let inv = 0;
+  const sumD = (a, b) => { const m = new Map(a || []); (b || new Map()).forEach((q, f) => m.set(f, (m.get(f) || 0) + q)); return m; };
+  const add = (k, cod, w, dias) => { const y = out.get(k); if (y) { y.w += w; y.dias = sumD(y.dias, dias); } else out.set(k, { k, cod, w, dias: dias ? new Map(dias) : undefined }); };
+  lista.filter(x => x.q > 0).forEach(x => {
+    if (codInvalido(x.cod)) { inv += x.q; if (x.dias) x.dias.forEach((q, f) => dI.set(f, (dI.get(f) || 0) + q)); }
+    else add(kPro(x.cod), x.cod, x.q, x.dias);
+  });
+  if (!inv) return { pesos: [...out.values()], reasig: '' };
+  const cob = (cobPros || []).filter(c => !codInvalido(c));
+  if (!cob.length) { add('sinasignar', 'SIN ASIGNAR', inv, dI); return { pesos: [...out.values()], reasig: `${fmt(inv)} u. con usuario 0 / SIN CÓDIGO y el POS no tiene promotores en la cobertura` }; }
+  let w = cob.map(c => ({ c, w: pm && pm.get(kPro(c)) ? pm.get(kPro(c)).q : 0 }));
+  if (!w.some(x => x.w > 0)) w = w.map(x => ({ ...x, w: 1 }));
+  const W = w.reduce((s, x) => s + x.w, 0);
+  w.forEach(x => { if (x.w > 0) add(kPro(x.c), x.c, inv * x.w / W, dI); });
+  return { pesos: [...out.values()], reasig: `${fmt(inv)} u. con usuario 0 / SIN CÓDIGO → ${w.filter(x => x.w > 0).map(x => nomPro(x.c)).join(', ')} (cobertura)` };
+}
 function calcular() {
   const O = window.OFICIAL_VIVO, fu = O.fuentes || {}, disp = new Map(); CTA = new Map(); CUB = {};
   const dsp = a => { const k = norm(a); if (!disp.has(k)) disp.set(k, { r: [], f: new Set(), sem: false }); return disp.get(k); };
@@ -422,11 +490,11 @@ function calcular() {
     u.alloc = new Map(); u.diasPro = new Map();
     if (u.O === 0) { u.metodo = 'solo'; }
     else {
-      let pesos = [...u.rep.values()].filter(x => x.q > 0).map(x => ({ k: kPro(x.cod), cod: x.cod, w: x.q, dias: x.dias })); u.metodo = 'prop';
-      if (!pesos.length) {
-        const pm = posRep.get(u.fecha + '|' + kAP(u.acc, u.pos));
-        if (pm && pm.size) { pesos = [...pm.values()].map(x => ({ k: kPro(x.cod), cod: x.cod, w: x.q, dias: x.dias })); u.metodo = 'posp'; }
-      }
+      /* lo reportado con código inválido (0 / SIN CÓDIGO) no se asigna a ese "usuario": va a los promotores de la cobertura del POS */
+      const pm = posRep.get(u.fecha + '|' + kAP(u.acc, u.pos));
+      let r0 = aPesos([...u.rep.values()], u.cobPros, pm), pesos = r0.pesos; u.metodo = r0.reasig ? 'cobe' : 'prop';
+      if (!pesos.length && pm && pm.size) { r0 = aPesos([...pm.values()], u.cobPros, pm); pesos = r0.pesos; u.metodo = r0.reasig ? 'cobe' : 'posp'; }
+      if (r0.reasig) u.flags.push(r0.reasig);
       if (!pesos.length) {
         if (u.cobPros.length) { pesos = u.cobPros.map(c => ({ k: kPro(c), cod: c, w: 1 })); u.metodo = 'pare'; }
         else { pesos = [{ k: 'sinasignar', cod: 'SIN ASIGNAR', w: 1 }]; u.metodo = 'sina'; }
@@ -435,7 +503,7 @@ function calcular() {
       pesos.forEach(p => { if (p.dias) u.diasPro.set(p.k, p.dias); if (r[p.k] > 0) u.alloc.set(p.k, { cod: p.cod, q: sg * r[p.k] }); });
       if (u.O < 0) u.flags.push('Ajuste negativo del oficial (devolución)');
     }
-    if (cob && cob.pros.length) [...u.rep.values()].forEach(x => { if (!cob.pros.map(kPro).includes(kPro(x.cod))) u.flags.push(`${nomPro(x.cod)} no figura en la cobertura de este POS`); });
+    if (cob && cob.pros.length) [...u.rep.values()].forEach(x => { if (!codInvalido(x.cod) && !cob.pros.map(kPro).includes(kPro(x.cod))) u.flags.push(`${nomPro(x.cod)} no figura en la cobertura de este POS`); });
     u.revisar = u.metodo !== 'prop' || u.flags.length > 0;
     return u;
   }).sort((a, b) => b.fecha.localeCompare(a.fecha) || a.pos.localeCompare(b.pos, 'es') || a.modelo.localeCompare(b.modelo));
@@ -526,7 +594,8 @@ function calcularStock() {
   STK.sort((a, b) => b.fecha.localeCompare(a.fecha) || a.pos.localeCompare(b.pos, 'es') || a.modelo.localeCompare(b.modelo));
 }
 /* SK que se exporta: corrección a mano > oficial del día > reportado si cuadra > esperado */
-const valSK = x => { const o = OVRSK[x.key]; if (o) return o.q; if (x.est === 'nobase') return x.rs; if (x.exacto) return x.q0; if (x.est === 'ok') return x.rs === null ? 0 : x.rs; return x.esp; };
+const valSKAuto = x => { if (x.est === 'nobase') return x.rs; if (x.exacto) return x.q0; if (x.est === 'ok') return x.rs === null ? 0 : x.rs; return x.esp; };
+const valSK = x => { const o = OVRSK[x.key]; return o ? o.q : valSKAuto(x); };
 const fuenteSK = x => OVRSK[x.key] ? 'corregido' : x.est === 'nobase' ? 'sin_base' : x.exacto ? 'oficial' : x.est === 'ok' ? 'validado' : 'calculado';
 const skPend = x => !OVRSK[x.key] && x.est !== 'ok' && x.est !== 'nobase';
 /* diferencia entre el SK oficial y el SK cargado por el supervisor (sin carga = 0), en valor absoluto, en rangos */
@@ -545,8 +614,8 @@ function stFiltradas() {
 function filaSk(x) {
   const pend = x.key in PENDSK, v = pend ? PENDSK[x.key] : valSK(x), cor = !!OVRSK[x.key];
   const baseTxt = x.est === 'nobase' ? '—' : x.exacto ? 'mismo día' : fCorta(x.base) + (x.tb === 'corregido' ? ' <small>(corr.)</small>' : '');
-  return `<tr data-key="${esc(x.key)}"${pend ? ' class="pend"' : ''}><td><input type="checkbox" class="cks"${SELSK.has(x.key) ? ' checked' : ''}></td><td>${fCorta(x.fecha)}</td><td>${esc(x.cta)}</td><td class="cp">${esc(x.sup || '—')}</td><td class="cp">${esc(x.pos)}</td><td class="cp">${esc(x.modelo)}</td>${x.est === 'nobase' ? '<td class="n">—</td><td class="n">—</td><td class="n">—</td>' : `<td class="n">${fmt(x.qOf)}<div style="font-size:10.5px;color:var(--muted)">${fCorta(x.fOf)}</div></td><td class="n">${x.exacto ? '—' : fmt(x.vtOf)}</td><td class="n"><b>${fmt(x.finOf)}</b></td>`}<td class="n">${x.est === 'nobase' ? '—' : `${fmt(x.q0)}<div style="font-size:10.5px;color:var(--muted)">${fCorta(x.exacto ? x.fecha : x.base)}${x.tb === 'corregido' ? ' corr.' : ''}</div>`}</td><td>${baseTxt}</td><td class="n">${x.exacto || x.est === 'nobase' ? '—' : fmt(x.vt)}</td><td class="n">${x.esp === null ? '—' : fmt(x.esp)}</td><td class="n">${x.rs === null ? '—' : fmt(x.rs)}</td><td class="n">${x.rs === null || x.esp === null ? '—' : (x.dif > 0 ? '+' : '') + fmt(x.dif)}</td>` +
-    `<td>${cor ? '<span class="chip g">Corregido</span>' : ''}<span class="chip ${ST_EST[x.est][1]}">${ST_EST[x.est][0]}</span>${x.nota ? `<div style="font-size:11px;color:var(--muted)">${esc(x.nota)}</div>` : ''}</td>` +
+  return `<tr data-key="${esc(x.key)}"${pend ? ' class="pend"' : ''}><td><input type="checkbox" class="cks"${SELSK.has(x.key) ? ' checked' : ''}></td><td>${fCorta(x.fecha)}</td><td>${esc(x.cta)}</td><td class="cp">${esc(x.sup || '—')}</td><td class="cp">${esc(x.pos)}</td><td class="cp">${esc(x.modelo)}</td>${x.est === 'nobase' ? '<td class="n">—</td><td class="n">—</td><td class="n">—</td>' : `<td class="n">${fmt(x.qOf)}<div style="font-size:10.5px;color:var(--muted)">${fCorta(x.fOf)}</div></td><td class="n">${x.exacto ? '—' : fmt(x.vtOf)}</td><td class="n"><b>${fmt(x.finOf)}</b></td>`}<td class="n">${x.est === 'nobase' ? '—' : `${fmt(x.q0)}<div style="font-size:10.5px;color:var(--muted)">${fCorta(x.exacto ? x.fecha : x.base)}${x.tb === 'corregido' ? ' corr.' : ''}</div>`}</td><td>${baseTxt}</td><td class="n">${x.exacto || x.est === 'nobase' ? '—' : fmt(x.vt)}</td><td class="n">${x.esp === null ? '—' : fmt(x.esp)}</td><td class="n">${x.rs === null ? '—' : fmt(x.rs)}</td><td class="n"${x.rs === null && x.esp !== null ? ' title="No reportó stock: se toma 0 para la diferencia"' : ''}>${x.esp === null ? '—' : (x.dif > 0 ? '+' : '') + fmt(x.dif)}</td>` +
+    `<td>${cor ? chipCor('sk', x.key) : ''}<span class="chip ${ST_EST[x.est][1]}">${ST_EST[x.est][0]}</span>${x.nota ? `<div style="font-size:11px;color:var(--muted)">${esc(x.nota)}</div>` : ''}</td>` +
     `<td><div class="skc"><input type="number" step="1" class="skq${pend ? ' edit' : ''}" value="${v}">${x.rs !== null ? `<button class="mini" data-sk="rep" data-v="${x.rs}" title="Usar el reportado (ej. aceptar ingreso)">Rep.</button>` : ''}${x.esp !== null ? `<button class="mini" data-sk="esp" data-v="${x.esp}" title="Usar el esperado">Esp.</button>` : ''}<button class="cbtn" data-sk="g">Guardar</button>${cor ? '<button class="cbtn sec2" data-sk="r">Restaurar</button>' : ''}</div></td></tr>`;
 }
 /* ══════════ KPI (por ahora: stock por supervisor; aquí irán los demás indicadores) ══════════ */
@@ -573,8 +642,8 @@ function renderStock() {
   SEL_L = L; pintarPend(); pintarSel();
   if (L.length > V.length) $('t-st').innerHTML += `<tr><td colspan="17" style="text-align:center;color:var(--muted);padding:10px">Se muestran ${V.length} de ${L.length}. Usa los filtros o descarga el Excel.</td></tr>`;
 }
-const filaStockXls = x => [x.fecha, x.cta, x.acc, x.pos, x.sup, x.modelo, x.est === 'nobase' ? '' : x.q0, x.est === 'nobase' ? '' : (x.exacto ? x.fecha : x.base), x.tb, x.exacto || x.est === 'nobase' ? '' : x.vt, x.esp === null ? '' : x.esp, x.rs === null ? '' : x.rs, x.rs === null || x.esp === null ? '' : x.dif, ST_EST[x.est][0], x.nota, valSK(x), fuenteSK(x), x.est === 'nobase' ? '' : x.qOf, x.est === 'nobase' ? '' : x.fOf, x.est === 'nobase' || x.exacto ? '' : x.vtOf, x.est === 'nobase' ? '' : x.finOf];
-const COLS_STX = ['fecha', 'carga', 'account_vv', 'pos_vv', 'supervisor', 'group_model', 'sk_base', 'fecha_base', 'tipo_base', 'ventas_reportadas', 'stock_esperado', 'stock_reportado', 'diferencia', 'estado', 'nota', 'sk_validado', 'fuente', 'sk_oficial', 'fecha_sk_oficial', 'so_desde_sk_off', 'sk_oficial_final'];
+const filaStockXls = x => [x.fecha, x.cta, x.acc, x.pos, x.sup, x.modelo, x.est === 'nobase' ? '' : x.q0, x.est === 'nobase' ? '' : (x.exacto ? x.fecha : x.base), x.tb, x.exacto || x.est === 'nobase' ? '' : x.vt, x.esp === null ? '' : x.esp, x.rs === null ? '' : x.rs, x.esp === null ? '' : x.dif, ST_EST[x.est][0], x.nota, valSK(x), fuenteSK(x), x.est === 'nobase' ? '' : x.qOf, x.est === 'nobase' ? '' : x.fOf, x.est === 'nobase' || x.exacto ? '' : x.vtOf, x.est === 'nobase' ? '' : x.finOf, OVRSK[x.key] ? metaU('sk', x.key) : '', OVRSK[x.key] ? metaT('sk', x.key) : ''];
+const COLS_STX = ['fecha', 'carga', 'account_vv', 'pos_vv', 'supervisor', 'group_model', 'sk_base', 'fecha_base', 'tipo_base', 'ventas_reportadas', 'stock_esperado', 'stock_reportado', 'diferencia', 'estado', 'nota', 'sk_validado', 'fuente', 'sk_oficial', 'fecha_sk_oficial', 'so_desde_sk_off', 'sk_oficial_final', 'corregido_por', 'corregido_el'];
 function descargarStock() {
   const L = stBase();
   if (!L.length) { aviso('No hay casos en el rango'); return; }
@@ -658,6 +727,8 @@ function renderResumen() {
   $('kpis').innerHTML = kp(fmt(tO), 'SO oficial', 'so') + kp(fmt(tR), 'Reportado Corte 3 (días con oficial)') + kp((tR - tO > 0 ? '+' : '') + fmt(tR - tO), 'Diferencia reportado − oficial', Math.abs(tR - tO) < 1 ? 'ok' : 'w') + kp(fmt(asig), 'Asignado a promotores', 'ok') +
     kp(fmt(sinA), 'Sin asignar', sinA ? 'mal' : 'ok') + kp(fmt(tP), 'Provisional (días sin oficial)', tP ? 'w' : '') + kp(pend.length, 'SO por revisar', pend.length ? 'w' : 'ok') + kp(skP, 'SK por revisar', skP ? 'w' : 'ok') + kp(cor.length, 'SO corregidos a mano');
   const av = [];
+  if (!CORR_OK) av.push(['mal', `<b>No se pudieron leer las correcciones compartidas</b>: ${esc(CORR_ERR)} Mientras tanto no se puede guardar.`]);
+  const nl = nLocales(); if (CORR_OK && nl) av.push(['', `Este navegador tiene <b>${nl}</b> correcciones de la versión anterior que los demás no ven. Súbelas desde la pestaña <b>Descargar</b>.`]);
   if (Math.abs(asig - tO) > 0.5) av.push(['', `El total asignado (${fmt(asig)}) difiere del oficial (${fmt(tO)}) en ${(asig - tO > 0 ? '+' : '') + fmt(asig - tO)} u. porque en algunas correcciones elegiste el reportado o 0.`]);
   else av.push(['ok', `Todo el SO oficial del rango (${fmt(tO)} unidades) está asignado a promotores.`]);
   const cub = Object.entries(CUB).sort().map(([a, c]) => `${a} ${fCorta(c.hasta)}${c.periodo === 'semanal' ? ' (sem.)' : ''}`).join(' · ');
@@ -681,7 +752,7 @@ function filaRev(u) {
   u.cobPros.forEach(c => codigos.set(kPro(c), c));
   if (u.metodo === 'sina' || as.has('sinasignar')) codigos.set('sinasignar', 'SIN ASIGNAR');
   const obs = [`<span class="chip ${METODOS[u.metodo][2]}">${METODOS[u.metodo][0]}</span>`, ...u.flags.map(f => `<span class="chip b">${esc(f)}</span>`)];
-  if (est === 'cor') obs.unshift('<span class="chip g">Corregido</span>');
+  if (est === 'cor') obs.unshift(chipCor('so', u.key));
   const inputs = [...codigos.entries()].map(([k, cod]) => {
     const rep = u.rep.get(k); const v = pv ? (pv[k] ? pv[k].q : 0) : (as.get(k) ? as.get(k).q : 0);
     return `<label title="${rep ? 'Reportó ' + rep.q : 'No reportó'}">${esc(nomPro(cod))}${rep ? ` <small style="color:var(--muted)">(rep. ${fmt(rep.q)})</small>` : ''}<input type="number" step="1" class="qin${pv ? ' edit' : ''}" data-k="${esc(k)}" data-c="${esc(cod)}" value="${v}"></label>`;
@@ -716,16 +787,21 @@ function actualizarFilaSo(tr) {
   const o2 = {}; tr.querySelectorAll('.qin').forEach(i => { const q = parseFloat(i.value) || 0; if (q !== 0) o2[i.dataset.k] = { cod: i.dataset.c, q }; });
   PENDSO[tr.dataset.key] = o2; tr.classList.add('pend'); pintarPend();
 }
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const bs = e.target.closest('button[data-sk]');
   if (bs) {
     const tr = bs.closest('tr'), key = tr.dataset.key, inp = tr.querySelector('.skq'), a = bs.dataset.sk;
     if (a === 'rep' || a === 'esp') { inp.value = bs.dataset.v; inp.classList.add('edit'); tr.classList.add('pend'); PENDSK[key] = inp.value; pintarPend(); return; }
     const x = STK.find(s => s.key === key); if (!x) return;
+    bs.disabled = true;
     if (a === 'g') {
-      const q = parseFloat(inp.value); if (!Number.isFinite(q) || q < 0) { aviso('Pon un stock válido (0 o más)'); return; }
-      OVRSK[key] = { q, acc: x.acc, pos: x.pos, modelo: x.modelo }; delete PENDSK[key]; if (guardarOvrSk()) aviso('Stock corregido ✓ (los días siguientes se recalculan desde este valor)');
-    } else { delete OVRSK[key]; delete PENDSK[key]; guardarOvrSk(); aviso('Se restauró el valor automático'); }
+      const q = parseFloat(inp.value); if (!Number.isFinite(q) || q < 0) { bs.disabled = false; aviso('Pon un stock válido (0 o más)'); return; }
+      const ok = await guardarCambios([{ tipo: 'sk', key, valor: { q, acc: x.acc, pos: x.pos, modelo: x.modelo } }]);
+      if (ok.has(key)) { delete PENDSK[key]; aviso('Stock corregido ✓ (los días siguientes se recalculan desde este valor)'); }
+    } else {
+      const ok = await guardarCambios([{ tipo: 'sk', key, valor: null }]);
+      if (ok.has(key)) { delete PENDSK[key]; aviso('Se restauró el valor automático'); }
+    }
     calcularStock(); renderStock(); return;
   }
   const b = e.target.closest('button[data-a]'); if (!b) return;
@@ -736,11 +812,17 @@ document.addEventListener('click', e => {
     tr.querySelectorAll('.qin').forEach(i => { i.value = o[i.dataset.k] ? o[i.dataset.k].q : 0; i.classList.add('edit'); });
     actualizarFilaSo(tr); return;
   }
+  b.disabled = true;
   if (b.dataset.a === 'g') {
     const o = {}; tr.querySelectorAll('.qin').forEach(i => { const q = parseFloat(i.value) || 0; if (q !== 0) o[i.dataset.k] = { cod: i.dataset.c, q }; });
-    OVR[key] = o; delete PENDSO[key]; if (guardarOvr()) aviso('Corrección guardada ✓');
-  } else { delete OVR[key]; delete PENDSO[key]; guardarOvr(); aviso('Se restauró el reparto automático'); }
+    const ok = await guardarCambios([{ tipo: 'so', key, valor: o }]);
+    if (ok.has(key)) { delete PENDSO[key]; aviso('Corrección guardada ✓'); }
+  } else {
+    const ok = await guardarCambios([{ tipo: 'so', key, valor: null }]);
+    if (ok.has(key)) { delete PENDSO[key]; aviso('Se restauró el reparto automático'); }
+  }
   pintarPend();
+  if (!tr.isConnected) { render(); return; }
   const u = UNITS.find(x => x.key === key);
   if (($('f-est').value && estadoDe(u) !== $('f-est').value) || !obsSoOk(u, $('f-soo').value)) tr.remove(); else tr.outerHTML = filaRev(u);
 });
@@ -754,28 +836,32 @@ function pintarPend() {
   $('b-soall').disabled = !(ns - malS); $('b-soall').textContent = `💾 Guardar todos los cambios${ns - malS ? ' (' + (ns - malS) + ')' : ''}`; $('b-sodes').style.display = ns ? '' : 'none';
   $('n-soall').textContent = ns ? `${ns} fila${ns > 1 ? 's' : ''} modificada${ns > 1 ? 's' : ''} sin guardar` + (malS ? ` · ${malS} con la suma distinta al oficial, al reportado y a 0 (no se guardan hasta que cuadren)` : '') : '';
 }
-function guardarTodoSk() {
-  let ok = 0; const mal = [];
+async function guardarTodoSk() {
+  const cambios = [], mal = [];
   Object.entries(PENDSK).forEach(([key, val]) => {
     const x = STK.find(s => s.key === key), q = parseFloat(val);
     if (!x) { delete PENDSK[key]; return; }
     if (!Number.isFinite(q) || q < 0) { mal.push(x.pos + ' · ' + x.modelo); return; }
-    OVRSK[key] = { q, acc: x.acc, pos: x.pos, modelo: x.modelo }; delete PENDSK[key]; ok++;
+    cambios.push({ tipo: 'sk', key, valor: { q, acc: x.acc, pos: x.pos, modelo: x.modelo } });
   });
-  if (ok && guardarOvrSk()) aviso(`${ok} fila${ok > 1 ? 's' : ''} de stock guardada${ok > 1 ? 's' : ''} ✓` + (mal.length ? ` · ${mal.length} con valor inválido` : ''));
+  $('b-skall').disabled = true;
+  const ok = await guardarCambios(cambios); ok.forEach(k => delete PENDSK[k]);
+  if (ok.size) aviso(`${ok.size} fila${ok.size > 1 ? 's' : ''} de stock guardada${ok.size > 1 ? 's' : ''} ✓` + (mal.length ? ` · ${mal.length} con valor inválido` : ''));
   else if (mal.length) aviso(`Hay ${mal.length} fila(s) con un stock inválido (debe ser 0 o más)`);
-  calcularStock(); render();
+  calcularStock(); render(); pintarPend();
 }
-function guardarTodoSo() {
-  let ok = 0, mal = 0;
+async function guardarTodoSo() {
+  const cambios = []; let mal = 0;
   Object.entries(PENDSO).forEach(([key, o]) => {
     const u = UNITS.find(x => x.key === key); if (!u) { delete PENDSO[key]; return; }
     if (!sumaOkSo(sumaObj(o), u.O, u.repTot)) { mal++; return; }
-    OVR[key] = o; delete PENDSO[key]; ok++;
+    cambios.push({ tipo: 'so', key, valor: o });
   });
-  if (ok && guardarOvr()) aviso(`${ok} corrección${ok > 1 ? 'es' : ''} de SO guardada${ok > 1 ? 's' : ''} ✓` + (mal ? ` · ${mal} sin guardar: la suma no da el oficial, el reportado ni 0` : ''));
+  $('b-soall').disabled = true;
+  const ok = await guardarCambios(cambios); ok.forEach(k => delete PENDSO[k]);
+  if (ok.size) aviso(`${ok.size} corrección${ok.size > 1 ? 'es' : ''} de SO guardada${ok.size > 1 ? 's' : ''} ✓` + (mal ? ` · ${mal} sin guardar: la suma no da el oficial, el reportado ni 0` : ''));
   else if (mal) aviso(`${mal} fila(s) sin guardar: la suma no da el oficial, el reportado ni 0`);
-  render();
+  render(); pintarPend();
 }
 function descartarSk() { if (!confirm('¿Descartar los cambios de stock que no guardaste?')) return; PENDSK = {}; render(); pintarPend(); }
 function descartarSo() { if (!confirm('¿Descartar los cambios de SO que no guardaste?')) return; PENDSO = {}; render(); pintarPend(); }
@@ -834,15 +920,15 @@ function filasFinal() {
 /* SK final: SK oficial de los días que lo tienen + SK validado de los demás días */
 function filasSK() {
   const d = $('f-desde').value, h = $('f-hasta').value, inR = f => (!d || f >= d) && (!h || f <= h), m = new Map();
-  ((window.OFICIAL_VIVO || {}).sk || []).forEach(([f, a, p, mo, q]) => { if (!inR(f)) return; const k = f + '|' + kAP(a, p) + '|' + norm(mo), x = m.get(k); if (x) x.q += q; else m.set(k, { f, a, p, mo, q, fuente: 'oficial' }); });
-  STK.forEach(x => { if (!inR(x.fecha)) return; if (m.has(x.key) && !OVRSK[x.key]) return; m.set(x.key, { f: x.fecha, a: x.acc, p: x.pos, mo: x.modelo, q: valSK(x), fuente: fuenteSK(x) }); });
+  ((window.OFICIAL_VIVO || {}).sk || []).forEach(([f, a, p, mo, q]) => { if (!inR(f)) return; const k = f + '|' + kAP(a, p) + '|' + norm(mo), x = m.get(k); if (x) x.q += q; else m.set(k, { f, a, p, mo, q, fuente: 'oficial' }); });  STK.forEach(x => { if (!inR(x.fecha)) return; if (m.has(x.key) && !OVRSK[x.key]) return; m.set(x.key, { f: x.fecha, a: x.acc, p: x.pos, mo: x.modelo, q: valSK(x), fuente: fuenteSK(x) }); });
   /* para que el archivo no pese de más: de los días en que el reportado cuadró (validado / sin_base) solo va el día en que el stock cambia.
      Así el Performance sigue tomando el último valor y el Dashboard de cortes solo reemplaza lo que difiere de lo reportado. */
   const ant = new Map(), out = [];
   [...m.entries()].sort((a, b) => a[1].f.localeCompare(b[1].f)).forEach(([k, x]) => {
     const kk = k.slice(k.indexOf('|') + 1), prev = ant.get(kk); ant.set(kk, x.q);
     if ((x.fuente === 'validado' || x.fuente === 'sin_base') && prev === x.q) return;
-    const inf = infoAP(x.a, x.p); out.push([x.f, x.a, inf.accInt, inf.zone, x.p, x.mo, x.q, x.fuente]);
+    const inf = infoAP(x.a, x.p), cor = x.fuente === 'corregido';
+    out.push([x.f, x.a, inf.accInt, inf.zone, x.p, x.mo, x.q, x.fuente, cor ? metaU('sk', k) : '', cor ? metaT('sk', k) : '']);
   });
   return out.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]) || a[4].localeCompare(b[4]) || a[5].localeCompare(b[5]));
 }
@@ -854,47 +940,103 @@ function renderDesc() {
     `<b>SO</b>: ${out.length + prov.length} filas · oficial repartido <b>${fmt(tA)}</b> de <b>${fmt(tO)}</b>` + (Math.abs(tA - tO) > 0.5 ? ` <span class="chip w">difiere del oficial por correcciones con reportado o 0</span>` : ` <span class="chip g">cuadra con el oficial</span>`) +
     ` + <b>${fmt(tP)}</b> reportado provisional · ${pend} casos por revisar (van con el reparto automático) · ${cor} corregidos.<br>` +
     `<b>SK</b>: ${sk.length} filas · ${skPd} por revisar (van con el esperado) · ${skB.filter(x => OVRSK[x.key]).length} corregidos.`;
-  const n = Object.keys(OVR).length, m = Object.keys(OVRSK).length;
-  $('cor-info').textContent = n || m ? `${n} correcciones de SO y ${m} de SK guardadas en este navegador.` : 'Todavía no hay correcciones guardadas.';
+  const n = Object.keys(OVR).length, m = Object.keys(OVRSK).length, nl = nLocales();
+  const quien = {}; ['so', 'sk'].forEach(t => Object.values(META[t]).forEach(x => { quien[x.u || '?'] = (quien[x.u || '?'] || 0) + 1; }));
+  $('cor-info').innerHTML = (!CORR_OK ? `<span style="color:var(--bad);font-weight:700">⚠ No se pudieron leer las correcciones compartidas: ${esc(CORR_ERR)}</span><br>` : '') +
+    (n || m ? `<b>${n}</b> correcciones de SO y <b>${m}</b> de SK, compartidas con todos los especialistas (leídas a las ${esc(CORR_HORA)}). Por persona: ${Object.entries(quien).sort((a, b) => b[1] - a[1]).map(([u, c]) => `${esc(u)} ${c}`).join(' · ')}.` : 'Todavía no hay correcciones guardadas.') +
+    (nl ? `<br><span style="color:var(--warn);font-weight:700">Este navegador tiene ${nl} correcciones de la versión anterior que nadie más ve.</span> <button class="cbtn" onclick="subirLocales()">⬆ Subirlas al servidor</button> <button class="cbtn sec2" onclick="olvidarLocales()">Descartarlas</button>` : '');
   $('fstatus').innerHTML = '';
 }
 function datosExport() {
   const { L, out, prov } = filasFinal();
-  const so = [...out.map(x => [x.f, x.u.acc, x.inf.accInt, x.inf.zone, x.u.pos, x.inf.supCod, x.inf.supNom, x.cod, nomPro(x.cod), x.u.modelo, x.q, x.fuente]),
-              ...prov.map(x => [x.fecha, x.acc, x.inf.accInt, x.inf.zone, x.pos, x.inf.supCod, x.inf.supNom, x.cod, nomPro(x.cod), x.modelo, x.q, 'reportado'])]
+  const mm = x => x.fuente === 'corregido' ? [metaU('so', x.u.key), metaT('so', x.u.key)] : ['', ''];
+  const so = [...out.map(x => [x.f, x.u.acc, x.inf.accInt, x.inf.zone, x.u.pos, x.inf.supCod, x.inf.supNom, x.cod, nomPro(x.cod), x.u.modelo, x.q, x.fuente, ...mm(x)]),
+              ...prov.map(x => [x.fecha, x.acc, x.inf.accInt, x.inf.zone, x.pos, x.inf.supCod, x.inf.supNom, x.cod, nomPro(x.cod), x.modelo, x.q, 'reportado', '', ''])]
     .sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]) || a[4].localeCompare(b[4]) || String(a[7]).localeCompare(String(b[7])));
-  const det = [...out.map(x => [x.f, x.u.sem ? x.u.fecha : '', x.u.acc, x.u.pos, x.inf.supNom, x.cod, nomPro(x.cod), x.u.modelo, x.q, x.u.O, x.u.repTot, OVR[x.u.key] ? 'Corregido a mano' : METODOS[x.u.metodo][0], x.u.flags.join(' · ')]),
-               ...prov.map(x => [x.fecha, '', x.acc, x.pos, x.inf.supNom, x.cod, nomPro(x.cod), x.modelo, x.q, '', x.q, 'Reportado (sin oficial aún)', ''])];
+  const det = [...out.map(x => [x.f, x.u.sem ? x.u.fecha : '', x.u.acc, x.u.pos, x.inf.supNom, x.cod, nomPro(x.cod), x.u.modelo, x.q, x.u.O, x.u.repTot, OVR[x.u.key] ? 'Corregido a mano' : METODOS[x.u.metodo][0], x.u.flags.join(' · '), ...mm(x)]),
+               ...prov.map(x => [x.fecha, '', x.acc, x.pos, x.inf.supNom, x.cod, nomPro(x.cod), x.modelo, x.q, '', x.q, 'Reportado (sin oficial aún)', '', '', ''])];
   const pen = L.filter(u => estadoDe(u) === 'rev').map(u => [u.fecha, u.acc, u.pos, u.supNom, u.modelo, u.O, u.repTot, METODOS[u.metodo][0], u.flags.join(' · ')]);
-  return { so, det, pen, sk: filasSK() };
+  return { so, det, pen, sk: filasSK(), corr: filasCorr() };
 }
-function descargarExcel() {
-  const { so, det, pen, sk } = datosExport(); if (!so.length && !sk.length) { aviso('No hay filas en el rango'); return; }
+function filasCorr() {
+  const d = $('f-desde').value, h = $('f-hasta').value, inR = f => (!d || f >= d) && (!h || f <= h), out = [];
+  UNITS.forEach(u => {
+    const o = OVR[u.key]; if (!o || !inR(u.fecha)) return;
+    const inf = infoAP(u.acc, u.pos, u.sup), auto = [...u.alloc.values()].reduce((s, v) => s + v.q, 0);
+    const det = Object.values(o).map(v => `${nomPro(v.cod)}: ${fmt(v.q)}`).join(' · ') || 'todo en 0';
+    out.push(['SO', u.fecha, u.acc, inf.accInt, inf.zone, u.pos, u.modelo, auto, sumaObj(o), `Oficial ${fmt(u.O)} · reportado ${fmt(u.repTot)} → ${det}`, metaU('so', u.key), metaT('so', u.key)]);
+  });
+  STK.forEach(x => {
+    const o = OVRSK[x.key]; if (!o || !inR(x.fecha)) return;
+    const inf = infoAP(x.acc, x.pos);
+    out.push(['SK', x.fecha, x.acc, inf.accInt, inf.zone, x.pos, x.modelo, valSKAuto(x) ?? '', o.q, `${ST_EST[x.est][0]} · reportado ${x.rs === null ? '—' : fmt(x.rs)} · esperado ${x.esp === null ? '—' : fmt(x.esp)}`, metaU('sk', x.key), metaT('sk', x.key)]);
+  });
+  return out.sort((a, b) => String(b[11]).localeCompare(String(a[11])) || a[1].localeCompare(b[1]));
+}
+/* antes de descargar: releer lo último que guardaron los demás y avisar si quedan cambios propios sin guardar */
+async function prepararDescarga() {
+  const np = Object.keys(PENDSO).length + Object.keys(PENDSK).length;
+  if (np && !confirm(`Tienes ${np} fila(s) en amarillo sin guardar: NO van en el archivo. ¿Descargar igual?`)) return false;
+  try { await leerCorr(); calcularStock(); }
+  catch (e) { if (!confirm('No pude releer las correcciones del servidor (puede faltar lo último de otros especialistas).\n\n' + e.message + '\n\n¿Descargar igual con lo que tienes?')) return false; }
+  render(); return true;
+}
+async function descargarExcel() {
+  if (!await prepararDescarga()) return;
+  const { so, det, pen, sk, corr } = datosExport(); if (!so.length && !sk.length) { aviso('No hay filas en el rango'); return; }
   const wb = XLSX.utils.book_new(), add = (n, h, r) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([h, ...r]), n);
   add('so_validado', COLS_SO, so);
   add('sk_validado', COLS_SK, sk);
-  add('detalle_so', ['fecha', 'semana_al', 'account_vv', 'pos_vv', 'supervisor', 'user_vw_pro', 'promotor', 'group_model', 'qty', 'oficial_unidad', 'reportado_unidad', 'metodo', 'observaciones'], det);
+  add('detalle_so', ['fecha', 'semana_al', 'account_vv', 'pos_vv', 'supervisor', 'user_vw_pro', 'promotor', 'group_model', 'qty', 'oficial_unidad', 'reportado_unidad', 'metodo', 'observaciones', 'modificado_por', 'modificado_el'], det);
   add('pendientes_so', ['fecha', 'account_vv', 'pos_vv', 'supervisor', 'group_model', 'oficial', 'reportado', 'metodo', 'observaciones'], pen);
   add('detalle_sk', COLS_STX, stBase().map(filaStockXls));
+  add('correcciones', COLS_CORR, corr);
   XLSX.writeFile(wb, `validado_${$('f-desde').value}_a_${$('f-hasta').value}.xlsx`);
 }
-function descargarJs() {
-  const { so, sk } = datosExport(); if (!so.length && !sk.length) { aviso('No hay filas en el rango'); return; }
+async function descargarJs() {
+  if (!await prepararDescarga()) return;
+  const { so, sk, corr } = datosExport(); if (!so.length && !sk.length) { aviso('No hay filas en el rango'); return; }
   const gen = new Date().toLocaleString('sv-SE', { timeZone: TZ }).slice(0, 16), d = $('f-desde').value, h = $('f-hasta').value;
   const cub = {}; Object.entries(CUB).forEach(([a, c]) => { const de = c.desde > d ? c.desde : d, ha = c.hasta < h ? c.hasta : h; if (de <= ha) cub[a] = { desde: de, hasta: ha, periodo: c.periodo }; });
   const filas = l => l.map(r => '  ' + JSON.stringify(r)).join(',\n');
   bajar(`/* Generado por validador.html el ${gen} (hora Lima) con oficial.js del ${(window.OFICIAL_VIVO || {}).generado || '—'}. SO por promotor y SK por POS ya validados. No editar a mano. */\n` +
-    `window.VALIDADO_VIVO = {\n "generado": ${JSON.stringify(gen)},\n "desde": ${JSON.stringify(d)},\n "hasta": ${JSON.stringify(h)},\n "oficial_generado": ${JSON.stringify((window.OFICIAL_VIVO || {}).generado || '')},\n` +
-    ` "cobertura_so": ${JSON.stringify(cub)},\n "cols_so": ${JSON.stringify(COLS_SO)},\n "so": [\n${filas(so)}\n ],\n "cols_sk": ${JSON.stringify(COLS_SK)},\n "sk": [\n${filas(sk)}\n ]\n};\n`, 'validado.js', 'text/javascript;charset=utf-8');
+    `window.VALIDADO_VIVO = {\n "generado": ${JSON.stringify(gen)},\n "generado_por": ${JSON.stringify(USUARIO)},\n "desde": ${JSON.stringify(d)},\n "hasta": ${JSON.stringify(h)},\n "oficial_generado": ${JSON.stringify((window.OFICIAL_VIVO || {}).generado || '')},\n` +
+    ` "cobertura_so": ${JSON.stringify(cub)},\n "cols_so": ${JSON.stringify(COLS_SO)},\n "so": [\n${filas(so)}\n ],\n "cols_sk": ${JSON.stringify(COLS_SK)},\n "sk": [\n${filas(sk)}\n ],\n` +
+    ` "cols_corr": ${JSON.stringify(COLS_CORR)},\n "corr": [\n${filas(corr)}\n ]\n};\n`, 'validado.js', 'text/javascript;charset=utf-8');
 }
-const descargarCorr = () => bajar(JSON.stringify({ so: OVR, sk: OVRSK }), `correcciones_validacion_${hoyLima()}.json`, 'application/json');
+/* respaldo: baja las correcciones vigentes (con quién y cuándo) */
+const descargarCorr = () => bajar(JSON.stringify({ so: OVR, sk: OVRSK, meta: META }), `correcciones_validacion_${hoyLima()}.json`, 'application/json');
+async function subirCorr(so, sk) {
+  const cambios = [...Object.entries(so).map(([key, v]) => ({ tipo: 'so', key, valor: v })), ...Object.entries(sk).map(([key, v]) => ({ tipo: 'sk', key, valor: v }))];
+  const ok = await guardarCambios(cambios, true);
+  calcularStock(); render(); if (ok.size) aviso(`${ok.size} correcciones subidas ✓`);
+  return ok;
+}
 async function cargarCorr(inp) {
-  const f = inp.files[0]; if (!f) return;
-  try { const o = JSON.parse(await f.text()); if (o && (o.so || o.sk)) { Object.assign(OVR, o.so || {}); Object.assign(OVRSK, o.sk || {}); } else Object.assign(OVR, o); guardarOvr(); guardarOvrSk(); calcularStock(); aviso('Correcciones cargadas ✓'); render(); }
-  catch (e) { aviso('Archivo inválido'); }
-  inp.value = '';
+  const f = inp.files[0]; if (!f) return; inp.value = '';
+  let o; try { o = JSON.parse(await f.text()); } catch (e) { aviso('Archivo inválido'); return; }
+  const nuevo = o && (o.so || o.sk), so = nuevo ? (o.so || {}) : (o || {}), sk = nuevo ? (o.sk || {}) : {};
+  const n = Object.keys(so).length + Object.keys(sk).length; if (!n) { aviso('El archivo no trae correcciones'); return; }
+  if (!confirm(`Se van a subir ${n} correcciones a tu nombre (${USUARIO}) y las verán todos los especialistas. Las que ya existan se reemplazan. ¿Seguir?`)) return;
+  await subirCorr(so, sk);
 }
-function borrarCorr() { if (!Object.keys(OVR).length && !Object.keys(OVRSK).length) return; if (!confirm('¿Borrar todas las correcciones guardadas (SO y SK)?')) return; OVR = {}; OVRSK = {}; guardarOvr(); guardarOvrSk(); calcularStock(); render(); }
+/* correcciones de la versión anterior que quedaron en este navegador */
+async function subirLocales() {
+  const L = locales(), n = Object.keys(L.so).length + Object.keys(L.sk).length; if (!n) return;
+  if (!confirm(`Este navegador tiene ${n} correcciones de la versión anterior que no están en el servidor. Se subirán a tu nombre (${USUARIO}) y las verán todos. ¿Seguir?`)) return;
+  const ok = await subirCorr(L.so, L.sk);
+  if (ok.size >= n) { try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_KEY_SK); } catch (e) {} }
+  render();
+}
+function olvidarLocales() { if (!confirm('¿Borrar de este navegador las correcciones antiguas SIN subirlas?')) return; try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_KEY_SK); } catch (e) {} render(); }
+/* borra (restaura al valor automático) las correcciones del rango de fechas elegido, para todos */
+async function borrarCorr() {
+  const d = $('f-desde').value, h = $('f-hasta').value, en = k => { const f = k.slice(0, 10); return (!d || f >= d) && (!h || f <= h); };
+  const cambios = [...Object.keys(OVR).filter(en).map(key => ({ tipo: 'so', key, valor: null })), ...Object.keys(OVRSK).filter(en).map(key => ({ tipo: 'sk', key, valor: null }))];
+  if (!cambios.length) { aviso('No hay correcciones en el rango'); return; }
+  if (!confirm(`¿Borrar las ${cambios.length} correcciones del ${d} al ${h}?\n\nSe borran para TODOS los especialistas (queda registrado en el historial de la hoja "correcciones").`)) return;
+  await guardarCambios(cambios, true); calcularStock(); render();
+}
 
 (function iniciar() { let p = ''; try { p = sessionStorage.getItem('vivo_valid_pin') || ''; } catch (e) {} if (p) { PIN = p; cargar(true); } $('pin').focus(); })();
 </script>
