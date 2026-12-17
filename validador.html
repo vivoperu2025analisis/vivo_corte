@@ -86,7 +86,7 @@ tr.pend td { background:#fffbea; }
 <body>
 <div class="topbar">
   <div class="brand"><div class="dot off" id="dot"></div> VIVO — Validación SO / SK oficial</div>
-  <div class="top-right"><span id="upd">Sin datos</span><button class="btn" id="btn-act" onclick="cargar(false)" style="display:none">Actualizar BD</button><button class="btn" id="btn-salir" onclick="salir()" style="display:none">Salir</button></div>
+  <div class="top-right"><span id="sync" style="font-weight:700"></span><span id="upd">Sin datos</span><button class="btn" id="btn-act" onclick="cargar(false)" style="display:none">Actualizar BD</button><button class="btn" id="btn-salir" onclick="salir()" style="display:none">Salir</button></div>
 </div>
 <div class="hero">
   <h1>Validación <span>SO y SK oficial vs Corte 3</span></h1>
@@ -270,32 +270,73 @@ function aplicarEstado(j) {
     Object.entries(j[t] || {}).forEach(([k, x]) => { (t === 'so' ? OVR : OVRSK)[k] = x.v; META[t][k] = { u: x.u, t: x.t }; });
     Object.entries((j.ver || {})[t] || {}).forEach(([k, id]) => { VER[t][k] = id; });
   });
+  ENCOLA.forEach(aplicarLocal);   // lo que todavía se está enviando sigue viéndose
   CORR_OK = true; CORR_ERR = ''; CORR_HORA = new Date().toLocaleTimeString('es-PE', { timeZone: TZ });
 }
-async function leerCorr() {
+/* pide las correcciones al servidor (sin aplicarlas): se lanza junto con la BD para que la entrada sea más rápida */
+async function pedirCorr() {
   const res = await fetch(APPS_URL + '?pin=' + encodeURIComponent(PIN) + '&accion=corr_leer&t=' + Date.now());
   const j = await res.json();
   if (!j.ok) throw new Error(j.error || 'No se pudieron leer las correcciones');
   if (!j.corr) throw new Error('El Apps Script publicado todavía no tiene las correcciones compartidas: agrega correcciones.gs y publica una Nueva versión.');
-  aplicarEstado(j);
+  return j;
 }
-/* cambios: [{tipo:'so'|'sk', key, valor}] (valor null = restaurar). Devuelve las llaves que se guardaron.
-   Si otra persona cambió la misma fila mientras la editabas, no se pisa: ves su valor y tu cambio queda en amarillo. */
-async function guardarCambios(cambios, forzar) {
+async function leerCorr() { aplicarEstado(await pedirCorr()); }
+
+/* ══════════ GUARDADO EN SEGUNDO PLANO ══════════
+   El cambio se ve al instante y se envía por detrás, en orden (una tanda a la vez).
+   Si falla o si otra persona cambió la misma fila, se avisa y la fila vuelve a quedar en amarillo. */
+let COLA = Promise.resolve(), ENCOLA = [];
+const ahoraLima = () => new Date().toLocaleString('sv-SE', { timeZone: TZ }).slice(0, 16);
+function aplicarLocal(lote) {
+  lote.cambios.forEach(c => { const M = c.tipo === 'so' ? OVR : OVRSK;
+    if (c.valor === null) { delete M[c.key]; delete META[c.tipo][c.key]; } else { M[c.key] = c.valor; META[c.tipo][c.key] = { u: USUARIO, t: lote.t }; } });
+}
+function pintarSync() {
+  const e = $('sync'); if (!e) return;
+  if (ENCOLA.length) { const n = ENCOLA.reduce((s, l) => s + l.cambios.length, 0); e.textContent = `⏳ Guardando ${n}…`; e.style.color = '#ffd166'; }
+  else { e.textContent = '✓ Guardado'; e.style.color = '#33d17a'; clearTimeout(pintarSync.t); pintarSync.t = setTimeout(() => { if (!ENCOLA.length) e.textContent = ''; }, 3000); }
+}
+const recalcTodo = () => { calcularStock(); render(); pintarPend(); };
+function volverPend(cambios) {   // un cambio que no se guardó vuelve a quedar en amarillo para no perderlo
+  cambios.forEach(c => { if (c.valor === null) return; if (c.tipo === 'sk') PENDSK[c.key] = String(c.valor.q); else PENDSO[c.key] = c.valor; });
+}
+/* cambios: [{tipo:'so'|'sk', key, valor}] (valor null = restaurar). Devuelve al instante las llaves aplicadas. */
+function guardarCambios(cambios, forzar) {
   if (!cambios.length) return new Set();
   if (!CORR_OK) { alert('No se pudieron leer las correcciones del servidor, así que no se puede guardar.\n\n' + (CORR_ERR || '') + '\n\nToca "Actualizar BD" y vuelve a intentar.'); return new Set(); }
-  aviso('Guardando…');
+  const lote = { cambios: cambios.map(c => ({ ...c })), forzar: !!forzar, t: ahoraLima() };
+  aplicarLocal(lote); ENCOLA.push(lote); pintarSync();
+  COLA = COLA.then(() => enviar(lote));
+  return new Set(cambios.map(c => c.key));
+}
+async function enviar(lote) {
+  const sacar = () => { ENCOLA = ENCOLA.filter(l => l !== lote); };
   try {
     const res = await fetch(APPS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ accion: 'corr_guardar', pin: PIN, forzar: !!forzar, cambios: cambios.map(c => ({ ...c, base: VER[c.tipo][c.key] || 0 })) }) });
+      body: JSON.stringify({ accion: 'corr_guardar', pin: PIN, forzar: lote.forzar, cambios: lote.cambios.map(c => ({ ...c, base: VER[c.tipo][c.key] || 0 })) }) });
     const j = await res.json();
-    if (!j.ok) { alert(j.error || 'No se pudo guardar'); return new Set(); }
-    aplicarEstado(j);
-    const conf = j.conflictos || [], ck = new Set(conf.map(c => c.tipo + '|' + c.key));
-    if (conf.length) alert(`${conf.length} fila(s) las cambió otra persona (${[...new Set(conf.map(c => c.u).filter(Boolean))].join(', ') || '—'}) mientras tú las editabas.\nAhora ves su valor y tu cambio quedó en amarillo: si igual quieres el tuyo, vuelve a guardar.`);
-    return new Set(cambios.filter(c => !ck.has(c.tipo + '|' + c.key)).map(c => c.key));
-  } catch (e) { console.error(e); alert('No se pudo conectar para guardar (¿publicaste la nueva versión del Apps Script con doPost?). Tus cambios siguen sin guardar.'); return new Set(); }
+    if (!j.ok) throw new Error(j.error || 'No se pudo guardar');
+    (j.guardados || []).forEach(g => { VER[g.tipo][g.key] = g.id; });
+    sacar();
+    const conf = j.conflictos || [];
+    if (conf.length) {
+      const ck = new Set(conf.map(c => c.tipo + '|' + c.key));
+      volverPend(lote.cambios.filter(c => ck.has(c.tipo + '|' + c.key)));
+      try { await leerCorr(); } catch (e) {}
+      recalcTodo();
+      alert(`${conf.length} fila(s) las cambió otra persona (${[...new Set(conf.map(c => c.u).filter(Boolean))].join(', ') || '—'}) mientras tú las editabas.\nAhora ves su valor y tu cambio quedó en amarillo: si igual quieres el tuyo, vuelve a guardar.`);
+    }
+  } catch (e) {
+    console.error(e); sacar(); volverPend(lote.cambios);
+    try { await leerCorr(); } catch (x) {}
+    recalcTodo();
+    alert(`No se pudieron guardar ${lote.cambios.length} cambio(s): ${e.message || 'sin conexión'}.\nQuedaron en amarillo: vuelve a tocar Guardar.`);
+  }
+  pintarSync();
 }
+/* antes de descargar o salir: esperar a que termine de enviarse todo */
+const esperarCola = async () => { while (ENCOLA.length) await COLA; };
 /* correcciones viejas que quedaron en este navegador y no están en el servidor */
 function locales() {
   const f = (l, srv) => Object.fromEntries(Object.entries(l).filter(([k]) => !srv[k]));
@@ -312,6 +353,8 @@ function entrar() {
 async function cargar(primera) {
   if (!window.OFICIAL_VIVO) { $('gate-err').textContent = 'No encontré oficial.js. Genéralo en el panel del analista y súbelo a GitHub.'; return; }
   try {
+    await esperarCola();
+    const pCorr = pedirCorr().catch(e => e);   // se pide al mismo tiempo que la BD
     const res = await fetch(APPS_URL + '?pin=' + encodeURIComponent(PIN) + (primera === true ? '&ev=ingreso' : '') + '&t=' + Date.now());
     const j = await res.json();
     if (!j.ok) { if (primera === true || /PIN/.test(j.error || '')) { limpiar(); mostrarGate(j.error || 'No se pudo entrar.'); } else aviso(j.error); return; }
@@ -319,7 +362,8 @@ async function cargar(primera) {
     try { sessionStorage.setItem('vivo_valid_pin', PIN); } catch (e) {}
     prepararBD(j.campos, j.rows);
     USUARIO = j.usuario || '';
-    try { await leerCorr(); } catch (e) { console.error(e); CORR_OK = false; CORR_ERR = e.message; }
+    const jc = await pCorr;
+    if (jc instanceof Error) { console.error(jc); CORR_OK = false; CORR_ERR = jc.message; } else aplicarEstado(jc);
     prepararCobertura(); GEO = new Map();
     calcular(); calcularStock();
     $('gate').style.display = 'none'; $('app').style.display = 'block'; $('tabs').style.display = 'flex'; $('btn-act').style.display = ''; $('btn-salir').style.display = '';
@@ -331,7 +375,7 @@ async function cargar(primera) {
 }
 function limpiar() { PIN = ''; try { sessionStorage.removeItem('vivo_valid_pin'); } catch (e) {} }
 function mostrarGate(msg) { $('app').style.display = 'none'; $('tabs').style.display = 'none'; $('btn-act').style.display = 'none'; $('btn-salir').style.display = 'none'; $('gate').style.display = 'block'; $('gate-err').textContent = msg || ''; $('pin').value = ''; }
-function salir() { if ((Object.keys(PENDSK).length || Object.keys(PENDSO).length) && !confirm('Tienes cambios sin guardar. ¿Salir igual?')) return; PENDSK = {}; PENDSO = {}; OVR = {}; OVRSK = {}; META = { so: {}, sk: {} }; VER = { so: {}, sk: {} }; CORR_OK = false; limpiar(); BDR = []; BDSK = []; UNITS = []; PROV = []; STK = []; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; irTab('resumen'); mostrarGate(''); $('pin').focus(); }
+function salir() { if (ENCOLA.length) { aviso('Espera un momento: se están guardando tus cambios'); return; } if ((Object.keys(PENDSK).length || Object.keys(PENDSO).length) && !confirm('Tienes cambios sin guardar. ¿Salir igual?')) return; PENDSK = {}; PENDSO = {}; OVR = {}; OVRSK = {}; META = { so: {}, sk: {} }; VER = { so: {}, sk: {} }; CORR_OK = false; limpiar(); BDR = []; BDSK = []; UNITS = []; PROV = []; STK = []; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; irTab('resumen'); mostrarGate(''); $('pin').focus(); }
 function irTab(t) { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); $('fw-est').style.display = t === 'rev' ? '' : 'none'; document.querySelectorAll('.fw-so').forEach(el => el.style.display = t === 'rev' ? '' : 'none'); document.querySelectorAll('.fw-st').forEach(el => el.style.display = t === 'stock' ? '' : 'none'); render(); }
 
 function prepararBD(campos, rows) {
@@ -905,7 +949,7 @@ document.addEventListener('change', e => {
   if (e.target.classList.contains('cks')) { const k = e.target.closest('tr').dataset.key; if (e.target.checked) SELSK.add(k); else SELSK.delete(k); pintarSel(); }
 });
 /* aviso si se cierra o recarga la página con cambios sin guardar */
-window.addEventListener('beforeunload', e => { if (Object.keys(PENDSK).length || Object.keys(PENDSO).length) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (ENCOLA.length || Object.keys(PENDSK).length || Object.keys(PENDSO).length) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ══════════ DESCARGAS ══════════ */
 /* SO final: oficial repartido (o corregido) + reportado de los días que el oficial aún no cubre */
@@ -977,6 +1021,7 @@ function filasCorr() {
 async function prepararDescarga() {
   const np = Object.keys(PENDSO).length + Object.keys(PENDSK).length;
   if (np && !confirm(`Tienes ${np} fila(s) en amarillo sin guardar: NO van en el archivo. ¿Descargar igual?`)) return false;
+  await esperarCola();
   try { await leerCorr(); calcularStock(); }
   catch (e) { if (!confirm('No pude releer las correcciones del servidor (puede faltar lo último de otros especialistas).\n\n' + e.message + '\n\n¿Descargar igual con lo que tienes?')) return false; }
   render(); return true;
@@ -1024,8 +1069,8 @@ async function cargarCorr(inp) {
 async function subirLocales() {
   const L = locales(), n = Object.keys(L.so).length + Object.keys(L.sk).length; if (!n) return;
   if (!confirm(`Este navegador tiene ${n} correcciones de la versión anterior que no están en el servidor. Se subirán a tu nombre (${USUARIO}) y las verán todos. ¿Seguir?`)) return;
-  const ok = await subirCorr(L.so, L.sk);
-  if (ok.size >= n) { try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_KEY_SK); } catch (e) {} }
+  await subirCorr(L.so, L.sk); await esperarCola();
+  if (!nLocales()) { try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_KEY_SK); } catch (e) {} }
   render();
 }
 function olvidarLocales() { if (!confirm('¿Borrar de este navegador las correcciones antiguas SIN subirlas?')) return; try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_KEY_SK); } catch (e) {} render(); }
