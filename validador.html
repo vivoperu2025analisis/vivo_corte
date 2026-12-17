@@ -317,8 +317,9 @@ async function enviar(lote) {
       body: JSON.stringify({ accion: 'corr_guardar', pin: PIN, forzar: lote.forzar, cambios: lote.cambios.map(c => ({ ...c, base: VER[c.tipo][c.key] || 0 })) }) });
     const j = await res.json();
     if (!j.ok) throw new Error(j.error || 'No se pudo guardar');
-    (j.guardados || []).forEach(g => { VER[g.tipo][g.key] = g.id; });
     sacar();
+    if (Array.isArray(j.guardados)) j.guardados.forEach(g => { VER[g.tipo][g.key] = g.id; });
+    else if (j.so || j.sk) { aplicarEstado(j); recalcTodo(); }   // Apps Script de la versión anterior: devuelve todo el estado
     const conf = j.conflictos || [];
     if (conf.length) {
       const ck = new Set(conf.map(c => c.tipo + '|' + c.key));
