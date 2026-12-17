@@ -73,6 +73,9 @@ tr.pend td { background:#fffbea; }
 .barsave { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; } .barsave .cnt { font-size:12px; font-weight:700; color:var(--warn); }
 #tbl-sk th { white-space:normal; line-height:1.25; vertical-align:bottom; }
 #tbl-sk td.cp { min-width:80px; max-width:120px; }
+.subt { display:flex; gap:6px; } .stab { background:var(--surface); border:1.5px solid var(--border); color:var(--muted); font-family:inherit; font-weight:700; font-size:13px; padding:8px 18px; border-radius:9px; cursor:pointer; }
+.stab.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+td.c0 { color:#c3c9e6; } td.c1 { background:var(--good-bg); color:var(--good); font-weight:700; }
 .avl { margin:4px 0 0 18px; font-size:12.5px; line-height:1.6; }
 @media (max-width:860px) { .main { padding:14px 10px 0; } .topbar { padding:10px 14px; } .hero { padding:18px 14px 0; } th, td { padding:7px 8px; } .kpi .v { font-size:22px; } }
 /* fecha siempre AAAA-MM-DD (campo de texto + botón de calendario) */
@@ -86,7 +89,7 @@ tr.pend td { background:#fffbea; }
 <body>
 <div class="topbar">
   <div class="brand"><div class="dot off" id="dot"></div> VIVO — Validación SO / SK oficial</div>
-  <div class="top-right"><span id="sync" style="font-weight:700"></span><span id="upd">Sin datos</span><button class="btn" id="btn-act" onclick="cargar(false)" style="display:none">Actualizar BD</button><button class="btn" id="btn-salir" onclick="salir()" style="display:none">Salir</button></div>
+  <div class="top-right"><span id="sync" style="font-weight:700"></span><span id="upd">Sin datos</span><button class="btn" id="btn-act" onclick="actualizarBD()" style="display:none">Actualizar BD</button><button class="btn" id="btn-salir" onclick="salir()" style="display:none">Salir</button></div>
 </div>
 <div class="hero">
   <h1>Validación <span>SO y SK oficial vs Corte 3</span></h1>
@@ -113,7 +116,7 @@ tr.pend td { background:#fffbea; }
   <div class="filters">
     <div class="field"><label>Desde</label><input type="date" id="f-desde"></div>
     <div class="field"><label>Hasta</label><input type="date" id="f-hasta"></div>
-    <div class="field"><label>Carga</label><select id="f-cta"><option value="">Todas</option></select></div>
+    <div class="field"><label>Account_</label><select id="f-cta"><option value="">Todas</option></select></div>
     <div class="field"><label>Supervisor</label><select id="f-sup"><option value="">Todos</option></select></div>
     <div class="field"><label>Región</label><select id="f-region"><option value="">Todas</option></select></div>
     <div class="field"><label>Account_int</label><select id="f-grupo"><option value="">Todas</option></select></div>
@@ -122,47 +125,62 @@ tr.pend td { background:#fffbea; }
     <div class="field"><label>POS (buscar)</label><input type="text" id="f-pos" list="dl-pos" placeholder="Escribí para buscar…" autocomplete="off"></div>
     <div class="field"><label>Promotor (buscar)</label><input type="text" id="f-promotor" list="dl-pro" placeholder="Nombre o código…" autocomplete="off"></div>
     <div class="field"><label>Modelo</label><select id="f-modelo"><option value="">Todos</option></select></div>
-    <div class="field" id="fw-est"><label>Estado</label><select id="f-est"><option value="rev">Por revisar</option><option value="cor">Corregidos</option><option value="ok">Sin observaciones</option><option value="">Todos</option></select></div>
+    <div class="field fw-so" style="display:none"><label>Cambio manual</label><select id="f-som"><option value="">Todos</option><option value="si">Con cambio manual</option><option value="no">Sin cambio manual</option></select></div>
+    <div class="field fw-so" style="display:none"><label>Pendiente</label><select id="f-sop"><option value="si">Pendientes</option><option value="no">No pendientes</option><option value="sg">Sin guardar (amarillo)</option><option value="">Todos</option></select></div>
     <div class="field fw-so" style="display:none"><label>Observación</label><select id="f-soo"><option value="">Todas</option><option value="prop">Proporcional al modelo</option><option value="posp">Proporcional al POS</option><option value="pare">Parejo (sin reporte)</option><option value="sina">Sin asignar</option><option value="solo">Reportado sin oficial</option><option value="cobe">Reasignado a la cobertura (usuario 0 / SIN CÓDIGO)</option><option value="nocob">Promotor fuera de la cobertura</option><option value="neg">Ajuste negativo (devolución)</option></select></div>
+    <div class="field fw-so" style="display:none"><label title="Reportado − oficial, en valor absoluto">Diferencia oficial vs reportado</label><select id="f-sod"><option value="">Todas</option><option value="a">Menos de 3 (3 o menos)</option><option value="b">Entre 4 y 7</option><option value="c">Entre 8 y 12</option><option value="d">Más de 13 (13 o más)</option></select></div>
     <div class="field fw-st" style="display:none"><label>Cambio manual</label><select id="f-stm"><option value="">Todos</option><option value="si">Con cambio manual</option><option value="no">Sin cambio manual</option></select></div>
     <div class="field fw-st" style="display:none"><label>Pendiente</label><select id="f-stp"><option value="si">Pendientes</option><option value="no">No pendientes</option><option value="sg">Sin guardar (amarillo)</option><option value="">Todos</option></select></div>
     <div class="field fw-st" style="display:none"><label>Observación</label><select id="f-sto"><option value="">Todas</option><option value="ok">Correcto</option><option value="sin">Sin reporte de stock</option><option value="nodesc">No descontó ventas</option><option value="menor">Menor al esperado</option><option value="ing">Posible ingreso</option><option value="mayor">Mayor al oficial</option><option value="nobase">Sin SK oficial base</option></select></div>
     <div class="field fw-st" style="display:none"><label title="La columna Dif. (reportado − esperado) en valor absoluto; si no cargó SK se toma 0">Diferencia (columna Dif.)</label><select id="f-std"><option value="">Todas</option><option value="a">Menos de 3 (3 o menos)</option><option value="b">Entre 4 y 7</option><option value="c">Entre 8 y 12</option><option value="d">Más de 13 (13 o más)</option></select></div>
+    <div class="field fw-ord" style="display:none"><label>Orden</label><select id="f-ord"><option value="fecha">Fecha (más reciente primero)</option><option value="dif">Mayor diferencia primero</option></select></div>
     <div class="fstatus" id="fstatus"></div>
     <datalist id="dl-pos"></datalist><datalist id="dl-pro"></datalist>
   </div>
 
   <div class="pane on" id="p-resumen">
     <div id="av-resumen"></div>
-    <div class="kpis" id="kpis"></div>
-    <div class="sec">Cómo se repartió el SO oficial</div>
-    <p class="hint">Cada unidad oficial (fecha × POS × modelo; en OM la semana que cierra el domingo) se reparte entre los promotores según lo que reportaron en el Corte 3 ese mismo POS y modelo. Si hay que redondear, la unidad que sobra va primero al que más reportó. En OM, lo de cada promotor se vuelve a repartir entre los días en que reportó venta, para que el Dashboard de cortes pueda verlo por día. Los días que el oficial todavía no cubre se exportan con lo reportado (provisional).</p>
-    <div class="tw"><table><thead><tr><th>Método</th><th>Qué significa</th><th class="n">Unidades oficiales</th><th class="n">Casos</th></tr></thead><tbody id="t-met"></tbody></table></div>
-    <div class="sec">Por supervisor</div>
-    <div class="tw"><table><thead><tr><th>Supervisor</th><th class="n">Oficial</th><th class="n">Reportado Corte 3</th><th class="n">Diferencia</th><th class="n">Provisional</th><th class="n">SO por revisar</th><th class="n">SK por revisar</th><th class="n">Corregidos</th></tr></thead><tbody id="t-sup"></tbody></table></div>
+    <div class="barsave"><div class="subt"><button class="stab on" data-m="so" id="mt-so" onclick="irMod('so')">SO</button><button class="stab" data-m="sk" id="mt-sk" onclick="irMod('sk')">SK</button></div>
+      <div class="field" style="min-width:200px"><label>Modificado por</label><select id="f-mu"><option value="">Todos</option></select></div></div>
+    <p class="hint">Correcciones a mano guardadas (las de todos los especialistas). Respeta los filtros de arriba; las fechas son las del dato corregido, no las del día en que se corrigió.</p>
+    <div class="sec">Resumen por usuario</div>
+    <div class="tw"><table><thead><tr><th>Usuario</th><th class="n">Correcciones</th><th>Días</th><th>Account_</th><th>Account_vv</th><th>Zonas</th><th>POS</th><th>Última modificación</th></tr></thead><tbody id="t-mod-u"></tbody></table></div>
+    <div class="sec">Correcciones por usuario y día</div>
+    <div class="tw"><table id="t-mod-dia"></table></div>
+    <div class="sec">Detalle</div>
+    <div class="tw"><table><thead><tr><th>Cuándo</th><th>Por</th><th>Fecha</th><th>Account_</th><th>Supervisor</th><th>Account_vv</th><th>Zona</th><th>POS</th><th>Modelo</th><th class="n">Automático</th><th class="n">Corregido</th><th>Detalle</th></tr></thead><tbody id="t-mod"></tbody></table></div>
   </div>
 
   <div class="pane" id="p-rev">
     <p class="hint" id="rev-hint"></p>
     <div class="barsave"><span class="cnt" id="n-selso" style="color:var(--ink2)">0 seleccionadas</span><button class="cbtn sec2 bsel-so" onclick="aplicarSelSo('of')" disabled>Usar Oficial en seleccionadas</button><button class="cbtn sec2 bsel-so" onclick="aplicarSelSo('rep')" disabled>Usar Rep. en seleccionadas</button><button class="cbtn sec2 bsel-so" onclick="limpiarSelSo()" disabled>Quitar selección</button><button class="cbtn sec2 bsel-so" onclick="aplicarSelSo('cero')" disabled>Cero</button></div>
     <div class="barsave"><button class="cbtn" id="b-soall" onclick="guardarTodoSo()" disabled>💾 Guardar todos los cambios</button><button class="cbtn sec2" id="b-sodes" onclick="descartarSo()" style="display:none">Descartar cambios</button><span class="cnt" id="n-soall"></span></div>
-    <div class="tw"><table><thead><tr><th style="width:28px"><input type="checkbox" id="ck-all-so" title="Seleccionar todas las filas del filtro"></th><th>Fecha</th><th>Carga</th><th>POS</th><th>Modelo</th><th class="n">Reportado</th><th class="n">Oficial</th><th>Observación</th><th>Asignación por promotor (editable)</th><th></th></tr></thead><tbody id="t-rev"></tbody></table></div>
+    <div class="tw"><table><thead><tr><th style="width:28px"><input type="checkbox" id="ck-all-so" title="Seleccionar todas las filas del filtro"></th><th>Fecha</th><th>Account_</th><th>POS</th><th>Modelo</th><th class="n">Reportado</th><th class="n">Oficial</th><th class="n" title="Reportado − oficial">Dif.</th><th>Observación</th><th>Asignación por promotor (editable)</th><th></th></tr></thead><tbody id="t-rev"></tbody></table></div>
   </div>
 
   <div class="pane" id="p-stock">
     <div id="av-stock"></div>
-    <div class="kpis" id="kpis-st"></div>
     <p class="hint">El <b>stock esperado</b> es el último SK oficial (cierre del domingo) menos las ventas que reportaron los supervisores en el Corte 3 desde ese día. Si ese día ya hay SK oficial, se compara directo contra el oficial. Ejemplo: SK oficial del domingo = 10, el lunes reportan 2 ventas → el Corte 3 del lunes debe decir 8; el martes venden 3 → debe decir 5. Si dice lo mismo que el día anterior, no descontó; si dice 0 o menos, se observa; si dice más que el SK oficial, es posible ingreso de mercadería y hay que validarlo.<br>
     El <b>SK validado</b> es lo que se exporta: el reportado si cuadra, el esperado si no cuadra, o lo que tú pongas. Si aceptas un ingreso (o corriges un valor), los días siguientes se calculan desde ese valor.<br>
     <b>SK oficial / SO desde SK off / SK oficial final</b> son de referencia y nunca cambian con tus correcciones: el SK del último cierre oficial de esa cuenta (cada cuenta usa el suyo: si CLARO ya tiene el del domingo 6 y OM sigue con el del 29, cada fila toma el de su cuenta), lo vendido desde ese día y la resta. Si <b>SK base</b> dice "(corr.)", compara el Esperado con el SK oficial final para ver si la corrección del día anterior estuvo bien.</p>
     <div class="sec">Detalle (fecha × POS × modelo)</div>
     <div class="barsave"><span class="cnt" id="n-sel" style="color:var(--ink2)">0 seleccionadas</span><button class="cbtn sec2 bsel" onclick="aplicarSel('esp')" disabled>Usar Esp. en seleccionadas</button><button class="cbtn sec2 bsel" onclick="aplicarSel('rep')" disabled>Usar Rep. en seleccionadas</button><button class="cbtn sec2 bsel" onclick="limpiarSel()" disabled>Quitar selección</button><button class="cbtn sec2 bsel" onclick="aplicarSel('cero')" disabled>Cero</button></div>
     <div class="barsave"><button class="cbtn" id="b-skall" onclick="guardarTodoSk()" disabled>💾 Guardar todos los cambios</button><button class="cbtn sec2" id="b-skdes" onclick="descartarSk()" style="display:none">Descartar cambios</button><span class="cnt" id="n-skall"></span><button class="cbtn sec2" onclick="descargarStock()" style="margin-left:auto">⬇ Excel de stock</button></div>
-    <div class="tw"><table id="tbl-sk"><thead><tr><th style="width:28px"><input type="checkbox" id="ck-all" title="Seleccionar todas las filas del filtro"></th><th>Fecha</th><th>Carga</th><th>Supervisor</th><th>POS</th><th>Modelo</th><th class="n" title="SK oficial del último cierre de la cuenta, tal como vino en oficial.js">SK<br>oficial</th><th class="n" title="Ventas reportadas en el Corte 3 desde el día del SK oficial hasta la fecha de la fila">SO desde<br>SK off</th><th class="n" title="SK oficial − ventas desde ese día, sin ninguna corrección a mano">SK oficial<br>final</th><th class="n">SK<br>base</th><th>Base</th><th class="n">Ventas<br>rep.</th><th class="n">Espe-<br>rado</th><th class="n">Repor-<br>tado</th><th class="n">Dif.</th><th>Estado</th><th>SK<br>validado</th></tr></thead><tbody id="t-st"></tbody></table></div>
+    <div class="tw"><table id="tbl-sk"><thead><tr><th style="width:28px"><input type="checkbox" id="ck-all" title="Seleccionar todas las filas del filtro"></th><th>Fecha</th><th>Account_</th><th>Supervisor</th><th>POS</th><th>Modelo</th><th class="n" title="SK oficial del último cierre de la cuenta, tal como vino en oficial.js">SK<br>oficial</th><th class="n" title="Ventas reportadas en el Corte 3 desde el día del SK oficial hasta la fecha de la fila">SO desde<br>SK off</th><th class="n" title="SK oficial − ventas desde ese día, sin ninguna corrección a mano">SK oficial<br>final</th><th class="n">SK<br>base</th><th>Base</th><th class="n">Ventas<br>rep.</th><th class="n">Espe-<br>rado</th><th class="n">Repor-<br>tado</th><th class="n">Dif.</th><th>Estado</th><th>SK<br>validado</th></tr></thead><tbody id="t-st"></tbody></table></div>
   </div>
 
   <div class="pane" id="p-kpi">
-    <p class="hint">Indicadores por supervisor. Respeta los filtros de arriba (fechas, carga, supervisor, región, cuenta, zona, POS, promotor y modelo).</p>
+    <p class="hint">Indicadores. Respetan los filtros de arriba (fechas, account_, supervisor, región, cuenta, zona, POS, promotor y modelo).</p>
+    <div id="av-kpi"></div>
+    <div class="sec">SO</div>
+    <div class="kpis" id="kpis"></div>
+    <div class="sec">Cómo se repartió el SO oficial</div>
+    <p class="hint">Cada unidad oficial (fecha × POS × modelo; en OM la semana que cierra el domingo) se reparte entre los promotores según lo que reportaron en el Corte 3 ese mismo POS y modelo. Lo reportado con usuario 0 / SIN CÓDIGO pasa a los promotores de la cobertura. Si hay que redondear, la unidad que sobra va primero al que más reportó. En OM, lo de cada promotor se vuelve a repartir entre los días en que reportó venta, para que el Dashboard de cortes pueda verlo por día. Los días que el oficial todavía no cubre se exportan con lo reportado (provisional).</p>
+    <div class="tw"><table><thead><tr><th>Método</th><th>Qué significa</th><th class="n">Unidades oficiales</th><th class="n">Casos</th></tr></thead><tbody id="t-met"></tbody></table></div>
+    <div class="sec">SO por supervisor</div>
+    <div class="tw"><table><thead><tr><th>Supervisor</th><th class="n">Oficial</th><th class="n">Reportado Corte 3</th><th class="n">Diferencia</th><th class="n">Provisional</th><th class="n">SO por revisar</th><th class="n">SK por revisar</th><th class="n">Corregidos</th></tr></thead><tbody id="t-sup"></tbody></table></div>
+    <div class="sec">Stock (SK)</div>
+    <div class="kpis" id="kpis-st"></div>
     <div class="sec">Stock (SK) por supervisor</div>
     <div class="tw"><table><thead><tr><th>Supervisor</th><th class="n">Evaluados</th><th class="n">Correctos</th><th class="n">Por revisar</th><th class="n">Sin reporte</th><th class="n">No descontó</th><th class="n">Menor</th><th class="n">Posible ingreso</th><th class="n">Corregidos</th></tr></thead><tbody id="t-st-sup"></tbody></table></div>
   </div>
@@ -371,13 +389,29 @@ async function cargar(primera) {
     $('dot').classList.remove('off');
     $('upd').textContent = `${j.usuario || ''} · BD actualizada ${new Date().toLocaleTimeString('es-PE', { timeZone: TZ })} · oficial.js del ${window.OFICIAL_VIVO.generado || '—'}` + (CORR_OK ? ' · correcciones compartidas ✓' : ' · ⚠ correcciones sin conexión');
     if (!$('f-desde').value) iniciarFiltros();
-    poblarSup(); poblarGeo(); render();
+    poblarCta(); poblarSup(); poblarGeo(); render();
+    return true;
   } catch (e) { console.error(e); mostrarGate('No se pudo conectar. Revisá tu conexión o la URL del Apps Script.'); }
+}
+/* "Actualizar BD": además de la BD y las correcciones, vuelve a bajar datos.js y oficial.js (por si se subió uno nuevo a GitHub) */
+function recargarJs(nombres) {
+  return Promise.all(nombres.map(n => new Promise(res => {
+    const s = document.createElement('script'); s.src = n + '?v=' + Date.now();
+    const fin = () => { clearTimeout(t); res(); }, t = setTimeout(fin, 15000);
+    s.onload = fin; s.onerror = fin; document.head.appendChild(s);
+  })));
+}
+let ACTUALIZANDO = false;
+async function actualizarBD() {
+  if (ACTUALIZANDO) return; ACTUALIZANDO = true;
+  const b = $('btn-act'); b.disabled = true; b.textContent = 'Actualizando…';
+  try { await recargarJs(['datos.js', 'oficial.js']); if (await cargar(false)) aviso('Datos actualizados ✓'); }
+  finally { ACTUALIZANDO = false; b.disabled = false; b.textContent = 'Actualizar BD'; }
 }
 function limpiar() { PIN = ''; try { sessionStorage.removeItem('vivo_valid_pin'); } catch (e) {} }
 function mostrarGate(msg) { $('app').style.display = 'none'; $('tabs').style.display = 'none'; $('btn-act').style.display = 'none'; $('btn-salir').style.display = 'none'; $('gate').style.display = 'block'; $('gate-err').textContent = msg || ''; $('pin').value = ''; }
 function salir() { if (ENCOLA.length) { aviso('Espera un momento: se están guardando tus cambios'); return; } if ((Object.keys(PENDSK).length || Object.keys(PENDSO).length) && !confirm('Tienes cambios sin guardar. ¿Salir igual?')) return; PENDSK = {}; PENDSO = {}; OVR = {}; OVRSK = {}; META = { so: {}, sk: {} }; VER = { so: {}, sk: {} }; CORR_OK = false; limpiar(); BDR = []; BDSK = []; UNITS = []; PROV = []; STK = []; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; irTab('resumen'); mostrarGate(''); $('pin').focus(); }
-function irTab(t) { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); $('fw-est').style.display = t === 'rev' ? '' : 'none'; document.querySelectorAll('.fw-so').forEach(el => el.style.display = t === 'rev' ? '' : 'none'); document.querySelectorAll('.fw-st').forEach(el => el.style.display = t === 'stock' ? '' : 'none'); render(); }
+function irTab(t) { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); document.querySelectorAll('.fw-ord').forEach(el => el.style.display = t === 'rev' || t === 'stock' ? '' : 'none'); document.querySelectorAll('.fw-so').forEach(el => el.style.display = t === 'rev' ? '' : 'none'); document.querySelectorAll('.fw-st').forEach(el => el.style.display = t === 'stock' ? '' : 'none'); render(); }
 
 function prepararBD(campos, rows) {
   const ix = n => campos.indexOf(n);
@@ -665,8 +699,9 @@ function filaSk(x) {
 }
 /* ══════════ KPI (por ahora: stock por supervisor; aquí irán los demás indicadores) ══════════ */
 function renderKpi() {
+  renderKpiSo(); kpisStock();
   const E = stBase().filter(x => x.est !== 'nobase');
-  $('fstatus').innerHTML = `<b>${E.length}</b> casos de stock evaluados`;
+  $('fstatus').innerHTML = `<b>${filtradas(false).length}</b> casos de SO · <b>${E.length}</b> de stock evaluados`;
   const ps = new Map(); E.forEach(x => { const s = x.sup || '(sin supervisor)'; const y = ps.get(s) || { s, n: 0, ok: 0, p: 0, sin: 0, nodesc: 0, menor: 0, ing: 0, c: 0 }; y.n++; if (x.est === 'ok') y.ok++; else if (x.est === 'mayor') y.ing++; else y[x.est]++; if (skPend(x)) y.p++; if (OVRSK[x.key]) y.c++; ps.set(s, y); });
   $('t-st-sup').innerHTML = [...ps.values()].sort((a, b) => b.p - a.p).map(y => `<tr><td><b>${esc(y.s)}</b></td><td class="n">${y.n}</td><td class="n">${y.ok}</td><td class="n">${y.p}</td><td class="n">${y.sin}</td><td class="n">${y.nodesc}</td><td class="n">${y.menor}</td><td class="n">${y.ing}</td><td class="n">${y.c}</td></tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:18px">Sin datos en el rango</td></tr>';
 }
@@ -675,20 +710,28 @@ function renderStock() {
   const T = stBase(), E = T.filter(x => x.est !== 'nobase'), L = stFiltradas(), n = e => E.filter(x => x.est === e).length;
   const pend = E.filter(skPend).length, cor = T.filter(x => OVRSK[x.key]).length, nb = T.length - E.length;
   $('fstatus').innerHTML = `<b>${L.length}</b> casos`;
-  const kp = (v, l, c) => `<div class="kpi ${c || ''}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
-  $('kpis-st').innerHTML = kp(E.length, 'Evaluados (POS × modelo × día)') + kp(n('ok'), 'Correctos', 'ok') + kp(pend, 'Por revisar', pend ? 'w' : 'ok') + kp(cor, 'Corregidos a mano') + kp(n('sin'), 'Sin reporte de stock', n('sin') ? 'mal' : 'ok') + kp(n('nodesc'), 'No descontó ventas', n('nodesc') ? 'w' : 'ok') + kp(n('menor'), 'Menor al esperado', n('menor') ? 'mal' : 'ok') + kp(n('ing') + n('mayor'), 'Posible ingreso', '') + kp(nb, 'Sin SK oficial base', nb ? 'w' : 'ok');
   const bases = [...new Set(E.filter(x => !x.exacto && x.tb === 'oficial').map(x => x.base))].sort();
   $('av-stock').innerHTML = !hayOf ? '<div class="aviso mal">oficial.js no trae SK. Carga los SK oficiales en el panel del analista y vuelve a subir oficial.js. Mientras tanto el stock se exporta tal cual lo reportaron.</div>'
     : `<div class="aviso">SK oficial usado como base: ${bases.length ? bases.map(fCorta).join(', ') : 'el del mismo día'}. Las fechas sin SK oficial dentro de ${MAX_BASE} días anteriores quedan como "Sin SK oficial base" y se exportan con lo reportado.</div>`;
   const sev = x => ({ sin: 3, menor: 3, nodesc: 2, ing: 1, mayor: 1, nobase: 0.5, ok: 0 }[x.est]);
-  const V = L.slice().sort((a, b) => b.fecha.localeCompare(a.fecha) || sev(b) - sev(a) || Math.abs(b.dif) - Math.abs(a.dif)).slice(0, MAX_FILAS_SK);
+  return pintarTablaSk(L, sev);
+}
+function kpisStock() {
+  const T = stBase(), E = T.filter(x => x.est !== 'nobase'), n = e => E.filter(x => x.est === e).length;
+  const pend = E.filter(skPend).length, cor = T.filter(x => OVRSK[x.key]).length, nb = T.length - E.length;
+  const kp = (v, l, c) => `<div class="kpi ${c || ''}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  $('kpis-st').innerHTML = kp(E.length, 'Evaluados (POS × modelo × día)') + kp(n('ok'), 'Correctos', 'ok') + kp(pend, 'Por revisar', pend ? 'w' : 'ok') + kp(cor, 'Corregidos a mano') + kp(n('sin'), 'Sin reporte de stock', n('sin') ? 'mal' : 'ok') + kp(n('nodesc'), 'No descontó ventas', n('nodesc') ? 'w' : 'ok') + kp(n('menor'), 'Menor al esperado', n('menor') ? 'mal' : 'ok') + kp(n('ing') + n('mayor'), 'Posible ingreso', '') + kp(nb, 'Sin SK oficial base', nb ? 'w' : 'ok');
+}
+function pintarTablaSk(L, sev) {
+  const porDif = $('f-ord').value === 'dif';
+  const V = L.slice().sort((a, b) => porDif ? Math.abs(b.dif || 0) - Math.abs(a.dif || 0) || b.fecha.localeCompare(a.fecha) : b.fecha.localeCompare(a.fecha) || sev(b) - sev(a) || Math.abs(b.dif) - Math.abs(a.dif)).slice(0, MAX_FILAS_SK);
   $('t-st').innerHTML = V.map(filaSk).join('') || '<tr><td colspan="17" style="text-align:center;color:var(--good);font-weight:700;padding:18px">✔ Sin casos con este filtro</td></tr>';
   const enL = new Set(L.map(x => x.key)); [...SELSK].forEach(k => { if (!enL.has(k)) SELSK.delete(k); });   // la selección vale solo para el filtro actual
   SEL_L = L; pintarPend(); pintarSel();
   if (L.length > V.length) $('t-st').innerHTML += `<tr><td colspan="17" style="text-align:center;color:var(--muted);padding:10px">Se muestran ${V.length} de ${L.length}. Usa los filtros o descarga el Excel.</td></tr>`;
 }
 const filaStockXls = x => [x.fecha, x.cta, x.acc, x.pos, x.sup, x.modelo, x.est === 'nobase' ? '' : x.q0, x.est === 'nobase' ? '' : (x.exacto ? x.fecha : x.base), x.tb, x.exacto || x.est === 'nobase' ? '' : x.vt, x.esp === null ? '' : x.esp, x.rs === null ? '' : x.rs, x.esp === null ? '' : x.dif, ST_EST[x.est][0], x.nota, valSK(x), fuenteSK(x), x.est === 'nobase' ? '' : x.qOf, x.est === 'nobase' ? '' : x.fOf, x.est === 'nobase' || x.exacto ? '' : x.vtOf, x.est === 'nobase' ? '' : x.finOf, OVRSK[x.key] ? metaU('sk', x.key) : '', OVRSK[x.key] ? metaT('sk', x.key) : ''];
-const COLS_STX = ['fecha', 'carga', 'account_vv', 'pos_vv', 'supervisor', 'group_model', 'sk_base', 'fecha_base', 'tipo_base', 'ventas_reportadas', 'stock_esperado', 'stock_reportado', 'diferencia', 'estado', 'nota', 'sk_validado', 'fuente', 'sk_oficial', 'fecha_sk_oficial', 'so_desde_sk_off', 'sk_oficial_final', 'corregido_por', 'corregido_el'];
+const COLS_STX = ['fecha', 'account_', 'account_vv', 'pos_vv', 'supervisor', 'group_model', 'sk_base', 'fecha_base', 'tipo_base', 'ventas_reportadas', 'stock_esperado', 'stock_reportado', 'diferencia', 'estado', 'nota', 'sk_validado', 'fuente', 'sk_oficial', 'fecha_sk_oficial', 'so_desde_sk_off', 'sk_oficial_final', 'corregido_por', 'corregido_el'];
 function descargarStock() {
   const L = stBase();
   if (!L.length) { aviso('No hay casos en el rango'); return; }
@@ -724,12 +767,11 @@ function iniciarFiltros() {
   const ref = ofi || datos[datos.length - 1] || hoyLima();
   const tope = finMes(ref), enMes = datos.filter(f => f <= tope);
   $('f-desde').value = ref.slice(0, 8) + '01'; $('f-hasta').value = enMes[enMes.length - 1] || ref;
-  const ctas = [...new Set([...UNITS.map(u => u.cta), ...STK.map(x => x.cta)])].sort();
-  $('f-cta').innerHTML = '<option value="">Todas</option>' + ctas.map(c => `<option>${esc(c)}</option>`).join('');
-  ['f-desde', 'f-hasta', 'f-cta', 'f-sup', 'f-est', 'f-soo', 'f-stm', 'f-stp', 'f-sto', 'f-std', 'f-modelo'].forEach(i => $(i).addEventListener('change', render));
+  ['f-desde', 'f-hasta', 'f-cta', 'f-sup', 'f-som', 'f-sop', 'f-soo', 'f-sod', 'f-ord', 'f-stm', 'f-stp', 'f-sto', 'f-std', 'f-modelo', 'f-mu'].forEach(i => $(i).addEventListener('change', render));
   ['f-region', 'f-grupo', 'f-accvv', 'f-zona'].forEach(i => $(i).addEventListener('change', () => { poblarGeo(); render(); }));
   let deb = null; ['f-pos', 'f-promotor'].forEach(i => $(i).addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(render, 250); }));
 }
+function poblarCta() { optsF($('f-cta'), [...new Set([...UNITS.map(u => u.cta), ...STK.map(x => x.cta)])].sort(), 'Todas'); }
 function poblarSup() {
   const prev = $('f-sup').value, l = [...new Set([...UNITS.map(u => u.supNom || '(sin supervisor)'), ...STK.map(x => x.sup || '(sin supervisor)')])].sort((a, b) => a.localeCompare(b, 'es'));
   $('f-sup').innerHTML = '<option value="">Todos</option>' + l.map(s => `<option>${esc(s)}</option>`).join(''); if (l.includes(prev)) $('f-sup').value = prev;
@@ -738,10 +780,15 @@ const enRango = u => (!$('f-desde').value || u.fecha >= $('f-desde').value) && (
 /* filtro de observación en Revisar SO: método del reparto o alerta de la fila */
 const obsSoOk = (u, ob) => !ob || (ob === 'nocob' ? u.flags.some(f => /cobertura/.test(f)) : ob === 'neg' ? u.O < 0 : u.metodo === ob);
 const estadoDe = u => OVR[u.key] ? 'cor' : (u.revisar ? 'rev' : 'ok');
-function filtradas(conEstado) {
-  const sup = $('f-sup').value, cta = $('f-cta').value, F = leerF(), est = conEstado ? $('f-est').value : '', ob = conEstado ? $('f-soo').value : '';
-  return UNITS.filter(u => enRango(u) && (!cta || u.cta === cta) && (!sup || (u.supNom || '(sin supervisor)') === sup) && (!est || estadoDe(u) === est) && obsSoOk(u, ob) && pasaGeo(F, u.acc, u.pos, u.modelo, prosUnidad(u)));
-}
+/* filtros de Revisar SO, iguales a los de SK: cambio manual, pendiente, observación y diferencia oficial vs reportado */
+const soPend = u => estadoDe(u) === 'rev' || u.key in PENDSO;
+function leerFso(conEstado) { return { sup: $('f-sup').value, cta: $('f-cta').value, F: leerF(), man: conEstado ? $('f-som').value : '', pen: conEstado ? $('f-sop').value : '', ob: conEstado ? $('f-soo').value : '', rd: conEstado ? $('f-sod').value : '' }; }
+const soOk = (u, f) => enRango(u) && (!f.cta || u.cta === f.cta) && (!f.sup || (u.supNom || '(sin supervisor)') === f.sup)
+  && (!f.man || (f.man === 'si') === !!OVR[u.key])
+  && (!f.pen || (f.pen === 'sg' ? u.key in PENDSO : (f.pen === 'si') === soPend(u)))
+  && obsSoOk(u, f.ob) && (!f.rd || rangoDif(Math.abs(u.repTot - u.O)) === f.rd)
+  && pasaGeo(f.F, u.acc, u.pos, u.modelo, prosUnidad(u));
+function filtradas(conEstado) { const f = leerFso(conEstado); return UNITS.filter(u => soOk(u, f)); }
 /* reportado que el oficial aún no cubre, agregado por fecha × POS × promotor × modelo */
 function provisional(conFiltros) {
   const sup = $('f-sup').value, cta = $('f-cta').value, F = leerF(), m = new Map();
@@ -761,26 +808,23 @@ function render() {
   const tab = document.querySelector('.tab.on').dataset.t;
   if (tab === 'resumen') renderResumen(); else if (tab === 'rev') renderRev(); else if (tab === 'stock') renderStock(); else if (tab === 'kpi') renderKpi(); else renderDesc();
 }
-function renderResumen() {
+function renderKpiSo() {
   const L = filtradas(false), pend = L.filter(u => estadoDe(u) === 'rev'), cor = L.filter(u => estadoDe(u) === 'cor'), P = provisional(true);
   const tO = L.reduce((s, u) => s + u.O, 0), tR = L.reduce((s, u) => s + u.repTot, 0), tP = P.reduce((s, x) => s + x.q, 0);
   const asig = L.reduce((s, u) => s + [...asignacion(u).values()].reduce((a, x) => a + x.q, 0), 0);
   const sinA = L.reduce((s, u) => s + [...asignacion(u).entries()].filter(([k]) => k === 'sinasignar').reduce((a, [, x]) => a + x.q, 0), 0);
   const skP = stBase().filter(skPend).length;
-  $('fstatus').innerHTML = `<b>${L.length}</b> casos (fecha × POS × modelo)`;
   const kp = (v, l, c) => `<div class="kpi ${c || ''}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
   $('kpis').innerHTML = kp(fmt(tO), 'SO oficial', 'so') + kp(fmt(tR), 'Reportado Corte 3 (días con oficial)') + kp((tR - tO > 0 ? '+' : '') + fmt(tR - tO), 'Diferencia reportado − oficial', Math.abs(tR - tO) < 1 ? 'ok' : 'w') + kp(fmt(asig), 'Asignado a promotores', 'ok') +
     kp(fmt(sinA), 'Sin asignar', sinA ? 'mal' : 'ok') + kp(fmt(tP), 'Provisional (días sin oficial)', tP ? 'w' : '') + kp(pend.length, 'SO por revisar', pend.length ? 'w' : 'ok') + kp(skP, 'SK por revisar', skP ? 'w' : 'ok') + kp(cor.length, 'SO corregidos a mano');
   const av = [];
-  if (!CORR_OK) av.push(['mal', `<b>No se pudieron leer las correcciones compartidas</b>: ${esc(CORR_ERR)} Mientras tanto no se puede guardar.`]);
-  const nl = nLocales(); if (CORR_OK && nl) av.push(['', `Este navegador tiene <b>${nl}</b> correcciones de la versión anterior que los demás no ven. Súbelas desde la pestaña <b>Descargar</b>.`]);
   if (Math.abs(asig - tO) > 0.5) av.push(['', `El total asignado (${fmt(asig)}) difiere del oficial (${fmt(tO)}) en ${(asig - tO > 0 ? '+' : '') + fmt(asig - tO)} u. porque en algunas correcciones elegiste el reportado o 0.`]);
   else av.push(['ok', `Todo el SO oficial del rango (${fmt(tO)} unidades) está asignado a promotores.`]);
   const cub = Object.entries(CUB).sort().map(([a, c]) => `${a} ${fCorta(c.hasta)}${c.periodo === 'semanal' ? ' (sem.)' : ''}`).join(' · ');
   av.push(['', `SO oficial hasta: ${cub || '—'}. Lo reportado después de esas fechas (${fmt(tP)} u. en el rango) se exporta como <b>reportado</b> hasta que llegue el oficial.`]);
   const avR = AVISOS.filter(enRango);
   if (avR.length) av.push(['mal', `<b>Revisa el archivo oficial:</b><ul class="avl">${avR.map(a => `<li>${esc(a.txt)}</li>`).join('')}</ul>`]);
-  $('av-resumen').innerHTML = av.map(([c, m]) => `<div class="aviso ${c}">${m}</div>`).join('');
+  $('av-kpi').innerHTML = av.map(([c, m]) => `<div class="aviso ${c}">${m}</div>`).join('');
   const met = {}; L.forEach(u => { const m = met[u.metodo] = met[u.metodo] || { q: 0, n: 0 }; m.q += u.O; m.n++; });
   $('t-met').innerHTML = Object.keys(METODOS).filter(k => met[k]).map(k => `<tr><td><span class="chip ${METODOS[k][2]}">${METODOS[k][0]}</span></td><td>${METODOS[k][1]}</td><td class="n">${fmt(met[k].q)}</td><td class="n">${met[k].n}</td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px">Sin casos en el rango.</td></tr>';
   const ps = new Map(), gs = s => ps.get(s) || (ps.set(s, { s, o: 0, r: 0, pv: 0, p: 0, sk: 0, c: 0 }), ps.get(s));
@@ -788,6 +832,53 @@ function renderResumen() {
   P.forEach(p => { gs(p.inf.supNom || '(sin supervisor)').pv += p.q; });
   stBase().forEach(s => { const x = gs(s.sup || '(sin supervisor)'); if (skPend(s)) x.sk++; if (OVRSK[s.key]) x.c++; });
   $('t-sup').innerHTML = [...ps.values()].sort((a, b) => (b.p + b.sk) - (a.p + a.sk) || a.s.localeCompare(b.s, 'es')).map(x => `<tr><td><b>${esc(x.s)}</b></td><td class="n">${fmt(x.o)}</td><td class="n">${fmt(x.r)}</td><td class="n">${x.r - x.o > 0 ? '+' : ''}${fmt(x.r - x.o)}</td><td class="n">${fmt(x.pv)}</td><td class="n">${x.p}</td><td class="n">${x.sk}</td><td class="n">${x.c}</td></tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:16px">Sin casos.</td></tr>';
+}
+/* ══════════ RESUMEN: quién modificó qué ══════════ */
+let MODTAB = 'so';
+function irMod(t) { MODTAB = t; document.querySelectorAll('#p-resumen .stab').forEach(b => b.classList.toggle('on', b.dataset.m === t)); render(); }
+function corrLista(tipo) {
+  const sup = $('f-sup').value, cta = $('f-cta').value, F = leerF(), out = [];
+  const ok = (x, supX, pros) => enRango(x) && (!cta || x.cta === cta) && (!sup || (supX || '(sin supervisor)') === sup) && pasaGeo(F, x.acc, x.pos, x.modelo, pros);
+  if (tipo === 'so') UNITS.forEach(u => {
+    const o = OVR[u.key]; if (!o || !ok(u, u.supNom, prosUnidad(u))) return;
+    const det = Object.values(o).map(v => `${nomPro(v.cod)}: ${fmt(v.q)}`).join(' · ') || 'todo en 0';
+    out.push({ key: u.key, fecha: u.fecha, cta: u.cta, acc: u.acc, zone: geo(u.acc, u.pos).zone, pos: u.pos, sup: u.supNom || '', modelo: u.modelo,
+      auto: [...u.alloc.values()].reduce((s, v) => s + v.q, 0), cor: sumaObj(o), det: `${det} (oficial ${fmt(u.O)} · rep. ${fmt(u.repTot)})`, u: metaU('so', u.key) || '?', t: metaT('so', u.key) });
+  });
+  else STK.forEach(x => {
+    const o = OVRSK[x.key]; if (!o || !ok(x, x.sup, prosPos(x.acc, x.pos))) return;
+    out.push({ key: x.key, fecha: x.fecha, cta: x.cta, acc: x.acc, zone: geo(x.acc, x.pos).zone, pos: x.pos, sup: x.sup || '', modelo: x.modelo,
+      auto: valSKAuto(x), cor: o.q, det: `${ST_EST[x.est][0]} · rep. ${x.rs === null ? '—' : fmt(x.rs)} · esp. ${x.esp === null ? '—' : fmt(x.esp)}`, u: metaU('sk', x.key) || '?', t: metaT('sk', x.key) });
+  });
+  return out.sort((a, b) => String(b.t).localeCompare(String(a.t)) || b.fecha.localeCompare(a.fecha));
+}
+function renderResumen() {
+  const av = [];
+  if (!CORR_OK) av.push(['mal', `<b>No se pudieron leer las correcciones compartidas</b>: ${esc(CORR_ERR)} Mientras tanto no se puede guardar.`]);
+  const nl = nLocales(); if (CORR_OK && nl) av.push(['', `Este navegador tiene <b>${nl}</b> correcciones de la versión anterior que los demás no ven. Súbelas desde la pestaña <b>Descargar</b>.`]);
+  $('av-resumen').innerHTML = av.map(([c, m]) => `<div class="aviso ${c}">${m}</div>`).join('');
+  const Lso = corrLista('so'), Lsk = corrLista('sk'), L0 = MODTAB === 'so' ? Lso : Lsk;
+  $('mt-so').textContent = `SO (${Lso.length})`; $('mt-sk').textContent = `SK (${Lsk.length})`;
+  optsF($('f-mu'), [...new Set(L0.map(o => o.u))].sort((a, b) => a.localeCompare(b, 'es')), 'Todos');
+  const mu = $('f-mu').value, L = L0.filter(o => !mu || o.u === mu);
+  $('fstatus').innerHTML = `<b>${L.length}</b> correcciones de ${MODTAB.toUpperCase()}`;
+  const lista = (s, f = x => x, max = 6) => { const a = [...s].sort((x, y) => String(x).localeCompare(String(y), 'es')).map(f); return `<span title="${esc(a.join(', '))}">${esc(a.slice(0, max).join(', '))}${a.length > max ? ` <small style="color:var(--muted)">+${a.length - max}</small>` : ''}</span>`; };
+  const pu = new Map();
+  L.forEach(o => { const y = pu.get(o.u) || { u: o.u, n: 0, dias: new Set(), ctas: new Set(), accs: new Set(), zonas: new Set(), pos: new Set(), ult: '' };
+    y.n++; y.dias.add(o.fecha); y.ctas.add(o.cta); y.accs.add(o.acc); if (o.zone) y.zonas.add(o.zone); y.pos.add(o.pos); if (o.t > y.ult) y.ult = o.t; pu.set(o.u, y); });
+  const U = [...pu.values()].sort((a, b) => b.n - a.n);
+  $('t-mod-u').innerHTML = U.map(y => `<tr><td><b>${esc(y.u)}</b></td><td class="n"><b>${y.n}</b></td><td>${lista(y.dias, d => d.slice(5), 10)}</td><td>${lista(y.ctas)}</td><td>${lista(y.accs)}</td><td>${lista(y.zonas, undefined, 4)}</td><td><b>${y.pos.size}</b> · ${lista(y.pos, undefined, 3)}</td><td style="white-space:nowrap">${esc(y.ult)}</td></tr>`).join('')
+    || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:16px">No hay correcciones a mano con estos filtros.</td></tr>';
+  const dias = [...new Set(L.map(o => o.fecha))].sort(), cnt = new Map();
+  L.forEach(o => { const k = o.u + '|' + o.fecha; cnt.set(k, (cnt.get(k) || 0) + 1); });
+  $('t-mod-dia').innerHTML = dias.length ? `<thead><tr><th>Usuario</th>${dias.map(d => `<th class="n">${d.slice(5)}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>` +
+    U.map(y => `<tr><td><b>${esc(y.u)}</b></td>${dias.map(d => { const c = cnt.get(y.u + '|' + d) || 0; return `<td class="n ${c ? 'c1' : 'c0'}">${c || '·'}</td>`; }).join('')}<td class="n"><b>${y.n}</b></td></tr>`).join('') +
+    `<tr><td><b>Total</b></td>${dias.map(d => `<td class="n"><b>${L.filter(o => o.fecha === d).length}</b></td>`).join('')}<td class="n"><b>${L.length}</b></td></tr></tbody>`
+    : '<tbody><tr><td style="text-align:center;color:var(--muted);padding:16px">Sin correcciones.</td></tr></tbody>';
+  const nn = v => v === null || v === undefined || v === '' ? '—' : fmt(v);
+  $('t-mod').innerHTML = L.slice(0, 500).map(o => `<tr><td style="white-space:nowrap">${esc(o.t)}</td><td><b>${esc(o.u)}</b></td><td style="white-space:nowrap">${fCorta(o.fecha)}</td><td>${esc(o.cta)}</td><td>${esc(o.sup)}</td><td>${esc(o.acc)}</td><td>${esc(o.zone)}</td><td><b>${esc(o.pos)}</b></td><td>${esc(o.modelo)}</td><td class="n">${nn(o.auto)}</td><td class="n"><b>${nn(o.cor)}</b></td><td style="font-size:12px;color:var(--ink2)">${esc(o.det)}</td></tr>`).join('')
+    + (L.length > 500 ? `<tr><td colspan="12" style="text-align:center;color:var(--muted)">… y ${L.length - 500} más (usa los filtros)</td></tr>` : '')
+    || '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:16px">No hay correcciones a mano con estos filtros.</td></tr>';
 }
 function filaRev(u) {
   const as = asignacion(u), est = estadoDe(u), pv = PENDSO[u.key];
@@ -803,16 +894,16 @@ function filaRev(u) {
     return `<label title="${rep ? 'Reportó ' + rep.q : 'No reportó'}">${esc(nomPro(cod))}${rep ? ` <small style="color:var(--muted)">(rep. ${fmt(rep.q)})</small>` : ''}<input type="number" step="1" class="qin${pv ? ' edit' : ''}" data-k="${esc(k)}" data-c="${esc(cod)}" value="${v}"></label>`;
   }).join('');
   const tot = pv ? sumaObj(pv) : sumaObj(Object.fromEntries(as)), okS = sumaOkSo(tot, u.O, u.repTot);
-  return `<tr data-key="${esc(u.key)}"${pv ? ' class="pend"' : ''}><td><input type="checkbox" class="ckso"${SELSO.has(u.key) ? ' checked' : ''}></td><td>${u.sem ? '<small style="color:var(--muted)">Sem. al</small><br>' : ''}${fCorta(u.fecha)}</td><td>${esc(u.cta)}</td><td><b>${esc(u.pos)}</b><br><small style="color:var(--muted)">${esc(u.supNom || '')}</small></td><td>${esc(u.modelo)}</td><td class="n">${fmt(u.repTot)}</td><td class="n"><b>${fmt(u.O)}</b></td><td>${obs.join('')}</td>` +
+  return `<tr data-key="${esc(u.key)}"${pv ? ' class="pend"' : ''}><td><input type="checkbox" class="ckso"${SELSO.has(u.key) ? ' checked' : ''}></td><td>${u.sem ? '<small style="color:var(--muted)">Sem. al</small><br>' : ''}${fCorta(u.fecha)}</td><td>${esc(u.cta)}</td><td><b>${esc(u.pos)}</b><br><small style="color:var(--muted)">${esc(u.supNom || '')}</small></td><td>${esc(u.modelo)}</td><td class="n">${fmt(u.repTot)}</td><td class="n"><b>${fmt(u.O)}</b></td><td class="n">${u.repTot - u.O > 0 ? '+' : ''}${fmt(u.repTot - u.O)}</td><td>${obs.join('')}</td>` +
     `<td><div class="asg">${inputs}</div><div class="suma ${okS ? 'ok' : 'mal'}" data-o="${u.O}" data-r="${u.repTot}">${sumaTxtSo(tot, u.O, u.repTot)}</div></td>` +
     `<td><div class="skc"><button class="mini" data-a="of" title="Repartir el oficial (automático)">Of.</button><button class="mini" data-a="rep" title="Usar lo que reportó cada promotor">Rep.</button><button class="cbtn" data-a="g" ${pv && okS ? '' : 'disabled'}>Guardar</button>${OVR[u.key] ? '<button class="cbtn sec2" data-a="r">Restaurar</button>' : ''}</div></td></tr>`;
 }
 function renderRev() {
-  const L = filtradas(true); VISTA = L;
+  let L = filtradas(true); if ($('f-ord').value === 'dif') L = L.slice().sort((a, b) => Math.abs(b.repTot - b.O) - Math.abs(a.repTot - a.O)); VISTA = L;
   $('fstatus').innerHTML = `<b>${L.length}</b> casos`;
-  $('rev-hint').innerHTML = `Cada fila es una unidad oficial (fecha × POS × modelo; en OM, la semana). La asignación propuesta ya reparte el oficial entre los promotores; si algo está mal, cambia los números y toca <b>Guardar</b>. La suma puede dar el <b>oficial</b>, el <b>reportado</b> o <b>0</b>: usa <b>Of.</b> / <b>Rep.</b> en cada fila, o marca filas y usa los botones de arriba. Mostrando ${Math.min(L.length, MAX_FILAS)} de ${L.length}${L.length > MAX_FILAS ? ' — filtra por supervisor, carga o POS para ver el resto' : ''}.`;
+  $('rev-hint').innerHTML = `Cada fila es una unidad oficial (fecha × POS × modelo; en OM, la semana). La asignación propuesta ya reparte el oficial entre los promotores; si algo está mal, cambia los números y toca <b>Guardar</b>. La suma puede dar el <b>oficial</b>, el <b>reportado</b> o <b>0</b>: usa <b>Of.</b> / <b>Rep.</b> en cada fila, o marca filas y usa los botones de arriba. Mostrando ${Math.min(L.length, MAX_FILAS)} de ${L.length}${L.length > MAX_FILAS ? ' — filtra por supervisor, account_ o POS para ver el resto' : ''}.`;
   setTimeout(pintarPend);
-  $('t-rev').innerHTML = L.slice(0, MAX_FILAS).map(filaRev).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--good);font-weight:700;padding:18px">✔ No hay casos en este estado.</td></tr>';
+  $('t-rev').innerHTML = L.slice(0, MAX_FILAS).map(filaRev).join('') || '<tr><td colspan="11" style="text-align:center;color:var(--good);font-weight:700;padding:18px">✔ No hay casos con este filtro.</td></tr>';
   const enL = new Set(L.map(u => u.key)); [...SELSO].forEach(k => { if (!enL.has(k)) SELSO.delete(k); });   // la selección vale solo para el filtro actual
   SELSO_L = L; pintarSelSo();
 }
@@ -869,7 +960,7 @@ document.addEventListener('click', async e => {
   pintarPend();
   if (!tr.isConnected) { render(); return; }
   const u = UNITS.find(x => x.key === key);
-  if (($('f-est').value && estadoDe(u) !== $('f-est').value) || !obsSoOk(u, $('f-soo').value)) tr.remove(); else tr.outerHTML = filaRev(u);
+  if (!soOk(u, leerFso(true))) tr.remove(); else tr.outerHTML = filaRev(u);
 });
 
 /* ══════════ GUARDAR TODO ══════════ */
