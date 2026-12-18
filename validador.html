@@ -264,6 +264,10 @@ const hoyLima = () => new Date().toLocaleDateString('sv-SE', { timeZone: TZ });
 const fCorta = iso => iso ? String(iso).slice(0, 10) : '—';   // año-mes-día
 function sumaDias(iso, d) { const [y, m, dd] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd + d)).toISOString().slice(0, 10); }
 const diaSemana = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+/* semanas del oficial semanal (OM): cierran el domingo o el último día del mes; la semana empieza el lunes (o el día 1 si el lunes cae en el mes anterior) */
+const finDeMes = iso => sumaDias(iso, 1).slice(8) === '01';
+const esCierreSem = iso => diaSemana(iso) === 0 || finDeMes(iso);
+const inicioSemana = c => { const lun = sumaDias(c, -((diaSemana(c) + 6) % 7)), d1 = c.slice(0, 8) + '01'; return lun > d1 ? lun : d1; };
 const diasEntre = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5;
 const finMes = iso => { const [y, m] = iso.split('-').map(Number); return iso.slice(0, 8) + String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0'); };
 const nomBonito = s => { const t = String(s || '').trim(); if (!t) return ''; const [a, ...r] = t.split(' '); return r.length ? a + ', ' + r.join(' ') : a; };
@@ -535,12 +539,27 @@ function calcular() {
   const O = window.OFICIAL_VIVO, fu = O.fuentes || {}, disp = new Map(); CTA = new Map(); CUB = {};
   const dsp = a => { const k = norm(a); if (!disp.has(k)) disp.set(k, { r: [], f: new Set(), sem: false }); return disp.get(k); };
   Object.values(fu).filter(f => f.tipo === 'so').forEach(f => (f.cuentas || []).forEach(a => {
-    const d = dsp(a); d.r.push([f.desde, f.hasta]); (f.fechas || []).forEach(x => d.f.add(x)); if (f.periodo === 'semanal') d.sem = true;
+    const d = dsp(a); d.r.push([f.desde, f.hasta]); (f.fechas || []).forEach(x => d.f.add(x)); if (f.periodo === 'semanal') d.sem = true; if (f.periodo === 'diario') d.diario = true;
     const A = String(a).toUpperCase(), c = CUB[A] || (CUB[A] = { desde: f.desde, hasta: f.hasta, periodo: f.periodo || 'diario' });
     if (f.desde < c.desde) c.desde = f.desde; if (f.hasta > c.hasta) c.hasta = f.hasta;
   }));
   Object.values(fu).forEach(f => (f.cuentas || []).forEach(a => { if (!CTA.has(norm(a))) CTA.set(norm(a), String(f.cuenta || '').toUpperCase()); }));
   if (!Object.keys(fu).length) O.so.forEach(x => { const d = dsp(x[1]); d.r.push([x[0], x[0]]); d.f.add(x[0]); const A = String(x[1]).toUpperCase(), c = CUB[A] || (CUB[A] = { desde: x[0], hasta: x[0], periodo: 'diario' }); if (x[0] < c.desde) c.desde = x[0]; if (x[0] > c.hasta) c.hasta = x[0]; });
+  /* CUENTAS SEMANALES (OM): el oficial trae UNA fecha por semana (domingo o cierre de mes) con el total de lunes a domingo.
+     Antes el rango cubierto empezaba en ese domingo, así que lo reportado de lunes a sábado quedaba fuera del oficial, se exportaba
+     como "reportado" y el Performance y el Dashboard de cortes lo sumaban al total del domingo (venta duplicada).
+     Ahora: 1) si la cuenta no es CLARO/ENTEL y todas sus fechas oficiales son domingos o fin de mes, se trata como semanal;
+            2) cada rango semanal empieza el lunes de la semana de su primer cierre. Así lo reportado de lunes a sábado entra a la
+               unidad del domingo y se usa solo para repartir el oficial entre los días (diasDe), sin sumarse. */
+  const fechasO = new Map(); O.so.forEach(x => { const k = norm(x[1]); if (!fechasO.has(k)) fechasO.set(k, new Set()); fechasO.get(k).add(x[0]); });
+  disp.forEach((d, k) => {
+    const fs = [...new Set([...d.f, ...(fechasO.get(k) || [])])], cta = CTA.get(k) || '';
+    if (!d.sem && !d.diario && cta !== 'CLARO' && cta !== 'ENTEL' && fs.length && fs.every(esCierreSem)) d.sem = true;
+    if (!d.sem) return;
+    fs.forEach(x => d.f.add(x));
+    d.r = d.r.map(([i, h]) => { const c = [...d.f].filter(x => x >= i && x <= h).sort()[0] || h, ini = inicioSemana(c); return [ini < i ? ini : i, h]; });
+  });
+  Object.keys(CUB).forEach(A => { const d = disp.get(norm(A)); if (!d || !d.sem) return; CUB[A].periodo = 'semanal'; d.r.forEach(([i]) => { if (i < CUB[A].desde) CUB[A].desde = i; }); });
   /* fecha de cierre del período al que pertenece una fecha (el mismo día; en cuentas semanales, el domingo / cierre de mes). '' = el oficial aún no cubre esa fecha */
   const cierre = (acc, fecha) => {
     const d = disp.get(norm(acc)); if (!d || !d.r.some(([i, h]) => fecha >= i && fecha <= h)) return '';
