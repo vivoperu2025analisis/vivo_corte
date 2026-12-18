@@ -235,6 +235,12 @@ const fmt = n => (Math.round((n || 0) * 100) / 100).toLocaleString('es-PE');
 const hoyLima = () => new Date().toLocaleDateString('sv-SE', { timeZone: TZ });
 const sigDia = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10); };
 const fCorta = iso => iso ? iso.split('-').reverse().join('/') : '—';
+/* semanas del oficial semanal (OM): cierre = domingo o fin de mes; empieza el lunes (o el día 1) */
+const sumaDias = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+const diaSemana = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+const esCierreSem = iso => diaSemana(iso) === 0 || sumaDias(iso, 1).slice(8) === '01';
+const inicioSemana = c => { const lun = sumaDias(c, -((diaSemana(c) + 6) % 7)), d1 = c.slice(0, 8) + '01'; return lun > d1 ? lun : d1; };
+const desdeCob = c => c.periodo === 'semanal' && c.desde && esCierreSem(c.desde) ? inicioSemana(c.desde) : c.desde;
 const diasMes = iso => { const [y, m] = iso.split('-').map(Number); return new Date(y, m, 0).getDate(); };
 const grupoDe = ai => { const a = String(ai ?? '').trim().toUpperCase(); return GRUPOS.includes(a) && a !== 'OM' ? a : 'OM'; };
 const regionDe = z => { const m = String(z ?? '').trim().match(/^[A-Za-zÀ-ÿ]+/); if (!m) return ''; const r = m[0]; return r.charAt(0).toUpperCase() + r.slice(1).toLowerCase(); };
@@ -295,7 +301,12 @@ function prepararVentas(campos, rows) {
   if (hayV) {
     const cs = V.cols_so || [], ck = V.cols_sk || [];
     const gs = (x, n) => x[cs.indexOf(n)], gk = (x, n) => x[ck.indexOf(n)];
+    /* SO "reportado" que cae dentro de lo que el oficial ya cubre (pasaba en cuentas semanales con un validado.js anterior: lunes a sábado
+       iban como reportado y además el total oficial del domingo) no se suma: el oficial de esa semana ya lo incluye */
+    const cubV = new Map(); Object.entries(V.cobertura_so || {}).forEach(([a, c]) => cubV.set(norm(a), { desde: desdeCob(c), hasta: c.hasta }));
+    const yaOficial = (acc, f) => { const c = cubV.get(norm(acc)); return !!c && f >= c.desde && f <= c.hasta; };
     (V.so || []).forEach(x => { const acc = String(gs(x, 'account_vv') || '').toUpperCase(), pos = String(gs(x, 'pos_vv') || ''), q = num(gs(x, 'qty')); if (!q) return;
+      if (gs(x, 'fuente') === 'reportado' && yaOficial(acc, String(gs(x, 'fecha')).slice(0, 10))) return;
       SO.push({ fecha: String(gs(x, 'fecha')).slice(0, 10), k: kPos(acc, pos), acc, pos, zone: gs(x, 'zone') || '', accInt: gs(x, 'account_int') || '', modelo: String(gs(x, 'group_model') || ''), pro: String(gs(x, 'user_vw_pro') || ''), q, fu: gs(x, 'fuente') || 'validado' }); INFO.nV++;
       INFO.fuentes[gs(x, 'fuente')] = (INFO.fuentes[gs(x, 'fuente')] || 0) + q; });
     (V.sk || []).forEach(x => { const acc = String(gk(x, 'account_vv') || '').toUpperCase(), pos = String(gk(x, 'pos_vv') || '');
