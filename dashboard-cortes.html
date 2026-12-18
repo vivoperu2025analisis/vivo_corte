@@ -310,6 +310,12 @@ const kPos = (z, a, p) => norm(a) + '|' + norm(p);   // el POS se identifica SIE
 const hoyLima = () => new Date().toLocaleDateString('sv-SE', { timeZone: TZ });
 const diasMes = iso => { const [y, m] = iso.split('-').map(Number); return new Date(y, m, 0).getDate(); };
 function sumaDias(iso, d) { const [y, m, dd] = iso.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, dd + d)); return t.toISOString().slice(0, 10); }
+/* semanas del oficial semanal (OM): cierre = domingo o fin de mes; empieza el lunes (o el día 1) */
+const diaSemana = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
+const esCierreSem = iso => diaSemana(iso) === 0 || sumaDias(iso, 1).slice(8) === '01';
+const inicioSemana = c => { const lun = sumaDias(c, -((diaSemana(c) + 6) % 7)), d1 = c.slice(0, 8) + '01'; return lun > d1 ? lun : d1; };
+/* con un validado.js anterior, la cobertura semanal podía empezar el domingo: se corre al lunes de esa semana para que lo reportado de lunes a sábado no se sume al oficial */
+const desdeCob = c => c.periodo === 'semanal' && c.desde && esCierreSem(c.desde) ? inicioSemana(c.desde) : c.desde;
 /* "VIVO Y21 4GB 256GB 5G" → "Y21 4+256 5G" */
 const modCorto = m => String(m || '').replace(/^VIVO\s+/i, '').replace(/(\d+)\s*GB\s+(\d+)\s*GB/i, '$1+$2').replace(/(\d+)\s*GB/gi, '$1').trim();
 const fCorta = iso => iso.split('-').reverse().join('/');
@@ -393,7 +399,7 @@ function aplicarFuente() { VENTAS = modoVal() ? marcarSkUlt(aplicarValidado(VREP
 function aplicarValidado(base) {
   const V = window.VALIDADO_VIVO, cs = V.cols_so || [], ck = V.cols_sk || [];
   const gs = (x, n) => x[cs.indexOf(n)], gk = (x, n) => x[ck.indexOf(n)];
-  const cub = new Map(); Object.entries(V.cobertura_so || {}).forEach(([a, c]) => cub.set(norm(a), c));
+  const cub = new Map(); Object.entries(V.cobertura_so || {}).forEach(([a, c]) => cub.set(norm(a), { ...c, desde: desdeCob(c) }));
   const cubierto = (acc, f) => { const c = cub.get(norm(acc)); return !!c && f >= c.desde && f <= c.hasta; };
   const kap = (a, p) => norm(a) + '|' + norm(p);
   const posInfo = new Map();   // cuenta|POS → zona y account_int de la cobertura (o de la BD)
