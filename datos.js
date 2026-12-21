@@ -1,6 +1,6 @@
-/* Generado por analista.html el 2026-12-18 13:59 (hora Lima) desde la pestaña "Nueva Cobertura". No editar a mano. Sin DNI. Con primer apellido y primer nombre (nomPro), meta de cada promotor (tgPro), CV del POS (cvP = HC_Plan, cvR = HC_Real), HC_Real de cada promotor (hcPro) y meta de los cupos Open (tgOpen). */
+/* Generado por analista.html el 2026-12-21 14:48 (hora Lima) desde la pestaña "Nueva Cobertura". No editar a mano. Sin DNI. Con primer apellido y primer nombre (nomPro), meta de cada promotor (tgPro), CV del POS (cvP = HC_Plan, cvR = HC_Real), HC_Real de cada promotor (hcPro) y meta de los cupos Open (tgOpen). */
 window.DATOS_VIVO = {
- "generado": "2026-12-18 13:59",
+ "generado": "2026-12-21 14:48",
  "filas": [
   {"sup":"Supervisor 778","zone":"Center 1","acc":"CLARO","accInt":"CLARO","pos":"Cac Huancayo","pro":["1505"],"nomSup":"Gutierrez, Betzabeth","nomPro":["García Marian"],"tgPro":[40],"tg":40,"tgOpen":0,"cvP":1,"cvR":1,"hcPro":[1]},
   {"sup":"Supervisor 778","zone":"Center 1","acc":"CLARO","accInt":"RETAIL","pos":"Cell Shop_D.Hyo","pro":["1536","1489"],"nomSup":"Gutierrez, Betzabeth","nom":["Lesly","Steven"],"nomPro":["Mucha Lesly","Silva Steven"],"tgPro":[9,0],"tg":9,"tgOpen":0,"cvP":0.236111,"cvR":0.236111,"hcPro":[0.125,0.111111]},
@@ -123,7 +123,7 @@ window.DATOS_VIVO = {
   {"sup":"Supervisor 362","zone":"Lima 1","acc":"HIRAOKA","accInt":"HIRAOKA","pos":"Hiraoka Independencia","pro":["678"],"nomSup":"Zapata, Jeisson","nomPro":["Hurtado Brahad"],"tgPro":[100],"tg":100,"tgOpen":0,"cvP":1,"cvR":1,"hcPro":[1]},
   {"sup":"Supervisor 362","zone":"Lima 1","acc":"PLAZA VEA","accInt":"PLAZA VEA","pos":"Plaza Vea Comas","pro":["991"],"nomSup":"Zapata, Jeisson","nomPro":["Rios Jhony"],"tgPro":[20],"tg":20,"tgOpen":0,"cvP":0.5,"cvR":0.5,"hcPro":[0.5]},
   {"sup":"Supervisor 362","zone":"Lima 1","acc":"PLAZA VEA","accInt":"PLAZA VEA","pos":"Plaza Vea Independencia","pro":["991"],"nomSup":"Zapata, Jeisson","nomPro":["Rios Jhony"],"tgPro":[20],"tg":20,"tgOpen":0,"cvP":0.5,"cvR":0.5,"hcPro":[0.5]},
-  {"sup":"Supervisor 362","zone":"Lima 1","acc":"PLAZA VEA","accInt":"PLAZA VEA","pos":"Plaza Vea Pro","pro":[],"nomSup":"Zapata, Jeisson","nomPro":[],"tgPro":[],"tg":45,"tgOpen":45,"cvP":1,"cvR":0,"hcPro":[]},
+  {"sup":"Supervisor 362","zone":"Lima 1","acc":"PLAZA VEA","accInt":"PLAZA VEA","pos":"Plaza Vea Pro","pro":["1546"],"nomSup":"Zapata, Jeisson","nomPro":["Chavez Juan"],"tgPro":[45],"tg":45,"tgOpen":0,"cvP":1,"cvR":1,"hcPro":[1]},
   {"sup":"Supervisor 1306","zone":"Lima 2","acc":"CLARO","accInt":"CLARO","pos":"Blazel Cc Megaplaza","pro":["1321"],"nomSup":"Sebastian, Nathaly","nomPro":["More Bruno"],"tgPro":[40],"tg":40,"tgOpen":0,"cvP":0.142857,"cvR":0.142857,"hcPro":[0.142857]},
   {"sup":"Supervisor 1306","zone":"Lima 2","acc":"CLARO","accInt":"RETAIL","pos":"Blazel Cc Plaza Norte","pro":["1506"],"nomSup":"Sebastian, Nathaly","nomPro":["García César"],"tgPro":[16],"tg":16,"tgOpen":0,"cvP":0.25,"cvR":0.25,"hcPro":[0.25]},
   {"sup":"Supervisor 1306","zone":"Lima 2","acc":"CLARO","accInt":"CLARO","pos":"Cac Minka","pro":["1501"],"nomSup":"Sebastian, Nathaly","nomPro":["Ferreyra Cristhiam"],"tgPro":[40],"tg":40,"tgOpen":0,"cvP":1,"cvR":1,"hcPro":[1]},
