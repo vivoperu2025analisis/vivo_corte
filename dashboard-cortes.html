@@ -110,7 +110,6 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
     <button class="tab" data-t="seg" onclick="irTab('seg')">Seguimiento</button>
     <button class="tab" data-t="tops" onclick="irTab('tops')">Tops</button>
     <button class="tab" data-t="cal" id="tab-cal" onclick="irTab('cal')" style="display:none">Calidad de datos</button>
-    <button class="tab" data-t="acc" id="tab-acc" onclick="irTab('acc')" style="display:none">Accesos</button>
   </div>
 </div>
 
@@ -227,14 +226,6 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
     <p class="hint" id="calso-hint"></p>
     <div class="sec"><span id="qs-t"></span> <span id="qs-n"></span></div>
     <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>Account_vv</th><th>POS</th><th>user_vw</th><th>Modelo</th><th class="n" id="qs-a"></th><th class="n" id="qs-b"></th><th>Observación</th></tr></thead><tbody id="t-qs"></tbody></table></div>
-  </div>
-
-  <!-- ═══ ACCESOS (solo analista y especialista) ═══ -->
-  <div class="pane" id="p-acc">
-    <div class="sec">Resumen por usuario</div>
-    <div class="tw"><table><thead><tr><th>Usuario</th><th>Área</th><th>Puesto</th><th class="n">Ingresos</th><th>Último ingreso</th></tr></thead><tbody id="t-acc1"></tbody></table></div>
-    <div class="sec">Últimos 100 ingresos</div>
-    <div class="tw"><table><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Área</th><th>Puesto</th></tr></thead><tbody id="t-acc2"></tbody></table></div>
   </div>
 </div>
 
@@ -444,26 +435,31 @@ async function actualizar(silencioso) {
 }
 
 /* ══════════ ACCESO Y CARGA ══════════ */
-function entrar() {
+let ENTRANDO = false;   // evita registrar dos ingresos por doble Enter o doble clic
+async function entrar() {
+  if (ENTRANDO) return;
   const p = $('pin').value.trim();
   if (!p) { $('gate-err').textContent = 'Ingresá el código.'; return; }
   PIN = p; $('gate-err').textContent = 'Verificando…';
-  cargar(true);
+  ENTRANDO = true;
+  try { await cargar(true); } finally { ENTRANDO = false; }
 }
+/* día del último ingreso ya registrado en esta sesión: recargar la página el mismo día no cuenta como otro ingreso */
+const ingresoDia = () => { try { return sessionStorage.getItem('vivo_dash_ing') || ''; } catch (e) { return ''; } };
 async function cargar(primera) {
   if (APPS_URL.startsWith('PEGAR_AQUI')) { $('gate-err').textContent = 'Falta configurar APPS_URL en dashboard-cortes.html.'; return; }
   if (!prepararCobertura()) { mostrarError('No hay cobertura (datos.js). Avisá al analista.'); return; }
   try {
-    const res = await fetch(APPS_URL + '?pin=' + encodeURIComponent(PIN) + (primera === true ? '&ev=ingreso' : '') + '&t=' + Date.now());
+    const res = await fetch(APPS_URL + '?pin=' + encodeURIComponent(PIN) + (primera === true && ingresoDia() !== hoyLima() ? '&ev=ingreso&pag=cortes' : '') + '&t=' + Date.now());
     const j = await res.json();
     if (!j.ok) {
-      if (primera === true || /PIN/.test(j.error || '')) { PIN = ''; try { sessionStorage.removeItem('vivo_dash_pin'); } catch (e) {} mostrarGate(j.error || 'No se pudo entrar.'); }
+      if (primera === true || /PIN/.test(j.error || '')) { PIN = ''; try { sessionStorage.removeItem('vivo_dash_pin'); sessionStorage.removeItem('vivo_dash_ing'); } catch (e) {} mostrarGate(j.error || 'No se pudo entrar.'); }
       else mostrarError(j.error);
       return;
     }
-    try { sessionStorage.setItem('vivo_dash_pin', PIN); } catch (e) {}
+    try { sessionStorage.setItem('vivo_dash_pin', PIN); if (primera === true) sessionStorage.setItem('vivo_dash_ing', hoyLima()); } catch (e) {}
     PUESTO = j.puesto || '';
-    $('tab-acc').style.display = $('tab-cal').style.display = /analista|especialista/.test(norm(PUESTO)) ? '' : 'none';
+    $('tab-cal').style.display = /analista|especialista/.test(norm(PUESTO)) ? '' : 'none';
     $('fw-fuente').style.display = hayValidado() ? '' : 'none';
     prepararVentas(j.campos, j.rows);
     $('gate').style.display = 'none'; $('estado').style.display = 'none';
@@ -483,10 +479,10 @@ async function cargar(primera) {
 function salir() {
   if (timer) { clearInterval(timer); timer = null; }
   PIN = ''; PUESTO = ''; VENTAS = []; VREP = [];
-  try { sessionStorage.removeItem('vivo_dash_pin'); } catch (e) {}
+  try { sessionStorage.removeItem('vivo_dash_pin'); sessionStorage.removeItem('vivo_dash_ing'); } catch (e) {}
   $('btn-act').style.display = 'none'; $('btn-salir').style.display = 'none';
   $('dot').classList.add('off'); $('upd').textContent = 'Sin datos';
-  $('estado').style.display = 'none'; $('tab-acc').style.display = 'none'; $('tab-cal').style.display = 'none';
+  $('estado').style.display = 'none'; $('tab-cal').style.display = 'none';
   irTab('resumen');
   mostrarGate('');
   $('pin').focus();
@@ -570,7 +566,6 @@ function render() {
   leerFiltros();
   if (!F.fecha) return;
   const tab = document.querySelector('.tab.on').dataset.t;
-  $('fbox').style.display = tab === 'acc' ? 'none' : '';
   $('fsum').textContent = `Filtros · ${fCorta(F.fecha).slice(0, 5)} · ${F.corte ? 'Corte ' + F.corte : 'Todos los cortes'}` + (hayValidado() ? (modoVal() ? ' · Validados' : ' · Reportados') : '');
   const v = ventasDe(), cob = cobDe();
   $('fstatus').innerHTML = (FALTA_BD.length ? `<span style="color:var(--bad);font-weight:700">⚠ En la hoja BD no encontré la columna ${FALTA_BD.join(', ')}: el encabezado debe llamarse exactamente así.</span><br>` : '') + `<b>${v.length}</b> filas de ventas · <b>${cob.length}</b> POS en cobertura` + (modoVal() ? `<br>${textoCobertura()}` : '');
@@ -579,7 +574,6 @@ function render() {
   else if (tab === 'seg') { if (SEGTAB === 'pos') renderPosSin(); else renderSeg(); }
   else if (tab === 'tops') renderTops();
   else if (tab === 'cal') renderCalSo();
-  else cargarAccesos();
 }
 
 /* hasta qué día hay SO oficial por cuenta (lo que sigue es reportado) */
@@ -900,20 +894,6 @@ function renderCalSo() {
   const vacio = nRev ? `<td colspan="9" style="text-align:center;color:var(--good);font-weight:700;padding:16px">El Corte ${B} mantiene las ventas del Corte ${A} ✓</td>` : `<td colspan="9" style="text-align:center;color:var(--muted);padding:16px">Aún no hay nada que comparar entre el Corte ${A} y el Corte ${B}.</td>`;
   $('t-qs').innerHTML = res.length ? res.slice(0, 500).map(({ x, obs }) => `<tr><td>${esc(x.zone)}</td><td>${esc(sup(COBMAP.get(x.posK)))}</td><td>${esc(x.accVv)}</td><td>${esc(x.pos)}</td><td style="white-space:nowrap">${esc(x.pro)}</td><td>${esc(x.mod)}</td><td class="n">${c(x.a)}</td><td class="n"><b>${c(x.b)}</b></td><td style="color:var(--bad);font-weight:700">${esc(obs)}</td></tr>`).join('') + (res.length > 500 ? `<tr><td colspan="9" style="text-align:center;color:var(--muted)">… y ${res.length - 500} más (filtra por región, zona o POS)</td></tr>` : '')
     : `<tr>${vacio}</tr>`;
-}
-
-/* ══════════ ACCESOS (solo analista y especialista) ══════════ */
-async function cargarAccesos() {
-  try {
-    const res = await fetch(APPS_URL + '?pin=' + encodeURIComponent(PIN) + '&accion=accesos&t=' + Date.now());
-    const j = await res.json();
-    if (!j.ok) { $('t-acc1').innerHTML = `<tr><td colspan="5" class="err">${esc(j.error || 'No se pudo leer')}</td></tr>`; $('t-acc2').innerHTML = ''; return; }
-    const filas = j.accesos.filter(r => r[0]);
-    const por = new Map();
-    filas.forEach(r => { const k = r[1]; if (!por.has(k)) por.set(k, { nom: k, area: r[2], puesto: r[4], n: 0, ult: '' }); const x = por.get(k); x.n++; if (r[0] > x.ult) x.ult = r[0]; if (r[4]) x.puesto = r[4]; });
-    $('t-acc1').innerHTML = [...por.values()].sort((a, b) => b.ult.localeCompare(a.ult)).map(x => `<tr><td><b>${esc(x.nom)}</b></td><td>${esc(x.area)}</td><td>${esc(x.puesto)}</td><td class="n">${x.n}</td><td>${esc(x.ult)}</td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">Aún no hay ingresos.</td></tr>';
-    $('t-acc2').innerHTML = filas.slice().reverse().slice(0, 100).map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[4])}</td></tr>`).join('');
-  } catch (e) { $('t-acc1').innerHTML = '<tr><td colspan="5" class="err">No se pudo conectar.</td></tr>'; }
 }
 
 /* ══════════ ARRANQUE ══════════ */
