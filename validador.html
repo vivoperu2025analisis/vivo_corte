@@ -100,6 +100,7 @@ td.c0 { color:#c3c9e6; } td.c1 { background:var(--good-bg); color:var(--good); f
     <button class="tab" data-t="stock" onclick="irTab('stock')">Revisar SK</button>
     <button class="tab" data-t="kpi" onclick="irTab('kpi')">KPI</button>
     <button class="tab" data-t="desc" onclick="irTab('desc')">Descargar</button>
+    <button class="tab" data-t="acc" onclick="irTab('acc')">Accesos</button>
   </div>
 </div>
 
@@ -113,7 +114,7 @@ td.c0 { color:#c3c9e6; } td.c1 { background:var(--good-bg); color:var(--good); f
 <div id="toast"></div>
 
 <div class="main" id="app" style="display:none">
-  <div class="filters">
+  <div class="filters" id="filtros">
     <div class="field"><label>Desde</label><input type="date" id="f-desde"></div>
     <div class="field"><label>Hasta</label><input type="date" id="f-hasta"></div>
     <div class="field"><label>Account_</label><select id="f-cta"><option value="">Todas</option></select></div>
@@ -204,6 +205,23 @@ td.c0 { color:#c3c9e6; } td.c1 { background:var(--good-bg); color:var(--good); f
       <div style="margin-top:10px"><button class="cbtn sec2" onclick="descargarCorr()">⬇ Respaldo de correcciones (.json)</button><button class="cbtn sec2" onclick="document.getElementById('f-corr').click()">⬆ Subir correcciones de un .json</button><button class="cbtn sec2" onclick="borrarCorr()">Borrar las del rango de fechas</button></div>
       <input type="file" id="f-corr" accept=".json" hidden onchange="cargarCorr(this)">
     </div>
+  </div>
+
+  <!-- ═══ ACCESOS: ingresos a las tres páginas ═══ -->
+  <div class="pane" id="p-acc">
+    <p class="hint">Quién ingresó con su código al Dashboard de cortes, a Performance y al Validador. Se cuenta un ingreso al poner el código y uno por día si recarga la página con la sesión abierta. En el Validador también figura quien puso un código válido pero no tiene puesto para usarlo. <b>Sin identificar</b> = ingresos de antes de guardar la página.</p>
+    <div class="filters">
+      <div class="field"><label>Página</label><select id="a-pag"><option value="">Todas</option><option value="cortes">Dashboard de cortes</option><option value="performance">Performance</option><option value="validador">Validador</option><option value="sd">Sin identificar</option></select></div>
+      <div class="field"><label>Periodo</label><select id="a-per"><option value="hoy">Hoy</option><option value="7">Últimos 7 días</option><option value="mes" selected>Este mes</option><option value="">Todo</option></select></div>
+      <div class="field"><label>Usuario</label><select id="a-usu"><option value="">Todos</option></select></div>
+      <div class="fstatus" id="a-estado"></div>
+    </div>
+    <div id="a-aviso"></div>
+    <div class="kpis" id="a-kpis"></div>
+    <div class="sec">Por usuario</div>
+    <div class="tw"><table id="t-acu"></table></div>
+    <div class="sec">Detalle de ingresos</div>
+    <div class="tw"><table id="t-acd"></table></div>
   </div>
 </div>
 
@@ -368,21 +386,26 @@ function locales() {
 const nLocales = () => { const L = locales(); return Object.keys(L.so).length + Object.keys(L.sk).length; };
 
 /* ══════════ ACCESO Y CARGA ══════════ */
-function entrar() {
+let ENTRANDO = false;   // evita registrar dos ingresos por doble Enter o doble clic
+async function entrar() {
+  if (ENTRANDO) return;
   const p = $('pin').value.trim();
   if (!p) { $('gate-err').textContent = 'Ingresá el código.'; return; }
-  PIN = p; $('gate-err').textContent = 'Verificando…'; cargar(true);
+  PIN = p; $('gate-err').textContent = 'Verificando…'; ENTRANDO = true;
+  try { await cargar(true); } finally { ENTRANDO = false; }
 }
+/* día del último ingreso ya registrado en esta sesión: recargar la página el mismo día no cuenta como otro ingreso */
+const ingresoDia = () => { try { return sessionStorage.getItem('vivo_valid_ing') || ''; } catch (e) { return ''; } };
 async function cargar(primera) {
   if (!window.OFICIAL_VIVO) { $('gate-err').textContent = 'No encontré oficial.js. Genéralo en el panel del analista y súbelo a GitHub.'; return; }
   try {
     await esperarCola();
     const pCorr = pedirCorr().catch(e => e);   // se pide al mismo tiempo que la BD
-    const res = await fetch(APPS_URL + '?pin=' + encodeURIComponent(PIN) + (primera === true ? '&ev=ingreso' : '') + '&t=' + Date.now());
+    const res = await fetch(APPS_URL + '?pin=' + encodeURIComponent(PIN) + (primera === true && ingresoDia() !== hoyLima() ? '&ev=ingreso&pag=validador' : '') + '&t=' + Date.now());
     const j = await res.json();
     if (!j.ok) { if (primera === true || /PIN/.test(j.error || '')) { limpiar(); mostrarGate(j.error || 'No se pudo entrar.'); } else aviso(j.error); return; }
     if (!/analista|especialista/.test(norm(j.puesto || ''))) { limpiar(); mostrarGate(j.puesto === undefined ? 'El Apps Script publicado no devuelve el puesto: publica una Nueva versión del script.' : (j.puesto ? `Tu puesto es "${j.puesto}". Esta web es solo para especialistas y analistas.` : 'Tu usuario no tiene puesto en la hoja usuarios. Esta web es solo para especialistas y analistas.')); return; }
-    try { sessionStorage.setItem('vivo_valid_pin', PIN); } catch (e) {}
+    try { sessionStorage.setItem('vivo_valid_pin', PIN); if (primera === true) sessionStorage.setItem('vivo_valid_ing', hoyLima()); } catch (e) {}
     prepararBD(j.campos, j.rows);
     USUARIO = j.usuario || '';
     const jc = await pCorr;
@@ -409,13 +432,13 @@ let ACTUALIZANDO = false;
 async function actualizarBD() {
   if (ACTUALIZANDO) return; ACTUALIZANDO = true;
   const b = $('btn-act'); b.disabled = true; b.textContent = 'Actualizando…';
-  try { await recargarJs(['datos.js', 'oficial.js']); if (await cargar(false)) aviso('Datos actualizados ✓'); }
+  try { await recargarJs(['datos.js', 'oficial.js']); if (await cargar(false)) { aviso('Datos actualizados ✓'); if ($('p-acc').classList.contains('on')) await cargarAccesos(); } }
   finally { ACTUALIZANDO = false; b.disabled = false; b.textContent = 'Actualizar BD'; }
 }
-function limpiar() { PIN = ''; try { sessionStorage.removeItem('vivo_valid_pin'); } catch (e) {} }
+function limpiar() { PIN = ''; try { sessionStorage.removeItem('vivo_valid_pin'); sessionStorage.removeItem('vivo_valid_ing'); } catch (e) {} }
 function mostrarGate(msg) { $('app').style.display = 'none'; $('tabs').style.display = 'none'; $('btn-act').style.display = 'none'; $('btn-salir').style.display = 'none'; $('gate').style.display = 'block'; $('gate-err').textContent = msg || ''; $('pin').value = ''; }
-function salir() { if (ENCOLA.length) { aviso('Espera un momento: se están guardando tus cambios'); return; } if ((Object.keys(PENDSK).length || Object.keys(PENDSO).length) && !confirm('Tienes cambios sin guardar. ¿Salir igual?')) return; PENDSK = {}; PENDSO = {}; OVR = {}; OVRSK = {}; META = { so: {}, sk: {} }; VER = { so: {}, sk: {} }; CORR_OK = false; limpiar(); BDR = []; BDSK = []; UNITS = []; PROV = []; STK = []; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; irTab('resumen'); mostrarGate(''); $('pin').focus(); }
-function irTab(t) { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); document.querySelectorAll('.fw-ord').forEach(el => el.style.display = t === 'rev' || t === 'stock' ? '' : 'none'); document.querySelectorAll('.fw-so').forEach(el => el.style.display = t === 'rev' ? '' : 'none'); document.querySelectorAll('.fw-st').forEach(el => el.style.display = t === 'stock' ? '' : 'none'); render(); }
+function salir() { if (ENCOLA.length) { aviso('Espera un momento: se están guardando tus cambios'); return; } if ((Object.keys(PENDSK).length || Object.keys(PENDSO).length) && !confirm('Tienes cambios sin guardar. ¿Salir igual?')) return; PENDSK = {}; PENDSO = {}; OVR = {}; OVRSK = {}; META = { so: {}, sk: {} }; VER = { so: {}, sk: {} }; CORR_OK = false; limpiar(); BDR = []; BDSK = []; UNITS = []; PROV = []; STK = []; ACC = []; $('t-acu').innerHTML = $('t-acd').innerHTML = $('a-kpis').innerHTML = ''; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; irTab('resumen'); mostrarGate(''); $('pin').focus(); }
+function irTab(t) { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); document.querySelectorAll('.fw-ord').forEach(el => el.style.display = t === 'rev' || t === 'stock' ? '' : 'none'); document.querySelectorAll('.fw-so').forEach(el => el.style.display = t === 'rev' ? '' : 'none'); document.querySelectorAll('.fw-st').forEach(el => el.style.display = t === 'stock' ? '' : 'none'); $('filtros').style.display = t === 'acc' ? 'none' : ''; render(); if (t === 'acc') cargarAccesos(); }
 
 function prepararBD(campos, rows) {
   const ix = n => campos.indexOf(n);
@@ -825,7 +848,7 @@ function provisional(conFiltros) {
 function render() {
   if ($('app').style.display !== 'block') return;
   const tab = document.querySelector('.tab.on').dataset.t;
-  if (tab === 'resumen') renderResumen(); else if (tab === 'rev') renderRev(); else if (tab === 'stock') renderStock(); else if (tab === 'kpi') renderKpi(); else renderDesc();
+  if (tab === 'resumen') renderResumen(); else if (tab === 'rev') renderRev(); else if (tab === 'stock') renderStock(); else if (tab === 'kpi') renderKpi(); else if (tab === 'desc') renderDesc();   // Accesos se pinta aparte (cargarAccesos)
 }
 function renderKpiSo() {
   const L = filtradas(false), pend = L.filter(u => estadoDe(u) === 'rev'), cor = L.filter(u => estadoDe(u) === 'cor'), P = provisional(true);
@@ -1193,6 +1216,44 @@ async function borrarCorr() {
   if (!confirm(`¿Borrar las ${cambios.length} correcciones del ${d} al ${h}?\n\nSe borran para TODOS los especialistas (queda registrado en el historial de la hoja "correcciones").`)) return;
   await guardarCambios(cambios, true); calcularStock(); render();
 }
+
+/* ══════════ ACCESOS ══════════
+   Ingresos a las tres páginas (hoja "accesos"). El Apps Script también valida que el puesto sea analista o especialista.
+   Cada fila: fecha_hora, nombre, area, evento, puesto, pagina. */
+let ACC = [];
+const PAG_ACC = { cortes: 'Dashboard de cortes', performance: 'Performance', validador: 'Validador', sd: 'Sin identificar' };
+async function cargarAccesos() {
+  if (!PIN) return;
+  const pin = PIN; $('a-estado').textContent = 'Cargando…';
+  try {
+    const j = await (await fetch(APPS_URL + '?pin=' + encodeURIComponent(pin) + '&accion=accesos&t=' + Date.now())).json();
+    if (pin !== PIN) return;   // salió o cambió de usuario mientras cargaba
+    if (!j.ok) { $('a-estado').textContent = j.error || 'No se pudieron leer los accesos.'; return; }
+    const R = j.accesos || [];
+    ACC = R.filter(r => r[0]).map(r => ({ f: String(r[0]), nom: r[1] || '(sin nombre)', puesto: r[4] || '', pag: PAG_ACC[r[5]] ? r[5] : 'sd' })).sort((a, b) => b.f.localeCompare(a.f));
+    $('a-aviso').innerHTML = R.length && R[0].length < 6 ? '<div class="aviso"><b>Falta publicar la nueva versión del Apps Script.</b> Mientras tanto no se puede saber a qué página entró cada persona.</div>' : '';
+    $('a-estado').textContent = 'Leído a las ' + new Date().toLocaleTimeString('es-PE', { timeZone: TZ });
+    optsF($('a-usu'), [...new Set(ACC.map(r => r.nom))].sort((a, b) => a.localeCompare(b, 'es')), 'Todos');
+    renderAccesos();
+  } catch (e) { console.error(e); if (pin === PIN) $('a-estado').textContent = 'Sin conexión: no se pudieron leer los accesos.'; }
+}
+function renderAccesos() {
+  const hoy = hoyLima(), per = $('a-per').value, pag = $('a-pag').value, usu = $('a-usu').value;
+  const desde = per === 'hoy' ? hoy : per === '7' ? sumaDias(hoy, -6) : per === 'mes' ? hoy.slice(0, 8) + '01' : '';
+  const L = ACC.filter(r => r.f.slice(0, 10) >= desde && (!pag || r.pag === pag) && (!usu || r.nom === usu));
+  const P = Object.keys(PAG_ACC), m = new Map();
+  L.forEach(r => { let x = m.get(r.nom); if (!x) m.set(r.nom, x = { nom: r.nom, puesto: r.puesto, n: 0, p: {}, dias: new Set(), ult: r.f }); x.n++; x.p[r.pag] = (x.p[r.pag] || 0) + 1; x.dias.add(r.f.slice(0, 10)); });
+  const U = [...m.values()].sort((a, b) => b.ult.localeCompare(a.ult));
+  const kp = (v, l, c) => `<div class="kpi ${c || ''}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  $('a-kpis').innerHTML = kp(U.length, 'Usuarios que ingresaron', 'so') + kp(new Set(L.filter(r => r.f.slice(0, 10) === hoy).map(r => r.nom)).size, 'Usuarios hoy') + kp(L.length, 'Ingresos') + P.map(p => kp(L.filter(r => r.pag === p).length, 'Ingresos · ' + PAG_ACC[p])).join('');
+  const hora = f => f.slice(0, 16), vacio = n => `<tr><td colspan="${n}" style="text-align:center;color:var(--muted);padding:16px">Sin ingresos con estos filtros.</td></tr>`;
+  $('t-acu').innerHTML = '<thead><tr><th>Usuario</th><th>Puesto</th>' + P.map(p => `<th class="n">${PAG_ACC[p]}</th>`).join('') + '<th class="n">Total</th><th class="n">Días que entró</th><th>Último ingreso</th></tr></thead><tbody>' +
+    (U.map(x => `<tr><td><b>${esc(x.nom)}</b></td><td>${esc(x.puesto) || '—'}</td>${P.map(p => `<td class="n ${x.p[p] ? '' : 'c0'}">${x.p[p] || 0}</td>`).join('')}<td class="n"><b>${x.n}</b></td><td class="n">${x.dias.size}</td><td style="white-space:nowrap">${esc(hora(x.ult))}</td></tr>`).join('') || vacio(P.length + 5)) + '</tbody>';
+  $('t-acd').innerHTML = '<thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Puesto</th><th>Página</th></tr></thead><tbody>' +
+    (L.slice(0, 500).map(r => `<tr><td>${esc(hora(r.f))}</td><td><b>${esc(r.nom)}</b></td><td>${esc(r.puesto) || '—'}</td><td>${PAG_ACC[r.pag]}</td></tr>`).join('') || vacio(4)) +
+    (L.length > 500 ? `<tr><td colspan="4" style="text-align:center;color:var(--muted)">… y ${L.length - 500} más (usa los filtros)</td></tr>` : '') + '</tbody>';
+}
+['a-pag', 'a-per', 'a-usu'].forEach(id => $(id).addEventListener('change', renderAccesos));
 
 (function iniciar() { let p = ''; try { p = sessionStorage.getItem('vivo_valid_pin') || ''; } catch (e) {} if (p) { PIN = p; cargar(true); } $('pin').focus(); })();
 </script>
