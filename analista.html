@@ -55,35 +55,16 @@ tr:last-child td { border-bottom:none; }
 .tab { background:transparent; border:none; border-bottom:3px solid transparent; color:rgba(255,255,255,.55); padding:14px 24px; border-radius:0; font-size:14px; }
 .tab:hover { background:rgba(255,255,255,.06); color:#fff; }
 .tab.on { color:#fff; border-bottom-color:#4d6ef0; background:transparent; }
-.main.wide { max-width:1360px; }
 #tab-bd .main { max-width:1180px; }
-.an-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
-.an-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
-.tbl.full { grid-column:1 / -1; }
 .tbl h4 small { text-transform:none; letter-spacing:0; font-weight:500; margin-left:8px; }
-.tbl .scroll.alto { max-height:520px; }
 tr.tot td { font-weight:800; background:var(--bg2); }
-.barra { position:relative; min-width:110px; height:20px; background:var(--bg2); border-radius:5px; overflow:hidden; }
-.barra i { position:absolute; left:0; top:0; bottom:0; border-radius:5px; background:#8fa4f5; }
-.barra.verde i { background:#7cc799; } .barra.ambar i { background:#f2c261; } .barra.rojo i { background:#ef9a90; }
-.barra span { position:relative; font-size:12px; font-weight:700; line-height:20px; padding-left:8px; color:var(--ink); }
-td.sem { text-align:center; } td.sem.verde { background:#e8f5ed; color:#1a6b3a; font-weight:700; } td.sem.ambar { background:#fef3d0; color:#6b4700; font-weight:700; } td.sem.rojo { background:#fde4e0; color:#a32316; font-weight:700; }
 .tag { display:inline-block; font-size:10px; font-weight:700; padding:1px 6px; border-radius:6px; background:var(--warn-bg); color:var(--warn); margin-left:6px; }
 .tag.no { background:#fde4e0; color:var(--err); }
-.filtro { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:600; color:var(--ink2); }
 select { font-family:'Exo 2',sans-serif; font-size:13px; font-weight:600; padding:8px 12px; border-radius:8px; border:1.5px solid var(--border); background:#fff; color:var(--ink); }
 .nota { font-size:12px; color:var(--muted); line-height:1.5; }
 .tbl h4 { white-space:nowrap; } .tbl .scroll td, .tbl .scroll th { white-space:nowrap; }
-@media (max-width:900px) { .an-grid { grid-template-columns:1fr; } .tabs { padding:0 14px; overflow-x:auto; } }
+@media (max-width:900px) { .tabs { padding:0 14px; overflow-x:auto; } }
 
-.subtabs { display:flex; gap:8px; }
-.sub { background:#fff; color:var(--accent); } .sub:hover { background:var(--bg2); } .sub.on { background:var(--accent); color:#fff; }
-.filtros { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin:4px 0 14px; }
-.filtros label { display:flex; flex-direction:column; gap:4px; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
-.filtros select { min-width:150px; text-transform:none; letter-spacing:0; }
-.ayuda { background:#fffbe6; border:1px solid #f0dc8a; border-left:4px solid #e0b300; border-radius:10px; padding:12px 16px; margin:-4px 0 16px; font-size:13px; line-height:1.55; color:#5c4600; }
-.ayuda ul { margin:6px 0 0 18px; } .ayuda li { margin:3px 0; }
-.stat[title] { cursor:help; }
 .hcdni { border:1px solid var(--border); border-radius:10px; margin-bottom:12px; overflow:hidden; background:var(--surface); }
 .hcdni .hd { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 14px; background:var(--bg2); font-size:13px; }
 .hcdni .hd b { color:var(--ink); } .hcdni .hd .sp { margin-left:auto; display:flex; gap:6px; }
@@ -100,14 +81,13 @@ button.mini { padding:6px 10px; font-size:12px; }
 <div class="topbar"><div>VIVO — Panel del analista</div><small>Uso interno · no subir este archivo al repositorio</small></div>
 <div class="tabs">
   <button class="tab on" id="b-bd" onclick="irTab('bd')">BD</button>
-  <button class="tab" id="b-analisis" onclick="irTab('analisis')">Análisis</button>
   <button class="tab" id="b-oficial" onclick="irTab('oficial')">SO / SK oficial</button>
 </div>
 
 <div id="tab-bd">
 <div class="hero">
   <h1>BD: <span>carga de bases</span> y datos.js</h1>
-  <p>Cargá el libro <b>Cobertura_Promotores</b> (se leen <code style="background:rgba(255,255,255,.12);color:#fff">Nueva Cobertura</code>, <code style="background:rgba(255,255,255,.12);color:#fff">Supervisor</code> y <code style="background:rgba(255,255,255,.12);color:#fff">CESES</code>), la plantilla de usuarios <b>t_user</b> y los modelos. Todos los DNI se convierten a texto de 8 dígitos. Desde acá se genera <code style="background:rgba(255,255,255,.12);color:#fff">datos.js</code>; los análisis están en la pestaña <b>Análisis</b>.</p>
+  <p>Cargá el libro <b>Cobertura_Promotores</b> (se leen <code style="background:rgba(255,255,255,.12);color:#fff">Nueva Cobertura</code> y <code style="background:rgba(255,255,255,.12);color:#fff">Supervisor</code>), la plantilla de usuarios <b>t_user</b> y los modelos. Todos los DNI se convierten a texto de 8 dígitos. Desde acá se genera <code style="background:rgba(255,255,255,.12);color:#fff">datos.js</code>.</p>
 </div>
 <div class="main">
 
@@ -116,7 +96,7 @@ button.mini { padding:6px 10px; font-size:12px; }
     <div class="card">
       <h3>📍 Libro Cobertura_Promotores</h3>
       <p>Pestaña <code>Nueva Cobertura</code> (sin tabla dinámica): <code>Supervisor</code> <code>Zone</code> <code>Account_vv</code> <code>Account_int</code> <code>POS_vv</code> <code>Status_coverage</code> <code>DNI</code> <code>First_Name</code> <code>HC_Plan</code> <code>HC_Real</code> <code>HC_Tg</code> <code>Fecha de entrada vv</code> <code>id_ruta</code>.
-         Pestaña <code>Supervisor</code>: <code>Cv_name</code> (= columna Supervisor de Nueva Cobertura) → <code>DNI</code>. Pestaña <code>CESES</code> para el análisis de ceses.
+         Pestaña <code>Supervisor</code>: <code>Cv_name</code> (= columna Supervisor de Nueva Cobertura) → <code>DNI</code>.
          Las filas <i>Open</i> se ignoran si el POS ya tiene promotor; las filas de supervisor no cuentan como POS.</p>
       <div class="btns"><button onclick="document.getElementById('f-cv').click()">⬆ Cargar cobertura</button></div>
       <input type="file" id="f-cv" accept=".xlsx,.xlsm,.xls" hidden onchange="cargarCobertura(this)">
@@ -151,7 +131,7 @@ button.mini { padding:6px 10px; font-size:12px; }
     <div class="stats" id="stats"></div>
     <div class="avisos" id="avisos"></div>
     <div class="tablas">
-      <div class="tbl"><h4>Zonas y supervisores — HC</h4><div class="scroll"><table id="t-zonas"></table></div><div class="nota" style="padding:10px 14px;border-top:1px solid var(--border)"><b>2+ prom.</b> = POS (zona + cuenta + POS) con 2 o más promotores distintos, tal como irán al datos.js (sin "No considerar"). <b>de ellos con CT</b> = en cuántos de esos POS alguno de los promotores viene de Cobertura Temporal. El detalle POS por POS está en Análisis → Activos.</div></div>
+      <div class="tbl"><h4>Zonas y supervisores — HC</h4><div class="scroll"><table id="t-zonas"></table></div><div class="nota" style="padding:10px 14px;border-top:1px solid var(--border)"><b>2+ prom.</b> = POS (zona + cuenta + POS) con 2 o más promotores distintos, tal como irán al datos.js (sin "No considerar"). <b>de ellos con CT</b> = en cuántos de esos POS alguno de los promotores viene de Cobertura Temporal.</div></div>
       <div class="tbl"><h4>Zonas — POS</h4><div class="scroll"><table id="t-pos"></table></div></div>
     </div>
     <div class="tbl" style="margin-top:16px"><h4>POS repetidos — Cobertura Temporal</h4><div class="scroll"><table id="t-temporal"></table></div></div>
@@ -189,12 +169,12 @@ button.mini { padding:6px 10px; font-size:12px; }
 
 <div id="tab-oficial" style="display:none">
 <div class="hero">
-  <h1><span>SO y SK oficial</span>: una carga por cuenta</h1>
-  <p>Cada archivo se carga por separado (<b>so_claro</b>, <b>so_entel</b>, <b>so_om</b>, <b>sk_claro</b>, <b>sk_entel</b>, <b>sk_om</b>) porque llegan en días distintos. Lo que cargues <b>se guarda en este navegador</b>: si una cuenta no se actualiza esta semana, queda su última carga y el dashboard solo valida las fechas que esa cuenta cubre.</p>
+  <h1><span>SO y SK oficial</span>: un solo SO, SK por cuenta</h1>
+  <p>El <b>SO</b> se carga en un solo archivo con todas las cuentas. El <b>SK</b> sigue por separado (<b>sk_claro</b>, <b>sk_entel</b>, <b>sk_om</b>) porque llega en días distintos. Lo que cargues <b>se guarda en este navegador</b>: si no actualizas una casilla, queda su última carga y el dashboard solo valida las fechas que cada cuenta cubre.</p>
 </div>
 <div class="main">
-  <div class="label">Paso 1 — Archivos oficiales por cuenta</div>
-  <div class="aviso warn" style="margin-bottom:14px"><b>Formato (igual para SO y SK):</b> hoja <code>so</code> / <code>sk</code> con <code>Fecha</code> <code>POS</code> <code>id_vv</code> <code>id_mf</code> <code>Quantity</code> (o <code>qty</code>) y las dos columnas que agregás vos: <b><code>account_vv</code></b> y <b><code>pos_vv</code></b> (así se llaman en el reporte de corte). El SK además trae <code>group_model</code>; el SO toma el modelo del SK por <code>id_mf</code> (o de su propia columna <code>group_model</code>, si la tiene). No se usa la cobertura: un POS sin cobertura también se valida. Cargar de nuevo en la misma casilla reemplaza lo anterior de esa cuenta.</div>
+  <div class="label">Paso 1 — Archivos oficiales</div>
+  <div class="aviso warn" style="margin-bottom:14px"><b>Formato (igual para SO y SK):</b> hoja <code>so</code> / <code>sk</code> con <code>Fecha</code> <code>POS</code> <code>id_vv</code> <code>id_mf</code> <code>Quantity</code> (o <code>qty</code>) y las dos columnas que agregás vos: <b><code>account_vv</code></b> y <b><code>pos_vv</code></b> (así se llaman en el reporte de corte). El SK además trae <code>group_model</code>; el SO toma el modelo del SK por <code>id_mf</code> (o de su propia columna <code>group_model</code>, si la tiene). No se usa la cobertura: un POS sin cobertura también se valida. En el SO, la cuenta de cada fila sale de <code>account_vv</code>. Cargar de nuevo en la misma casilla reemplaza todo lo anterior de esa casilla: <b>el archivo de SO tiene que traer todas las cuentas</b>.</div>
   <div id="of-grid" class="grid3"></div>
   <div id="of-vacio" class="aviso warn" style="margin-top:14px">Todavía no hay ningún archivo oficial cargado.</div>
   <div id="of-prev" style="display:none">
@@ -216,28 +196,10 @@ button.mini { padding:6px 10px; font-size:12px; }
     <div class="estado" id="e-of"></div>
     <ol class="pasos">
       <li><b>oficial.js</b> junta todas las cargas guardadas y anota de cada una el archivo, cuándo se cargó y hasta qué fecha llega. Sin datos personales.</li>
-      <li>En GitHub: <b>Add file → Upload files</b> y subí <code>oficial.js</code> junto a <code>datos.js</code>. Cada vez que cargues una cuenta nueva, generá y subí el <code>oficial.js</code> completo otra vez.</li>
-      <li>El dashboard de cortes (pestaña <b>Validación</b>) compara cada cuenta solo en las fechas que su archivo cubre y te muestra hasta cuándo llega cada una.</li>
+      <li>En GitHub: <b>Add file → Upload files</b> y subí <code>oficial.js</code> junto a <code>datos.js</code>. Cada vez que cargues un archivo nuevo, generá y subí el <code>oficial.js</code> completo otra vez.</li>
+      <li>El dashboard de cortes (pestaña <b>Validación</b>) compara cada cuenta solo en las fechas que sus datos cubren y te muestra hasta cuándo llega cada una.</li>
     </ol>
   </div>
-</div>
-</div>
-
-<div id="tab-analisis" style="display:none">
-<div class="hero">
-  <h1><span>Análisis</span> de cobertura y ceses</h1>
-  <p>Se calcula con lo cargado en la pestaña BD (cobertura, supervisores, CESES y t_user). Cada tabla se exporta en un solo Excel.</p>
-</div>
-<div class="main wide">
-  <div class="an-top">
-    <div class="subtabs"><button class="sub on" id="sb-activos" onclick="irVista('activos')">Activos</button><button class="sub" id="sb-cesados" onclick="irVista('cesados')">Cesados</button></div>
-    <button id="btn-exp" onclick="descargarAnalisis()" disabled>⬇ Exportar análisis a Excel</button>
-  </div>
-  <div class="filtros" id="filtros"></div>
-  <div id="an-vacio" class="aviso warn">Primero cargá el libro de cobertura en la pestaña <b>BD</b>.</div>
-  <div id="an-avisos"></div>
-  <div id="v-activos"></div>
-  <div id="v-cesados" style="display:none"></div>
 </div>
 </div>
 
@@ -247,13 +209,11 @@ let COB = null;          // filas de "Nueva Cobertura" normalizadas (sin filas d
 let BLOQUES = null;      // un bloque por (zona, cuenta, POS)
 let MODELOS = null;
 let SUPS = [];           // pestaña Supervisor: {dni, full, cv, zona}
-let CES = null;          // pestaña CESES normalizada
 let T_USER = new Map();  // DNI (8 dígitos, texto) -> {vw, idur, nombre, ps}
 let ZONA_SUP = new Map();// norm(supervisor) -> zona (según Nueva Cobertura)
 let DQ = { dniAjust: [] };
 let MSUP = [];           // filas de supervisor cuya meta se sumó como Open a un POS que ya tenía otra fila
 let SIN_CODIGO = { pro: [], sup: [] };
-let UBI = { id: new Map(), ap: new Map(), dep: new Map(), vv: new Map() };   // v_pos: id_vv / (cuenta|POS) / departamento -> región y distrito
 const TZ = 'America/Lima';
 
 /* ═════ AUXILIARES ═════ */
@@ -280,15 +240,6 @@ function descargar(texto, nombre, tipo) {
 }
 /* "NO CONSIDERAR" en cualquier forma: mayúsculas/minúsculas, sin espacios, con guiones, tildes o mal escrito (NoConsiderar, no cosiderar, NO-CONSIDERAR…) */
 const esNoConsiderar = v => /noco[ns]/.test(String(v ?? '').toLowerCase().normalize('NFD').replace(/[^a-z]/g, ''));
-const kAP = (a, p) => String(a ?? '').trim().toUpperCase() + '|' + String(p ?? '').trim().toLowerCase();
-/* Región = prefijo de la zona (zona "North 2" -> North, "Lima 3" -> Lima, "Center 1" -> Center, "South 2" -> South).
-   Distrito: de v_pos por id_vv (cobertura) o por cuenta+POS (ceses); si el POS no está en v_pos, la ciudad. */
-const regionDeZona = z => { const m = String(z ?? '').trim().match(/^(lima|north|center|south)\b/i); return m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : ''; };
-function ubicar(id, acc, pos, depto, zone, city, sup) {
-  const u = (id !== '' && id != null && UBI.id.get(String(id).trim())) || UBI.ap.get(kAP(acc, pos));
-  const region = regionDeZona(zone) || regionDeZona(ZONA_SUP.get(norm(sup))) || '(sin dato)';
-  return { region, distrito: (u && u.distrito) || city || '(sin dato)' };
-}
 const numCel = (f, k) => { const x = parseFloat(String(getRaw(f, [k])).replace(',', '.')); return isNaN(x) ? 0 : x; };
 
 /* ═════ LECTURA DE EXCEL: el libro se abre una sola vez y se sacan varias hojas ═════ */
@@ -325,26 +276,15 @@ function leerHojas(file, specs) {
   });
 }
 
-/* ═════ COBERTURA: pestañas Nueva Cobertura + Supervisor + CESES ═════ */
+/* ═════ COBERTURA: pestañas Nueva Cobertura + Supervisor ═════ */
 async function cargarCobertura(input) {
   const file = input.files[0]; if (!file) return;
   setEstado('e-cv', 'Leyendo…', '');
   try {
     const r = await leerHojas(file, [
       { id: 'cob', nombre: ['Nueva Cobertura'], estricta: true, clave: [['Supervisor'], ['Zone', 'Zona'], ['Account_vv'], ['POS_vv'], ['Status_coverage']] },
-      { id: 'sup', nombre: ['Supervisor'], estricta: true, clave: [['DNI'], ['Cv_name']] },
-      { id: 'ces', nombre: ['CESES', 'CESE'], estricta: true, clave: [['Supervisor'], ['DNI'], ['FECHA DE CESE(ULTIMO DIA LABORADO)', 'Fecha de cese']] },
-      { id: 'vpos', nombre: ['v_pos'], estricta: true, clave: [['id_vv'], ['district'], ['region']] }
+      { id: 'sup', nombre: ['Supervisor'], estricta: true, clave: [['DNI'], ['Cv_name']] }
     ]);
-    UBI = { id: new Map(), ap: new Map(), dep: new Map(), vv: new Map() };
-    if (r.vpos && !r.vpos.error) r.vpos.filas.forEach(f => {
-      const reg = getCol(f, ['region']), dis = getCol(f, ['district']);
-      if (!reg || /^(peru|virtual)$/i.test(reg)) return;                  // POS online / sin ubicación
-      const u = { region: reg, distrito: dis };
-      const id = String(getRaw(f, ['id_vv'])).trim(); if (id && !UBI.id.has(id)) UBI.id.set(id, u);
-      const k = kAP(getCol(f, ['account_vv']), getCol(f, ['pos_vv'])); if (!UBI.ap.has(k)) UBI.ap.set(k, u);
-      const d = norm(getCol(f, ['department'])); if (d && !UBI.dep.has(d)) UBI.dep.set(d, reg);
-    });
     if (!r.cob) throw new Error('No encontré la pestaña "Nueva Cobertura".');
     if (r.cob.error) throw new Error(r.cob.error);
     DQ = { dniAjust: [] };
@@ -357,11 +297,9 @@ async function cargarCobertura(input) {
       const esSup = status === 'supervisor';   // POS que atiende el supervisor (sin promotor, HC 0): se trata como POS Open si no existe en otra fila
       const dni = (status === 'open' || esSup) ? '' : normDni(getRaw(f, ['DNI'])), dr = dniRaw(getRaw(f, ['DNI']));
       if (dni && dr !== dni) DQ.dniAjust.push({ de: dr, a: dni, nombre: (getCol(f, ['Last_Name']) + ' ' + getCol(f, ['First_Name'])).trim(), sup: 'Nueva Cobertura · ' + sup });
-      const ub = ubicar(getRaw(f, ['id_vv']), acc, pos, getCol(f, ['Departamento']), zone, getCol(f, ['City']), sup);
-      (esSup ? filasSup : filas).push({ sup, zone, acc, accInt: accInt || acc, pos, dni, status, region: ub.region, distrito: ub.distrito, accVv: acc, nombre: getCol(f, ['First_Name']), apellido: getCol(f, ['Last_Name']),
+      (esSup ? filasSup : filas).push({ sup, zone, acc, accInt: accInt || acc, pos, dni, status, nombre: getCol(f, ['First_Name']), apellido: getCol(f, ['Last_Name']),
                    tg: numCel(f, 'HC_Tg'), hcPlan: numCel(f, 'HC_Plan'), hcReal: numCel(f, 'HC_Real'),
-                   tipo: getCol(f, ['Tipo']).toUpperCase(), canal: getCol(f, ['Canal']), depto: getCol(f, ['Departamento']),
-                   cargo: getCol(f, ['Possition_SalesLand']).toUpperCase(), ingreso: aISO(getRaw(f, ['Fecha de entrada vv'])),
+                   tipo: getCol(f, ['Tipo']).toUpperCase(), ingreso: aISO(getRaw(f, ['Fecha de entrada vv'])),
                    ruta: getCol(f, ['id_ruta', 'id ruta', 'ruta']), nombreRuta: getCol(f, ['Name_Ruta', 'nombre ruta']),
                    temporal: getCol(f, ['Cobertura Temporal']), noCons: esNoConsiderar(getCol(f, ['Cobertura Temporal'])) });
     });
@@ -391,29 +329,10 @@ async function cargarCobertura(input) {
       msgSup = ` · ${SUPS.length} supervisores con DNI`;
     } else msgSup = ' · ⚠ no encontré la pestaña Supervisor';
 
-    CES = null; let msgCes = ' · ⚠ sin pestaña CESES';
-    if (r.ces && !r.ces.error) {
-      CES = [];
-      r.ces.filas.forEach(f => {
-        const dni = normDni(getRaw(f, ['DNI'])), cese = aISO(getRaw(f, ['FECHA DE CESE(ULTIMO DIA LABORADO)', 'Fecha de cese']));
-        if (!dni || !cese) return;
-        const dr = dniRaw(getRaw(f, ['DNI']));
-        if (dr !== dni) DQ.dniAjust.push({ de: dr, a: dni, nombre: (getCol(f, ['Last_Name']) + ' ' + getCol(f, ['First_Name'])).trim(), sup: 'Pestaña CESES' });
-        const zc = getCol(f, ['Zone', 'Zona']), av = getCol(f, ['Account_vv']).toUpperCase().trim(), pv = getCol(f, ['POS_VV']);
-        const ub = ubicar(null, av, pv, getCol(f, ['Departamento']), zc, getCol(f, ['City']), getCol(f, ['Supervisor']));
-        CES.push({ region: ub.region, distrito: ub.distrito, accVv: av, sup: getCol(f, ['Supervisor']), zone: zc, accInt: (getCol(f, ['Account_int']) || getCol(f, ['Account_vv'])).toUpperCase().trim(),
-                   pos: getCol(f, ['POS_VV']), dni, nombre: (getCol(f, ['Last_Name']) + ' ' + getCol(f, ['First_Name'])).trim(),
-                   cargo: getCol(f, ['Possition_SalesLand']).toUpperCase(), tipo: getCol(f, ['Tipo']).toUpperCase(),
-                   ingreso: aISO(getRaw(f, ['Fecha de entrada vv'])), cese, mes: cese.slice(0, 7),
-                   tipoCese: getCol(f, ['FIRMA DE CONTRATO']).toUpperCase() || '(SIN DATO)', motivo: getCol(f, ['OBS']).toUpperCase() || '(SIN DATO)',
-                   hcPlan: numCel(f, 'HC_Plan'), hcReal: numCel(f, 'HC_Real') });
-      });
-      msgCes = ` · ${CES.length} filas de ceses`;
-    }
-    setEstado('e-cv', `✓ ${file.name}: ${filas.length - MSUP.length} filas de POS (${sups} POS atendidos por supervisor incluidos como Open; ${filasSup.length - sups} filas de supervisor en POS que ya tenían otra fila: ${MSUP.length} con meta, sumada como Open) · ${omitidas} vacías omitidas${msgSup}${msgCes}`, 'ok');
-  } catch (err) { COB = null; BLOQUES = null; CES = null; SUPS = []; setEstado('e-cv', '✕ ' + err.message, 'err'); }
+    setEstado('e-cv', `✓ ${file.name}: ${filas.length - MSUP.length} filas de POS (${sups} POS atendidos por supervisor incluidos como Open; ${filasSup.length - sups} filas de supervisor en POS que ya tenían otra fila: ${MSUP.length} con meta, sumada como Open) · ${omitidas} vacías omitidas${msgSup}`, 'ok');
+  } catch (err) { COB = null; BLOQUES = null; SUPS = []; setEstado('e-cv', '✕ ' + err.message, 'err'); }
   input.value = '';
-  actualizarVistaPrevia(); refrescarAnalisis();
+  actualizarVistaPrevia();
 }
 
 /* Un bloque = un POS (zona + cuenta + POS). Promotores = DNI distintos con fila Coberturado. Sin promotor = POS Open. */
@@ -464,7 +383,7 @@ async function cargarTUser(input) {
     setEstado('e-tu', `✓ ${file.name} (hoja ${hoja}): ${m.size} usuarios con user_vw (${sup} supervisores)` + (sinVw ? ` · ${sinVw} sin user_vw` : '') + (dup ? ` · ⚠ ${dup} DNI repetidos (se usó el último)` : ''), 'ok');
   } catch (err) { T_USER = new Map(); setEstado('e-tu', '✕ ' + err.message, 'err'); }
   input.value = '';
-  actualizarVistaPrevia(); refrescarAnalisis();
+  actualizarVistaPrevia();
 }
 function descargarPlantillaUsuarios() {
   const wb = XLSX.utils.book_new();
@@ -521,6 +440,7 @@ function descargarPlantillaModelos() {
 
 
 /* ═════ PESTAÑA BD: vista previa y validaciones ═════ */
+const zNat = (a, b) => String(a).localeCompare(String(b), 'es', { numeric: true });
 const fmtN = x => String(+(+x).toFixed(2));
 const fmtP = x => isFinite(x) ? (x * 100).toFixed(1) + '%' : '—';
 
@@ -627,7 +547,7 @@ function actualizarVistaPrevia() {
     else if (VALID.rutas.length) avisos.push({ tipo: 'warn', t: `${VALID.rutas.length} DNI están en ${UMBRAL_RUTAS} o más rutas (ver tabla 2 de Validaciones).` });
     if (VALID.hcr.length) avisos.push({ tipo: 'warn', t: `${VALID.hcr.length} DNI cuyo HC_R no suma 1 (${VALID.hcr.filter(r => r.estado === 'Decimal').length} con decimal). Ver tabla 3 de Validaciones.` });
     if (!VALID.hcp.length && VALID.hayRuta && !VALID.rutas.length && !VALID.hcr.length) avisos.push({ tipo: 'ok', t: '✓ Validaciones de cobertura sin observaciones (HC_P por POS, rutas por DNI y HC_R = 1).' });
-    if (DQ.dniAjust.length) { const u = new Set(DQ.dniAjust.map(d => d.de + '>' + d.a)); avisos.push({ tipo: 'ok', t: `DNI normalizados a texto de 8 dígitos: ${u.size} (ej. ${[...new Map(DQ.dniAjust.map(d => [d.de, d])).values()].slice(0, 4).map(d => d.de + ' → ' + d.a).join(', ')}). Detalle en la pestaña Análisis.` }); }
+    if (DQ.dniAjust.length) { const u = new Set(DQ.dniAjust.map(d => d.de + '>' + d.a)); avisos.push({ tipo: 'ok', t: `DNI normalizados a texto de 8 dígitos: ${u.size} (ej. ${[...new Map(DQ.dniAjust.map(d => [d.de, d])).values()].slice(0, 4).map(d => d.de + ' → ' + d.a).join(', ')}).` }); }
 
     if (!SUPS.length) avisos.push({ tipo: 'warn', t: 'No se leyó la pestaña Supervisor del libro: no se puede obtener el DNI ni el user_vw de los supervisores.' });
     else {
@@ -896,244 +816,17 @@ function descargarCodigos() {
 }
 
 
-/* ═════════════════════════ PESTAÑA ANÁLISIS (Activos / Cesados + filtros) ═════════════════════════ */
-let EXPORT = [];
-let MES_SEL = '';
-let VISTA = 'activos';
-let FILT = { region: '', distrito: '', accVv: '', accInt: '' };
-const zNat = (a, b) => String(a).localeCompare(String(b), 'es', { numeric: true });
-const suma = (a, f) => a.reduce((s, x) => s + (f(x) || 0), 0);
-function agrupar(arr, kf) { const m = new Map(); arr.forEach(x => { const k = kf(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return m; }
-const semaforo = p => !isFinite(p) ? '' : p < 0.7 ? 'rojo' : p < 0.9 ? 'ambar' : 'verde';
-const barra = (p, ref) => isFinite(p) ? `<div class="barra ${ref ? semaforo(p) : ''}"><i style="width:${Math.max(0, Math.min(100, p * 100))}%"></i><span>${fmtP(p)}</span></div>` : '—';
-const diasEntre = (a, b) => (a && b) ? Math.round((Date.parse(b) - Date.parse(a)) / 864e5) : null;
-const pasa = r => (!FILT.region || r.region === FILT.region) && (!FILT.distrito || r.distrito === FILT.distrito) && (!FILT.accVv || r.accVv === FILT.accVv) && (!FILT.accInt || r.accInt === FILT.accInt);
-
-/* cols = [{h, v:(r)=>valor, f:(valor,r)=>html, n:bool, sem:(r)=>pct}] ; filas con _tot se resaltan */
-function tabla(nombre, titulo, cols, rows, o = {}) {
-  const head = '<tr>' + cols.map(c => `<th class="${c.n ? 'n' : ''}">${esc(c.h)}</th>`).join('') + '</tr>';
-  const body = rows.map(r => '<tr' + (r._tot ? ' class="tot"' : '') + '>' + cols.map(c => {
-    const v = c.v(r), html = c.f ? c.f(v, r) : esc(v ?? '');
-    const cls = [c.n ? 'n' : '', c.sem && !r._tot ? 'sem ' + semaforo(c.sem(r)) : ''].filter(Boolean).join(' ');
-    return `<td class="${cls}">${html}</td>`;
-  }).join('') + '</tr>').join('') || `<tr><td colspan="${cols.length}" style="color:var(--muted)">Sin datos</td></tr>`;
-  EXPORT.push({ name: nombre, head: cols.map(c => c.h), rows: rows.map(r => cols.map(c => { const v = c.v(r); return v === undefined || v === null ? '' : v; })) });
-  return `<div class="tbl ${o.full ? 'full' : ''}"><h4>${esc(titulo)}${o.nota ? `<small>${esc(o.nota)}</small>` : ''}</h4><div class="scroll ${o.alto ? 'alto' : ''}"><table>${head}${body}</table></div></div>`;
-}
-const colTxt = (h, k) => ({ h, v: r => r[k] });
-const colNum = (h, k) => ({ h, v: r => r[k], n: true, f: v => isFinite(v) && v !== '' ? fmtN(v) : '—' });
-const colPct = (h, k, ref) => ({ h, v: r => isFinite(r[k]) ? +r[k].toFixed(4) : '', n: true, f: (v, r) => barra(r[k], ref) });
-const statsHtml = (st, ayuda) => `<div class="stats">${st.map(([l, v, t]) => `<div class="stat" ${t ? `title="${esc(t)}"` : ''}><b>${v}</b><span>${l}</span></div>`).join('')}</div>` + (ayuda ? `<div class="ayuda">${ayuda}</div>` : '');
-
-/* ── Filtros: Región · Distrito · Account_vv · Account_int (valen para Activos y Cesados) ── */
-function renderFiltros() {
-  const todas = [...(COB || []), ...(CES || [])];
-  const uniq = (k, base) => [...new Set(base.map(r => r[k]).filter(Boolean))].sort(zNat);
-  const regs = uniq('region', todas);
-  const dis = uniq('distrito', FILT.region ? todas.filter(r => r.region === FILT.region) : todas);
-  if (FILT.distrito && !dis.includes(FILT.distrito)) FILT.distrito = '';
-  const sel = (k, et, op) => `<label>${et}<select onchange="setFiltro('${k}',this.value)"><option value="">Todos</option>${op.map(o => `<option value="${esc(o)}"${FILT[k] === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
-  const hay = Object.values(FILT).some(Boolean);
-  document.getElementById('filtros').innerHTML = sel('region', 'Región', regs) + sel('distrito', 'Distrito', dis) + sel('accVv', 'Account_vv', uniq('accVv', todas)) + sel('accInt', 'Account_int', uniq('accInt', todas)) +
-    (hay ? '<button class="sec" onclick="limpiarFiltros()">✕ Limpiar filtros</button>' : '');
-}
-function setFiltro(k, v) { FILT[k] = v; if (k === 'region') FILT.distrito = ''; renderAnalisis(); }
-function limpiarFiltros() { FILT = { region: '', distrito: '', accVv: '', accInt: '' }; renderAnalisis(); }
-
-function porDimension(cob, kf, nombre, titulo, etiqueta, nota) {
-  const g = agrupar(cob, f => kf(f) || '(sin dato)'), tp = suma(cob, f => f.hcPlan), tr = suma(cob, f => f.hcReal);
-  const rows = [...g].map(([k, fs]) => { const plan = suma(fs, f => f.hcPlan), real = suma(fs, f => f.hcReal);
-    return { k, plan, real, gap: plan - real, pct: plan ? real / plan : NaN, sh: tp ? plan / tp : NaN, pro: new Set(fs.filter(f => f.dni).map(f => f.dni)).size }; }).sort((a, b) => b.plan - a.plan);
-  rows.push({ k: 'TOTAL', plan: tp, real: tr, gap: tp - tr, pct: tp ? tr / tp : NaN, sh: 1, pro: new Set(cob.filter(f => f.dni).map(f => f.dni)).size, _tot: true });
-  return tabla(nombre, titulo, [colTxt(etiqueta, 'k'), colNum('HC_P', 'plan'), colNum('HC_R', 'real'), colNum('Brecha', 'gap'), colPct('%HC', 'pct', true), colPct('% del HC_P', 'sh'), colNum('Promotores', 'pro')], rows, { alto: true, nota });
-}
-
-/* ═════ ACTIVOS ═════ */
-function analisisActivos(cob, blq) {
-  if (!cob.length) return '<div class="aviso warn">No hay cobertura con los filtros elegidos.</div>';
-  const tp = suma(cob, f => f.hcPlan), tr = suma(cob, f => f.hcReal);
-  const proUn = new Set(cob.filter(f => f.dni).map(f => f.dni));
-  const posOpen = blq.filter(b => !b.pros.length);
-  const blqJs = armarBloquesDe(cob.filter(f => !f.noCons));          // igual que datos.js
-  const multi = blqJs.filter(b => b.pros.length >= 2);
-  const h = statsHtml([['HC_P', fmtN(tp)], ['HC_R', fmtN(tr)], ['Brecha HC', fmtN(tp - tr)], ['%HC', fmtP(tp ? tr / tp : NaN)], ['Promotores activos', proUn.size], ['POS_P', blq.length], ['POS_R', blq.length - posOpen.length], ['POS Open', posOpen.length], ['POS con 2+ promotores', multi.length]]);
-
-  const bySup = agrupar(cob, f => f.sup);
-  const rowsSup = [...bySup].map(([sup, fs]) => {
-    const plan = suma(fs, f => f.hcPlan), real = suma(fs, f => f.hcReal), info = infoSup(sup), bl = blq.filter(b => b.sup === sup);
-    const pros = new Set(fs.filter(f => f.dni).map(f => f.dni)), pr = bl.filter(b => b.pros.length).length;
-    return { sup, zone: fs[0].zone, dni: info.dni, vw: info.vw, via: info.via, plan, real, gap: plan - real, pct: plan ? real / plan : NaN, shP: tp ? plan / tp : NaN, shR: tr ? real / tr : NaN,
-             pro: pros.size, sinCod: [...pros].filter(d => !codigoPro(d)).length, posP: bl.length, posR: pr, posPct: bl.length ? pr / bl.length : NaN, tg: suma(bl, b => b.tg) };
-  }).sort((a, b) => zNat(a.zone, b.zone));
-  const posR = blq.length - posOpen.length;
-  rowsSup.push({ sup: 'TOTAL', zone: '', dni: '', vw: '', via: '', plan: tp, real: tr, gap: tp - tr, pct: tp ? tr / tp : NaN, shP: 1, shR: 1, pro: proUn.size, sinCod: [...proUn].filter(d => !codigoPro(d)).length,
-                 posP: blq.length, posR, posPct: blq.length ? posR / blq.length : NaN, tg: suma(blq, b => b.tg), _tot: true });
-  const tSup = tabla('HC y POS por supervisor', 'HC y POS por supervisor', [
-    colTxt('Zona', 'zone'),
-    { h: 'Supervisor', v: r => r.sup, f: (v, r) => esc(v) + (r.via === 'zona' ? '<span class="tag" title="El nombre no coincide con Cv_name: se emparejó por zona">≈ por zona</span>' : (r._tot || r.dni ? '' : '<span class="tag no">sin DNI</span>')) },
-    colTxt('DNI sup.', 'dni'),
-    { h: 'user_vw sup.', v: r => r.vw, f: (v, r) => v ? esc(v) : (r._tot ? '' : '<span class="tag no">sin user_vw</span>') },
-    colNum('HC_P', 'plan'), colNum('HC_R', 'real'), colNum('Brecha', 'gap'), colPct('%HC', 'pct', true), colPct('% del HC_P total', 'shP'), colPct('% del HC_R total', 'shR'),
-    colNum('Promotores', 'pro'), colNum('Prom. sin user_vw', 'sinCod'), colNum('POS_P', 'posP'), colNum('POS_R', 'posR'), colPct('%POS', 'posPct', true), colNum('Meta (HC_Tg)', 'tg')
-  ], rowsSup, { full: true, alto: true, nota: 'HC_P = suma de HC_Plan (usuarios) · HC_R = promotores · POS_P = POS · POS_R = POS con promotor' });
-
-  const cuentas = [...agrupar(cob, f => f.accInt || '(sin dato)')].map(([c, fs]) => [c, suma(fs, f => f.hcPlan)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
-  const rowsMx = [...bySup].map(([sup, fs]) => { const o = { sup, zone: fs[0].zone, hcP: suma(fs, f => f.hcPlan) };
-    cuentas.forEach(c => { const x = fs.filter(f => (f.accInt || '(sin dato)') === c); o['p_' + c] = suma(x, f => f.hcPlan); o['r_' + c] = suma(x, f => f.hcReal); }); return o; }).sort((a, b) => zNat(a.zone, b.zone));
-  const tMx = tabla('Supervisor x cuenta', '%HC por supervisor y cuenta', [colTxt('Zona', 'zone'), colTxt('Supervisor', 'sup'), colNum('HC_P', 'hcP'), ...cuentas.map(c => ({
-    h: c, v: r => r['p_' + c] ? +(r['r_' + c] / r['p_' + c]).toFixed(4) : '', sem: r => r['p_' + c] ? r['r_' + c] / r['p_' + c] : NaN, n: true,
-    f: (v, r) => r['p_' + c] ? `<span title="${fmtN(r['r_' + c])} de ${fmtN(r['p_' + c])}">${fmtP(r['r_' + c] / r['p_' + c])}</span>` : '' }))], rowsMx, { full: true, nota: 'HC_P = total del supervisor · cada cuenta = HC_R / HC_P; el mouse muestra los valores' });
-
-  const pros = new Map(); cob.filter(f => f.dni).forEach(f => { if (!pros.has(f.dni)) pros.set(f.dni, f); });
-  const rowsCargo = [...agrupar([...pros.values()], f => f.cargo || '(sin dato)')].map(([k, a]) => ({ k, n: a.length, sh: a.length / pros.size })).sort((a, b) => b.n - a.n);
-  rowsCargo.push({ k: 'TOTAL', n: pros.size, sh: 1, _tot: true });
-  const hoy = hoyLima();
-  const rowsAnt = [['Menos de 30 días', 0, 29], ['30 a 89 días', 30, 89], ['90 a 179 días', 90, 179], ['180 a 364 días', 180, 364], ['1 año o más', 365, 1e9]].map(([k, a, b]) => ({ k, n: [...pros.values()].filter(p => { const d = diasEntre(p.ingreso, hoy); return d !== null && d >= a && d <= b; }).length }));
-  rowsAnt.push({ k: 'Sin fecha de ingreso', n: [...pros.values()].filter(p => !p.ingreso).length }); rowsAnt.forEach(r => r.sh = pros.size ? r.n / pros.size : NaN);
-  const rowsIng = [...agrupar([...pros.values()].filter(p => p.ingreso), p => p.ingreso.slice(0, 7))].map(([m, a]) => ({ m, n: a.length })).sort((a, b) => b.m.localeCompare(a.m)).slice(0, 14);
-
-  const keyOpen = new Set(posOpen.map(b => [b.zone, b.acc, b.pos].join('|')));
-  const planOpen = new Map(); cob.forEach(f => { const k = [f.zone, f.acc, f.pos].join('|'); if (keyOpen.has(k)) planOpen.set(k, (planOpen.get(k) || 0) + f.hcPlan); });
-  const rowsOpen = posOpen.map(b => ({ sup: b.sup, zone: b.zone, acc: b.accInt, pos: b.pos, plan: planOpen.get([b.zone, b.acc, b.pos].join('|')) || 0, tg: b.tg })).sort((a, b) => b.plan - a.plan || zNat(a.zone, b.zone));
-
-  // POS con 2+ promotores: el detalle de la columna "2+ prom." de la pestaña BD
-  const rowsMulti = multi.map(b => ({ zone: b.zone, sup: b.sup, acc: b.accInt, pos: b.pos, n: b.pros.length, nombres: b.pros.map(p => (p.apellido + ' ' + p.nombre).trim()).join(' · '), temp: [...b.temporales].join(' / '), esCT: b.temporales.size ? 'Sí' : 'No' }))
-    .sort((a, b) => zNat(a.zone, b.zone) || a.pos.localeCompare(b.pos));
-  const nCT = rowsMulti.filter(r => r.esCT === 'Sí').length;
-  const tMulti = tabla('POS con 2+ promotores', `POS con 2 o más promotores (${rowsMulti.length}; ${nCT} con Cobertura Temporal)`, [colTxt('Zona', 'zone'), colTxt('Supervisor', 'sup'), colTxt('Cuenta', 'acc'), colTxt('POS', 'pos'), colNum('Promotores', 'n'), colTxt('Quiénes', 'nombres'), colTxt('Cobertura Temporal', 'temp'), colTxt('Hay CT', 'esCT')], rowsMulti, { full: true, alto: true, nota: 'un POS = zona + cuenta + POS; sin las filas "No considerar" (igual que datos.js)' });
-
-  const ptsLima = cob.filter(f => f.region === 'Lima');
-  const sinVw = [...pros.values()].filter(p => !codigoPro(p.dni)).map(p => ({ dni: p.dni, nombre: (p.apellido + ' ' + p.nombre).trim(), sup: p.sup, zone: p.zone }));
-  const ajust = [...new Map(DQ.dniAjust.map(d => [d.de + '|' + d.a, d])).values()];
-
-  return h + `<div class="label">HC y POS por supervisor</div><div class="an-grid">${tSup}${tMx}</div>` +
-    `<div class="label">POS con 2 o más promotores</div><div class="an-grid">${tMulti}</div>` +
-    `<div class="label">Otros cortes</div><div class="an-grid">${porDimension(cob, f => f.accInt, 'Por cuenta', 'HC por cuenta (Account_int)', 'Cuenta')}${porDimension(cob, f => f.tipo, 'Por tipo', 'HC por tipo (Fijo / Ruta)', 'Tipo')}${porDimension(cob, f => f.canal, 'Por canal', 'HC por canal', 'Canal')}${porDimension(cob, f => f.depto, 'Por departamento', 'HC por departamento', 'Departamento')}` +
-    `${porDimension(ptsLima, f => f.distrito, 'Por distrito Lima', 'HC por distrito — solo Lima', 'Distrito', 'región Lima')}` +
-    `${tabla('Promotores por cargo', 'Promotores activos por cargo', [colTxt('Cargo', 'k'), colNum('Promotores', 'n'), colPct('% del total', 'sh')], rowsCargo)}` +
-    `${tabla('Antigüedad promotores', 'Antigüedad de los promotores activos', [colTxt('Antigüedad en vv', 'k'), colNum('Promotores', 'n'), colPct('% del total', 'sh')], rowsAnt)}` +
-    `${tabla('Ingresos por mes', 'Ingresos por mes (promotores activos)', [colTxt('Mes de ingreso', 'm'), colNum('Promotores', 'n')], rowsIng)}</div>` +
-    `<div class="label">POS sin promotor</div><div class="an-grid">${tabla('POS Open', `POS sin promotor (${rowsOpen.length})`, [colTxt('Zona', 'zone'), colTxt('Supervisor', 'sup'), colTxt('Cuenta', 'acc'), colTxt('POS', 'pos'), colNum('HC_P pendiente', 'plan'), colNum('Meta (HC_Tg)', 'tg')], rowsOpen, { full: true, alto: true })}</div>` +
-    `<div class="label">Calidad de datos (DNI y usuarios)</div><div class="an-grid">${tabla('Promotores sin user_vw', `Promotores activos sin user_vw (${sinVw.length})`, [colTxt('DNI', 'dni'), colTxt('Nombre', 'nombre'), colTxt('Supervisor', 'sup'), colTxt('Zona', 'zone')], sinVw, { alto: true, nota: T_USER.size ? '' : 'cargá t_user' })}` +
-    `${tabla('DNI ajustados a 8 dígitos', `DNI ajustados a 8 dígitos (${ajust.length})`, [colTxt('DNI original', 'de'), colTxt('DNI 8 dígitos', 'a'), colTxt('Nombre', 'nombre'), colTxt('Origen', 'sup')], ajust, { alto: true })}</div>`;
-}
-
-/* ═════ CESADOS ═════ */
-function resolverSupCese(nom, cob) {
-  const k = norm(nom);
-  if (!k) return { n: '(sin supervisor)', vig: false };
-  const m = new Map(); cob.forEach(f => { if (!m.has(norm(f.sup))) m.set(norm(f.sup), f.sup); });
-  if (m.has(k)) return { n: m.get(k), vig: true };
-  const zs = new Map(); cob.forEach(f => { if (!zs.has(norm(f.zone))) zs.set(norm(f.zone), f.sup); });
-  if (zs.has(k)) return { n: zs.get(k), vig: true };       // en CESES a veces escriben la zona en lugar del supervisor
-  return { n: String(nom).trim(), vig: false };
-}
-function analisisCesados(ces, cobF) {
-  if (!CES || !CES.length) return '<div class="aviso warn">No se encontró la pestaña CESES en el libro cargado.</div>';
-  const cache = new Map(), rs = s => { if (!cache.has(s)) cache.set(s, resolverSupCese(s, COB)); return cache.get(s); };
-  const pm = new Map();     // un cese = persona (DNI + fecha); una fila por POS no se duplica
-  ces.forEach(r => {
-    const k = r.dni + '|' + r.cese;
-    if (!pm.has(k)) { const s = rs(r.sup); pm.set(k, { ...r, supN: s.n, vig: s.vig, hc: 0 }); }
-    const p = pm.get(k); p.hc += r.hcReal; if (r.ingreso && (!p.ingreso || r.ingreso < p.ingreso)) p.ingreso = r.ingreso;
-  });
-  const todas = [...pm.values()], meses = [...new Set(CES.map(r => r.mes))].sort().reverse();   // todos los meses del libro, aunque otro filtro los deje en 0
-  const cuentaMes = m => todas.filter(p => p.mes === m).length;
-  const P = todas.filter(p => !MES_SEL || p.mes === MES_SEL), filasSel = ces.filter(r => !MES_SEL || r.mes === MES_SEL), n = P.length;
-  P.forEach(p => { p.dias = diasEntre(p.ingreso, p.cese); });
-  const conDias = P.filter(p => p.dias !== null && p.dias >= 0), antProm = conDias.length ? suma(conDias, p => p.dias) / conDias.length : NaN;
-  const esRen = p => /RENUNCIA/.test(p.tipoCese), esNoRen = p => /NO RENOVACION/.test(p.tipoCese);
-  const cobPro = agrupar(COB.filter(f => f.dni), f => f.dni);
-  const enCob = P.filter(p => { const fs = cobPro.get(p.dni); if (!fs) return false; const ing = fs.map(f => f.ingreso).filter(Boolean).sort()[0]; return !(ing && ing > p.cese); });
-  const vwCes = T_USER.size ? P.filter(p => T_USER.has(p.dni) && !cobPro.has(p.dni)) : [];
-  const nRen = P.filter(esRen).length, nNoRen = P.filter(esNoRen).length;
-  const stats = [['Ceses (personas)', n, 'Personas distintas (DNI + fecha de cese). Una persona con varias filas por POS cuenta una vez.'], ['Filas POS', filasSel.length, 'Filas de la pestaña CESES (una por POS donde trabajaba).'], ['HC liberado', fmtN(suma(P, p => p.hc)), 'Suma de HC_Real de las filas de los cesados.'], ['Antigüedad prom. (días)', isFinite(antProm) ? Math.round(antProm) : '—', 'Promedio de días entre Fecha de entrada vv y último día laborado.'],
-                 ['% renuncia', fmtP(n ? nRen / n : NaN), 'Ceses cuyo tipo (FIRMA DE CONTRATO) dice RENUNCIA o RENUNCIA VOLUNTARIA.'], ['% no renovación', fmtP(n ? nNoRen / n : NaN), 'Ceses cuyo tipo dice NO RENOVACION.'], ['Siguen en cobertura', enCob.length, 'Cesados cuyo DNI aún figura en Nueva Cobertura.'], ['Con user_vw activo', T_USER.size ? vwCes.length : 'cargar t_user', 'Cesados cuyo DNI todavía existe en t_user (con user_vw).']];
-  const ayuda = `<b>Cómo leer estos indicadores</b>` +
-    `<ul><li><b>% renuncia</b>: de los ${n} ceses, ${nRen} son renuncias (${fmtP(n ? nRen / n : NaN)}). Es el tipo de cese de la columna FIRMA DE CONTRATO. Los NSPP (no superó período de prueba) y otros tipos no entran aquí.</li>` +
-    `<li><b>% no renovación</b>: ceses por contrato no renovado (${nNoRen}${nNoRen ? '' : ': en este corte no hubo ninguno'}).</li>` +
-    `<li><b>Siguen en cobertura</b>: cesados cuyo DNI todavía aparece en Nueva Cobertura (sin contar reingresos posteriores al cese). <b>Debe ser 0</b>: si no, la cobertura no se actualizó y ese POS figura cubierto por alguien que ya salió. Abajo está el detalle.</li>` +
-    `<li><b>Con user_vw activo</b>: cesados cuyo DNI aún existe en t_user, o sea que conservan usuario en el sistema. Son los que hay que dar de baja (${vwCes.length} de ${n}).</li></ul>`;
-
-  const activos = new Map(); agrupar(cobF.filter(f => f.dni), f => f.sup).forEach((a, s) => activos.set(s, new Set(a.map(f => f.dni)).size));
-  const rowsSup = [...agrupar(P, p => p.supN)].map(([s, a]) => { const vig = a[0].vig, act = vig ? (activos.get(s) || 0) : NaN;
-    return { s, vig: vig ? 'Sí' : 'No', zone: vig ? ZONA_SUP.get(norm(s)) || '' : '', n: a.length, sh: n ? a.length / n : NaN, hc: suma(a, p => p.hc), act, rot: vig ? a.length / (a.length + act) : NaN }; }).sort((a, b) => b.n - a.n);
-  rowsSup.push({ s: 'TOTAL', vig: '', zone: '', n, sh: 1, hc: suma(P, p => p.hc), act: suma(rowsSup.filter(r => r.vig === 'Sí'), r => r.act), rot: NaN, _tot: true });
-  const tSup = tabla('Ceses por supervisor', 'Ceses por supervisor', [colTxt('Zona', 'zone'), { h: 'Supervisor', v: r => r.s, f: (v, r) => esc(v) + (r.vig === 'No' ? '<span class="tag" title="No figura en Nueva Cobertura">no vigente</span>' : '') },
-    colNum('Ceses', 'n'), colPct('% de los ceses', 'sh'), colNum('HC liberado', 'hc'), colNum('Activos hoy', 'act'), colPct('Rotación', 'rot')], rowsSup, { full: true, alto: true, nota: 'Rotación = ceses ÷ (ceses + activos hoy), solo supervisores vigentes' });
-
-  const dimP = (nombre, titulo, et, kf) => { const rows = [...agrupar(P, p => kf(p) || '(sin dato)')].map(([k, a]) => ({ k, n: a.length, sh: n ? a.length / n : NaN, hc: suma(a, p => p.hc) })).sort((a, b) => b.n - a.n);
-    rows.push({ k: 'TOTAL', n, sh: 1, hc: suma(P, p => p.hc), _tot: true });
-    return tabla(nombre, titulo, [colTxt(et, 'k'), colNum('Ceses', 'n'), colPct('% del total', 'sh'), colNum('HC liberado', 'hc')], rows, { alto: true }); };
-  const gm = agrupar(todas, p => p.mes), maxM = Math.max(...[...gm.values()].map(a => a.length));
-  const rowsMes = [...gm].map(([m, a]) => ({ m, n: a.length, hc: suma(a, p => p.hc), rel: a.length / maxM, ren: a.filter(esRen).length, noren: a.filter(esNoRen).length })).sort((a, b) => a.m.localeCompare(b.m));
-  rowsMes.push({ m: 'TOTAL', n: todas.length, hc: suma(todas, p => p.hc), rel: NaN, ren: todas.filter(esRen).length, noren: todas.filter(esNoRen).length, _tot: true });
-  const tMes = tabla('Ceses por mes', 'Ceses por mes (todos los meses)', [colTxt('Mes', 'm'), colNum('Ceses', 'n'), colPct('Volumen', 'rel'), colNum('Renuncias', 'ren'), colNum('No renovación', 'noren'), colNum('HC liberado', 'hc')], rowsMes, { alto: true, nota: 'por último día laborado' });
-  const rowsCu = [...agrupar(filasSel, r => r.accInt || '(sin dato)')].map(([k, a]) => ({ k, n: new Set(a.map(r => r.dni + '|' + r.cese)).size, filas: a.length, hc: suma(a, r => r.hcReal) })).sort((a, b) => b.n - a.n);
-  const rowsAnt = [['Hasta 30 días', 0, 30], ['31 a 90 días', 31, 90], ['91 a 180 días', 91, 180], ['181 a 365 días', 181, 365], ['Más de 1 año', 366, 1e9]].map(([k, a, b]) => ({ k, n: conDias.filter(p => p.dias >= a && p.dias <= b).length }));
-  rowsAnt.push({ k: 'Sin dato / fecha inválida', n: n - conDias.length }); rowsAnt.forEach(r => r.sh = n ? r.n / n : NaN);
-  const rowsEnCob = enCob.map(p => ({ dni: p.dni, nombre: p.nombre, cese: p.cese, supCes: p.supN, supCob: [...new Set(cobPro.get(p.dni).map(f => f.sup))].join(' / '), pos: cobPro.get(p.dni).length }));
-
-  const filtroMes = `<div class="filtro">Mes de cese: <select onchange="MES_SEL=this.value;renderAnalisis()"><option value="">Todos</option>${meses.map(m => `<option value="${m}"${m === MES_SEL ? ' selected' : ''}>${m} (${cuentaMes(m)})</option>`).join('')}</select></div>`;
-  return `<div class="an-top"><span class="nota">Un cese = una persona (DNI + fecha): sus filas por POS no se duplican. Pestaña CESES, por último día laborado.</span>${filtroMes}</div>${statsHtml(stats, ayuda)}` +
-    `<div class="an-grid">${tSup}${tMes}${dimP('Ceses por motivo', 'Ceses por motivo (OBS)', 'Motivo', p => p.motivo)}${dimP('Ceses por tipo de cese', 'Ceses por tipo (FIRMA DE CONTRATO)', 'Tipo de cese', p => p.tipoCese)}${dimP('Ceses por cargo', 'Ceses por cargo', 'Cargo', p => p.cargo)}${dimP('Ceses por tipo POS', 'Ceses por tipo (Fijo / Ruta)', 'Tipo', p => p.tipo)}` +
-    `${tabla('Ceses por cuenta', 'Ceses por cuenta', [colTxt('Cuenta', 'k'), colNum('Personas', 'n'), colNum('Filas POS', 'filas'), colNum('HC liberado', 'hc')], rowsCu, { nota: 'una persona puede figurar en varias cuentas' })}` +
-    `${tabla('Antigüedad al cese', 'Antigüedad al momento del cese', [colTxt('Antigüedad', 'k'), colNum('Ceses', 'n'), colPct('% del total', 'sh')], rowsAnt)}</div>` +
-    `<div class="label">Alerta</div><div class="an-grid">${tabla('Cesados aún en cobertura', `Cesados que siguen en Nueva Cobertura (${rowsEnCob.length})`, [colTxt('DNI', 'dni'), colTxt('Nombre', 'nombre'), colTxt('Último día', 'cese'), colTxt('Sup. en CESES', 'supCes'), colTxt('Sup. en cobertura', 'supCob'), colNum('Filas', 'pos')], rowsEnCob, { full: true, alto: true, nota: 'revisar si la cobertura está desactualizada' })}</div>`;
-}
-
-function renderAnalisis() {
-  const vacio = document.getElementById('an-vacio'), btn = document.getElementById('btn-exp');
-  EXPORT = [];
-  if (!COB || !BLOQUES) { ['v-activos', 'v-cesados', 'an-avisos', 'filtros'].forEach(i => document.getElementById(i).innerHTML = ''); vacio.style.display = 'block'; btn.disabled = true; return; }
-  vacio.style.display = 'none'; btn.disabled = false;
-  renderFiltros();
-  const avisos = [], sups = [...new Set(COB.map(f => f.sup))];
-  if (!SUPS.length) avisos.push('No se leyó la pestaña Supervisor: no hay DNI ni user_vw de supervisor.');
-  else {
-    const sinInfo = sups.filter(s => !infoSup(s).dni), porZona = sups.filter(s => infoSup(s).via === 'zona');
-    if (sinInfo.length) avisos.push(`Supervisores sin match con Cv_name: ${sinInfo.join(', ')}`);
-    if (porZona.length) avisos.push(`Supervisores emparejados por zona (el nombre difiere de Cv_name): ${porZona.map(s => s + ' → ' + infoSup(s).cv).join('; ')}`);
-    if (T_USER.size) { const sv = sups.filter(s => infoSup(s).dni && !infoSup(s).vw); if (sv.length) avisos.push(`Supervisores cuyo DNI no está en t_user: ${sv.join(', ')}`); }
-  }
-  if (!T_USER.size) avisos.push('Falta cargar t_user en la pestaña BD: sin él no se calculan los user_vw.');
-  if (!UBI.id.size) avisos.push('No se leyó la pestaña v_pos: el distrito se toma de la columna City.');
-  document.getElementById('an-avisos').innerHTML = avisos.length ? `<div class="avisos">${avisos.map(a => `<div class="aviso warn">${esc(a)}</div>`).join('')}</div>` : '';
-  const cobF = COB.filter(pasa), blq = armarBloquesDe(cobF), cesF = (CES || []).filter(pasa);
-  document.getElementById('v-activos').innerHTML = analisisActivos(cobF, blq);
-  document.getElementById('v-cesados').innerHTML = analisisCesados(cesF, cobF);
-  irVista(VISTA);
-}
-function irVista(v) {
-  VISTA = v;
-  ['activos', 'cesados'].forEach(x => { document.getElementById('v-' + x).style.display = x === v ? 'block' : 'none'; document.getElementById('sb-' + x).classList.toggle('on', x === v); });
-}
-function refrescarAnalisis() { if (document.getElementById('tab-analisis').style.display !== 'none') renderAnalisis(); }
-
-function descargarAnalisis() {
-  const wb = XLSX.utils.book_new(), usados = new Set();
-  EXPORT.forEach(t => {
-    const pref = t.name.startsWith('Ceses') || t.name.startsWith('Cesados') || t.name.startsWith('Antigüedad al cese') ? '' : '';
-    let nom = (pref + t.name).replace(/[\\\/\?\*\[\]:]/g, '').slice(0, 31), i = 2;
-    while (usados.has(nom.toLowerCase())) nom = nom.slice(0, 28) + ' ' + i++;
-    usados.add(nom.toLowerCase());
-    const ws = XLSX.utils.aoa_to_sheet([t.head, ...t.rows]);
-    ['DNI', 'DNI sup.', 'DNI original', 'DNI 8 dígitos'].forEach(hn => { const c = t.head.indexOf(hn); if (c >= 0) for (let r = 1; r <= t.rows.length; r++) { const a = ws[XLSX.utils.encode_cell({ r, c })]; if (a) { a.t = 's'; a.z = '@'; } } });
-    ws['!cols'] = t.head.map((h, c) => ({ wch: Math.min(40, Math.max(String(h).length, ...t.rows.slice(0, 60).map(r => String(r[c] ?? '').length)) + 2) }));
-    XLSX.utils.book_append_sheet(wb, ws, nom);
-  });
-  XLSX.writeFile(wb, `analisis_${hoyLima()}.xlsx`);
-}
 function irTab(t) {
-  ['bd', 'analisis', 'oficial'].forEach(x => { document.getElementById('tab-' + x).style.display = x === t ? 'block' : 'none'; document.getElementById('b-' + x).classList.toggle('on', x === t); });
-  if (t === 'analisis') renderAnalisis();
+  ['bd', 'oficial'].forEach(x => { document.getElementById('tab-' + x).style.display = x === t ? 'block' : 'none'; document.getElementById('b-' + x).classList.toggle('on', x === t); });
   if (t === 'oficial') renderOficial();
   window.scrollTo(0, 0);
 }
 
-/* ═════ SO / SK OFICIAL (una carga por cuenta) ═════ */
+/* ═════ SO / SK OFICIAL (SO: una sola carga con todas las cuentas · SK: una carga por cuenta) ═════ */
 const OF_CUENTAS = [['claro', 'Claro'], ['entel', 'Entel'], ['om', 'OM (resto de cuentas)']];
-const OF_SLOTS = ['so', 'sk'].flatMap(t => OF_CUENTAS.map(([c]) => t + '_' + c));
+const OF_SLOTS = ['so', ...OF_CUENTAS.map(([c]) => 'sk_' + c)];
+/* cuenta de una fila según su account_vv: claro / entel / om (resto) */
+const cuentaDe = acc => { const u = norm(acc); return u === 'claro' || u === 'entel' ? u : 'om'; };
 const OF_KEY = 'vivo_oficial_v1';
 let OFI = {};            // slot -> { archivo, cargado, filas:[{fecha,posOf,idVv,idMf,groupModel,model,accVv,posVv,qty}] }
 let OFI_RES = null;
@@ -1149,17 +842,20 @@ function guardarOficial() {
 function restaurarOficial() {
   try {
     const o = JSON.parse(localStorage.getItem(OF_KEY) || '{}');
+    /* cargas guardadas con la versión anterior (so_claro, so_entel, so_om): se juntan en la casilla única de SO */
+    const viejas = OF_CUENTAS.map(([c]) => o['so_' + c]).filter(Boolean);
+    if (!o.so && viejas.length) o.so = { archivo: viejas.map(a => a.archivo).join(' + '), cargado: viejas.map(a => a.cargado).sort().pop(), filas: viejas.flatMap(a => a.filas) };
     Object.entries(o).forEach(([k, a]) => { if (OF_SLOTS.includes(k)) OFI[k] = { archivo: a.archivo, cargado: a.cargado, filas: a.filas.map(r => ({ fecha: r[0], posOf: r[1], idVv: r[2], idMf: r[3], groupModel: r[4], model: r[5], accVv: r[6], posVv: r[7], qty: r[8] })) }; });
   } catch (e) { OFI = {}; }
 }
 function pintarSlots(msgs) {
   msgs = msgs || {};
   document.getElementById('of-grid').innerHTML = OF_SLOTS.map(slot => {
-    const [t, c] = slot.split('_'), nom = OF_CUENTAS.find(x => x[0] === c)[1], a = OFI[slot];
+    const [t, c] = slot.split('_'), nom = c ? OF_CUENTAS.find(x => x[0] === c)[1] : '— todas las cuentas', a = OFI[slot];
     let est = 'Sin cargar', cls = '';
     if (a) { const fs = a.filas.map(f => f.fecha).sort(); est = `✓ ${a.archivo}\n${a.filas.length} filas · ${fdm2(fs[0])}–${fdm2(fs[fs.length - 1])} · ${new Set(a.filas.map(f => f.posOf)).size} POS\nCargado ${a.cargado}`; cls = ' ok'; }
     if (msgs[slot]) { est = '✕ ' + msgs[slot] + (a ? '\n(se mantiene la carga anterior)' : ''); cls = ' err'; }
-    return `<div class="card"><h3>${t === 'so' ? '🛒 SO' : '📦 SK'} ${nom}</h3><div class="btns"><button onclick="document.getElementById('f-of-${slot}').click()">⬆ ${slot}</button><button class="sec" onclick="quitarOficial('${slot}')" ${a ? '' : 'disabled'}>Quitar</button></div><input type="file" id="f-of-${slot}" accept=".xlsx,.xlsm,.xls" hidden onchange="cargarOficial(this,'${slot}')"><div class="estado${cls}">${esc(est)}</div></div>`;
+    return `<div class="card"${c ? '' : ' style="grid-column:1/-1"'}><h3>${t === 'so' ? '🛒 SO' : '📦 SK'} ${nom}</h3><div class="btns"><button onclick="document.getElementById('f-of-${slot}').click()">⬆ ${slot}</button><button class="sec" onclick="quitarOficial('${slot}')" ${a ? '' : 'disabled'}>Quitar</button></div><input type="file" id="f-of-${slot}" accept=".xlsx,.xlsm,.xls" hidden onchange="cargarOficial(this,'${slot}')"><div class="estado${cls}">${esc(est)}</div></div>`;
   }).join('');
 }
 async function cargarOficial(input, slot) {
@@ -1192,26 +888,36 @@ function cruzarOficial() {
   const gm = new Map();
   Object.values(OFI).forEach(a => a.filas.forEach(f => { if (f.idMf && f.groupModel && !gm.has(f.idMf)) gm.set(f.idMf, f.groupModel); }));
   const res = { slots: {}, sinMatch: new Map(), sinModelo: new Map(), avisos: [], n: 0, ok: 0 };
-  Object.entries(OFI).forEach(([slot, a]) => {
+  /* el SO único se separa por cuenta (so_claro, so_entel, so_om): el oficial.js sale con la misma estructura de siempre.
+     Las filas de SO sin account_vv van a "so_sin": se informan, pero no entran al oficial.js. */
+  const partes = Object.entries(OFI).flatMap(([slot, a]) => {
+    if (slot !== 'so') return [[slot, a]];
+    const g = {}; a.filas.forEach(f => { const c = f.accVv ? cuentaDe(f.accVv) : 'sin'; (g[c] = g[c] || []).push(f); });
+    const falta = OF_CUENTAS.filter(([c]) => !g[c]).map(([, n]) => n);
+    if (falta.length) res.avisos.push(['warn', `El archivo de SO no trae filas de: ${falta.join(', ')}. Esas cuentas no tendrán validación de SO en el dashboard.`]);
+    return ['claro', 'entel', 'om', 'sin'].filter(c => g[c]).map(c => ['so_' + c, { ...a, filas: g[c] }]);
+  });
+  partes.forEach(([slot, a]) => {
     const tipo = slot.split('_')[0], cuenta = slot.split('_')[1];
     const S = res.slots[slot] = { slot, archivo: a.archivo, cargado: a.cargado, filas: a.filas.length, ok: 0, sinMod: 0, sinMatch: new Set(), cuentas: new Set(), fechas: new Set(), agg: new Map() };
     a.filas.forEach(f => {
       res.n++; S.fechas.add(f.fecha);
       const acc = f.accVv, pos = f.posVv;
-      if (!(acc && pos)) { const k = slot + '|' + f.posOf + '|' + f.idVv; const x = res.sinMatch.get(k) || { slot, posOf: f.posOf, idVv: f.idVv, filas: 0, qty: 0 }; x.filas++; x.qty += f.qty; res.sinMatch.set(k, x); S.sinMatch.add(f.posOf); return; }
+      if (!(acc && pos)) { const casilla = tipo === 'so' ? 'so' : slot, k = casilla + '|' + f.posOf + '|' + f.idVv; const x = res.sinMatch.get(k) || { slot: casilla, posOf: f.posOf, idVv: f.idVv, filas: 0, qty: 0 }; x.filas++; x.qty += f.qty; res.sinMatch.set(k, x); S.sinMatch.add(f.posOf); return; }
       S.cuentas.add(acc);
       const modelo = f.groupModel || gm.get(f.idMf) || '';
-      if (!modelo) { S.sinMod++; const k = f.idMf || f.model || '(vacío)'; const x = res.sinModelo.get(k) || { id: k, model: f.model, filas: 0, slots: new Set() }; x.filas++; x.slots.add(slot); res.sinModelo.set(k, x); return; }
+      if (!modelo) { S.sinMod++; const k = f.idMf || f.model || '(vacío)'; const x = res.sinModelo.get(k) || { id: k, model: f.model, filas: 0, slots: new Set() }; x.filas++; x.slots.add(tipo === 'so' ? 'so' : slot); res.sinModelo.set(k, x); return; }
       res.ok++; S.ok++;
       const key = [f.fecha, acc, pos, modelo].join('\u0001');
       S.agg.set(key, (S.agg.get(key) || 0) + f.qty);
     });
-    /* cada casilla debería traer solo su cuenta */
-    const raros = [...S.cuentas].filter(c => { const u = norm(c); return cuenta === 'claro' ? u !== 'claro' : cuenta === 'entel' ? u !== 'entel' : (u === 'claro' || u === 'entel'); });
+    /* cada casilla de SK debería traer solo su cuenta (el SO ya se separó por account_vv) */
+    const raros = tipo === 'so' ? [] : [...S.cuentas].filter(c => cuentaDe(c) !== cuenta);
     if (raros.length) res.avisos.push(['warn', `${slot}: trae filas de ${raros.slice(0, 4).join(', ')}, que no corresponden a esa casilla. ¿Cargaste el archivo en la cuenta equivocada?`]);
   });
   return res;
 }
+const ORD_RES = ['so_claro', 'so_entel', 'so_om', 'so_sin', 'sk_claro', 'sk_entel', 'sk_om'];
 function renderOficial(msgs) {
   pintarSlots(msgs);
   const hay = Object.keys(OFI).length > 0;
@@ -1222,18 +928,18 @@ function renderOficial(msgs) {
   const r = OFI_RES = cruzarOficial();
   const sinFilas = [...r.sinMatch.values()].reduce((s, x) => s + x.filas, 0);
   document.getElementById('of-stats').innerHTML = [
-    ['Cargas', Object.keys(OFI).length + ' de 6'], ['Filas', r.n], ['Con match y modelo', `${r.ok} (${r.n ? Math.round(r.ok / r.n * 100) : 0}%)`],
+    ['Cargas', Object.keys(OFI).length + ' de ' + OF_SLOTS.length], ['Filas', r.n], ['Con match y modelo', `${r.ok} (${r.n ? Math.round(r.ok / r.n * 100) : 0}%)`],
     ['POS sin account_vv/pos_vv', new Set([...r.sinMatch.values()].map(x => x.posOf)).size], ['id_mf sin group_model', r.sinModelo.size]
   ].map(([l, v]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
   const av = [...r.avisos];
   const sinDatos = OF_SLOTS.filter(s => !OFI[s]);
-  if (sinDatos.length) av.push(['warn', `Sin cargar: ${sinDatos.join(', ')}. Esas cuentas no se validarán en el dashboard hasta que las cargues.`]);
+  if (sinDatos.length) av.push(['warn', `Sin cargar: ${sinDatos.join(', ')}. Eso no se validará en el dashboard hasta que lo cargues.`]);
   if (r.sinMatch.size) av.push(['warn', `${new Set([...r.sinMatch.values()].map(x => x.posOf)).size} POS (${sinFilas} filas) tienen account_vv o pos_vv vacío: no entran al oficial.js. Descargá la lista, completala en tu archivo y volvé a cargarlo.`]);
   if (r.sinModelo.size) av.push(['warn', `${[...r.sinModelo.values()].reduce((n, x) => n + x.filas, 0)} filas sin group_model (id_mf ej. ${[...r.sinModelo.values()].slice(0, 3).map(x => x.id).join(', ')}; cargas: ${[...new Set([...r.sinModelo.values()].flatMap(x => [...x.slots]))].join(', ')}): no entran. Cargá el SK de esa cuenta para que el SO tome el modelo de ahí, o agregá la columna group_model.`]);
   if (!av.length) av.push(['ok', 'Todas las filas tienen account_vv, pos_vv y modelo.']);
   document.getElementById('of-avisos').innerHTML = av.map(([t, m]) => `<div class="aviso ${t}">${esc(m)}</div>`).join('');
   const tb = (rows, head, fn, vacio) => `<thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.slice(0, 300).map(fn).join('') : `<tr><td colspan="${head.length}" style="text-align:center;color:var(--muted);padding:14px">${vacio}</td></tr>`}</tbody>`;
-  document.getElementById('t-of-res').innerHTML = tb(OF_SLOTS.filter(s => r.slots[s]).map(s => r.slots[s]), ['Carga', 'Archivo', 'Cargado', 'Filas', 'Fechas', 'Cuentas (account_vv)', 'Completas', 'Sin account_vv/pos_vv', 'Sin group_model'], x => { const fs = [...x.fechas].sort(); return `<tr><td><b>${x.slot}</b></td><td>${esc(x.archivo)}</td><td>${esc(x.cargado)}</td><td>${x.filas}</td><td>${fdm2(fs[0])}–${fdm2(fs[fs.length - 1])}</td><td>${esc([...x.cuentas].join(', ') || '—')}</td><td>${x.filas ? Math.round(x.ok / x.filas * 1000) / 10 : 0}%</td><td>${x.filas - x.ok - x.sinMod}</td><td>${x.sinMod}</td></tr>`; }, '—');
+  document.getElementById('t-of-res').innerHTML = tb(Object.values(r.slots).sort((a, b) => ORD_RES.indexOf(a.slot) - ORD_RES.indexOf(b.slot)), ['Carga', 'Archivo', 'Cargado', 'Filas', 'Fechas', 'Cuentas (account_vv)', 'Completas', 'Sin account_vv/pos_vv', 'Sin group_model'], x => { const fs = [...x.fechas].sort(); return `<tr><td><b>${x.slot === 'so_sin' ? 'so (sin account_vv)' : x.slot}</b></td><td>${esc(x.archivo)}</td><td>${esc(x.cargado)}</td><td>${x.filas}</td><td>${fdm2(fs[0])}–${fdm2(fs[fs.length - 1])}</td><td>${esc([...x.cuentas].join(', ') || '—')}</td><td>${x.filas ? Math.round(x.ok / x.filas * 1000) / 10 : 0}%</td><td>${x.filas - x.ok - x.sinMod}</td><td>${x.sinMod}</td></tr>`; }, '—');
   document.getElementById('t-of-sin').innerHTML = tb([...r.sinMatch.values()].sort((a, b) => b.qty - a.qty), ['Carga', 'POS', 'id_vv', 'Filas', 'Cantidad'], x => `<tr><td>${x.slot}</td><td>${esc(x.posOf)}</td><td>${esc(x.idVv)}</td><td>${x.filas}</td><td>${x.qty}</td></tr>`, '✔ Todos los POS oficiales tienen match');
 }
 function descargarSinMatch() {
@@ -1246,12 +952,12 @@ function descargarSinMatch() {
 function consolidarOficial() {
   const r = OFI_RES || cruzarOficial();
   const arr = m => [...m.entries()].map(([k, q]) => { const [f, a, p, md] = k.split('\u0001'); return [f, a, p, md, Math.round(q * 1000) / 1000]; });
-  const todas = Object.values(r.slots).flatMap(S => [...S.fechas]).sort();
+  const todas = Object.values(r.slots).filter(S => S.slot !== 'so_sin').flatMap(S => [...S.fechas]).sort();
   const maxF = todas[todas.length - 1] || '';
   const dias = Math.max(7, parseInt(document.getElementById('of-dias').value, 10) || 45);
   const desde = maxF ? new Date(new Date(maxF + 'T12:00:00Z').getTime() - (dias - 1) * 864e5).toISOString().slice(0, 10) : '';
   let so = [], sk = []; const fuentes = {};
-  Object.values(r.slots).forEach(S => {
+  Object.values(r.slots).filter(S => S.slot !== 'so_sin').forEach(S => {
     const tipo = S.slot.split('_')[0], fs = [...S.fechas].sort();
     const gaps = fs.slice(1).map((f, i) => Math.round((new Date(f) - new Date(fs[i])) / 864e5));
     const semanal = fs.length >= 3 && gaps.filter(g => g >= 5).length >= gaps.length * 0.6;   // fechas cada ~7 días (la semana puede cortarse a fin de mes)
@@ -1269,7 +975,7 @@ function generarOficialJs() {
   if (!so.length && !sk.length) { setEstado('e-of', '✕ No hay filas para generar.', 'err'); return; }
   const generado = nowLima();
   const cuentas = [...new Set([...so, ...sk].map(x => x[1]))].sort();
-  const cont = `/* Generado por analista.html el ${generado} (hora Lima): SO y SK oficial, un archivo por cuenta. Cada fila de so y sk es [fecha, account_vv, pos_vv, group_model, qty]. No editar a mano. */\n` +
+  const cont = `/* Generado por analista.html el ${generado} (hora Lima): SO y SK oficial, separados por cuenta. Cada fila de so y sk es [fecha, account_vv, pos_vv, group_model, qty]. No editar a mano. */\n` +
     `window.OFICIAL_VIVO = {\n "generado": ${JSON.stringify(generado)},\n "desde": ${JSON.stringify(desde)},\n "columnas": ["fecha", "account_vv", "pos_vv", "group_model", "qty"],\n "cuentas": ${JSON.stringify(cuentas)},\n "fuentes": ${JSON.stringify(fuentes, null, 1)},\n "so": [\n${so.map(x => '  ' + JSON.stringify(x)).join(',\n')}\n ],\n "sk": [\n${sk.map(x => '  ' + JSON.stringify(x)).join(',\n')}\n ]\n};\n`;
   descargar(cont, 'oficial.js', 'text/javascript;charset=utf-8');
   const lost = r.sinMatch.size + r.sinModelo.size, falt = OF_SLOTS.filter(s => !OFI[s]);
