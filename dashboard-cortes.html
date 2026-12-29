@@ -849,7 +849,8 @@ function renderTops() {
   COB.filter(geoOk).forEach(r => { if (!posNom.has(r.posK)) posNom.set(r.posK, r.pos); r.pro.forEach(c => { const k = kPro(c); if (!posCob.has(k)) posCob.set(k, new Set()); posCob.get(k).add(r.posK); }); });
   const chipsPos = x => { const sinV = [...(posCob.get(x.k) || [])].filter(p => !x.pos.has(p)), nomP = p => esc(posNom.get(p) || p);
     return [...x.pos].map(p => `<span class="chip ok">${nomP(p)}</span>`).join('') + sinV.map(p => `<span class="chip no">${nomP(p)}</span>`).join(''); };
-  pintar('t-top', agrupar(r => r.proK, r => ({ cod: r.pro, sup: r.sup })), 11, (x, mx) => { const inf = PRO.get(x.k);
+  /* id_ur 0 = cupo Open (vacante), no es una persona: no entra en este top. Su venta sí sigue en los totales y en los demás tops. */
+  pintar('t-top', agrupar(r => /^0+$/.test(r.proK) ? '' : r.proK, r => ({ cod: r.pro, sup: r.sup })), 11, (x, mx) => { const inf = PRO.get(x.k);
     return `<td><b>${esc(inf && inf.nom ? inf.nom : x.cod)}</b></td><td>${esc(inf ? (inf.nomSup || inf.sup) : x.sup)}</td><td>${zs(x)}</td><td>${esc([...x.grupos].join(', '))}</td><td class="n">${x.pos.size}</td><td>${chipsPos(x)}</td>${fin(x.so, mx, metaPro.get(x.k) || 0)}`; });
 }
 
