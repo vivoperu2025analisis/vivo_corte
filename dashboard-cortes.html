@@ -10,8 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js" defer></script>
 <!-- datos.js: la cobertura que genera el analista (misma que lee el reporte de corte) -->
 <script>document.write('<script src="datos.js?v=' + Date.now() + '"><\/script>');</script>
-<!-- oficial.js (SK oficial del domingo) y validado.js (SO/SK corregidos por el validador): opcionales -->
-<script>document.write('<script src="oficial.js?v=' + Date.now() + '"><\/script>');</script>
+<!-- validado.js (SO/SK corregidos por el validador): opcional -->
 <script>document.write('<script src="validado.js?v=' + Date.now() + '"><\/script>');</script>
 <style>
 :root { --bg:#f4f6ff; --bg2:#eaeefc; --surface:#fff; --border:#d4daff; --ink:#0d1540; --ink2:#2d3a6e; --muted:#7a85b8; --accent:#1e46e6;
@@ -224,17 +223,10 @@ tr.tot td { background:var(--bg2); font-weight:800; border-top:2px solid var(--b
 
   <!-- ═══ CALIDAD DE DATOS ═══ -->
   <div class="pane" id="p-cal">
-    <div class="subtabs"><button class="stab on" data-c="sk" onclick="irCal('sk')">SK</button><button class="stab" data-c="so" onclick="irCal('so')">SO</button></div>
-    <div id="cal-sk">
-      <p class="hint" id="cal-hint"></p>
-      <div class="sec">Stock vs SK oficial <span id="q3-n"></span></div>
-      <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>Account_vv</th><th>POS</th><th>Modelo</th><th class="n">Stock base</th><th class="n">Ventas desde la base</th><th class="n">Esperado</th><th class="n">Reportado</th><th class="n">Dif.</th><th>Estado</th></tr></thead><tbody id="t-q3"></tbody></table></div>
-    </div>
-    <div id="cal-so" style="display:none">
-      <p class="hint" id="calso-hint"></p>
-      <div class="sec">SO Corte 2 vs Corte 1 <span id="qs-n"></span></div>
-      <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>Account_vv</th><th>POS</th><th>user_vw</th><th>Modelo</th><th class="n">Corte 1</th><th class="n">Corte 2</th><th>Observación</th></tr></thead><tbody id="t-qs"></tbody></table></div>
-    </div>
+    <div class="subtabs"><button class="stab on" data-c="12" onclick="irCal('12')">SO Corte 1 vs 2</button><button class="stab" data-c="23" onclick="irCal('23')">SO Corte 2 vs 3</button></div>
+    <p class="hint" id="calso-hint"></p>
+    <div class="sec"><span id="qs-t"></span> <span id="qs-n"></span></div>
+    <div class="tw"><table><thead><tr><th>Zona</th><th>Supervisor</th><th>Account_vv</th><th>POS</th><th>user_vw</th><th>Modelo</th><th class="n" id="qs-a"></th><th class="n" id="qs-b"></th><th>Observación</th></tr></thead><tbody id="t-qs"></tbody></table></div>
   </div>
 
   <!-- ═══ ACCESOS (solo analista y especialista) ═══ -->
@@ -279,7 +271,6 @@ fechaISO('f-fecha');
 /* ══════════ CONFIGURACIÓN ══════════ */
 const APPS_URL = 'https://script.google.com/macros/s/AKfycbx2cIal-i0_Sw7yrGxrcMg9_QF5HWRzBTGxSJj5EOxmcNJa4_zA_2qM-G-Bw6zC1RsJqQ/exec';
 const AUTO_REFRESH_SECONDS = 600;
-const MAX_BASE = 15;           // días máximos entre el SK oficial (domingo) y la fecha que se revisa — igual que el validador
 const TZ = 'America/Lima';
 const GRUPOS = ['ENTEL', 'CLARO', 'OM'];       // Account_ sale del account_vv: ENTEL → ENTEL, CLARO → CLARO, todo lo demás = OM
 const COLORES = { ENTEL: '#4fc3f7', CLARO: '#ff8a80', OM: '#ffa94d' };
@@ -306,6 +297,7 @@ const grupoDe = ai => { const a = String(ai ?? '').trim().toUpperCase(); return 
 const regionDe = z => (String(z ?? '').trim().match(/^\S+/) || [''])[0];
 /* El código del promotor llega del Sheet como texto ("Promotor 159") o como número (858 / 858.0): son personas distintas. */
 const kPro = v => String(v ?? '').trim().replace(/\.0+$/, '').toLowerCase().replace(/\s+/g, '');
+const noPersona = k => /^(0+|sinasignar|open|sinc.*)$/.test(norm(k));   // códigos que no son un promotor real
 const kPos = (z, a, p) => norm(a) + '|' + norm(p);   // el POS se identifica SIEMPRE por account_vv + pos_vv (la zona no entra en la llave)
 const hoyLima = () => new Date().toLocaleDateString('sv-SE', { timeZone: TZ });
 const diasMes = iso => { const [y, m] = iso.split('-').map(Number); return new Date(y, m, 0).getDate(); };
@@ -431,7 +423,7 @@ function aplicarValidado(base) {
 const skv = r => F.corte ? r.skC : r.skUlt;
 const sov = r => F.corte ? r.so : r.soUlt;   // con "Todos los cortes": último corte (acumulado), sin sumar cortes
 
-const JS_RECARGA = ['datos.js', 'oficial.js', 'validado.js'];
+const JS_RECARGA = ['datos.js', 'validado.js'];
 
 /* ══════════ BOTÓN ACTUALIZAR ══════════
    Antes solo volvía a leer la BD (Sheet): datos.js y validado.js quedaban como al abrir la página, así que un validado.js
@@ -586,7 +578,7 @@ function render() {
   else if (tab === 'detalle') renderDetalle();
   else if (tab === 'seg') { if (SEGTAB === 'pos') renderPosSin(); else renderSeg(); }
   else if (tab === 'tops') renderTops();
-  else if (tab === 'cal') { if (CALTAB === 'so') renderCalSo(); else renderCal(); }
+  else if (tab === 'cal') renderCalSo();
   else cargarAccesos();
 }
 
@@ -849,8 +841,8 @@ function renderTops() {
   COB.filter(geoOk).forEach(r => { if (!posNom.has(r.posK)) posNom.set(r.posK, r.pos); r.pro.forEach(c => { const k = kPro(c); if (!posCob.has(k)) posCob.set(k, new Set()); posCob.get(k).add(r.posK); }); });
   const chipsPos = x => { const sinV = [...(posCob.get(x.k) || [])].filter(p => !x.pos.has(p)), nomP = p => esc(posNom.get(p) || p);
     return [...x.pos].map(p => `<span class="chip ok">${nomP(p)}</span>`).join('') + sinV.map(p => `<span class="chip no">${nomP(p)}</span>`).join(''); };
-  /* id_ur 0 = cupo Open (vacante), no es una persona: no entra en este top. Su venta sí sigue en los totales y en los demás tops. */
-  pintar('t-top', agrupar(r => /^0+$/.test(r.proK) ? '' : r.proK, r => ({ cod: r.pro, sup: r.sup })), 11, (x, mx) => { const inf = PRO.get(x.k);
+  /* id_ur 0, SIN ASIGNAR, Open y Sin cobertura no son personas: no entran en este top. Su venta sí sigue en los totales y en los demás tops. */
+  pintar('t-top', agrupar(r => noPersona(r.proK) ? '' : r.proK, r => ({ cod: r.pro, sup: r.sup })), 11, (x, mx) => { const inf = PRO.get(x.k);
     return `<td><b>${esc(inf && inf.nom ? inf.nom : x.cod)}</b></td><td>${esc(inf ? (inf.nomSup || inf.sup) : x.sup)}</td><td>${zs(x)}</td><td>${esc([...x.grupos].join(', '))}</td><td class="n">${x.pos.size}</td><td>${chipsPos(x)}</td>${fin(x.so, mx, metaPro.get(x.k) || 0)}`; });
 }
 
@@ -875,102 +867,39 @@ function copiarCortesTodo() { if (!SC.length) { aviso('Todos los supervisores ca
 function copiarTodo() { if (!SEG.length) { aviso('No hay promotores sin venta'); return; } copiar(SEG.map(msgSup).join('\n\n———\n\n'), 'Mensajes copiados ✓'); }
 
 
-const sg = n => (n > 0 ? '+' : '') + fmt(n);
-
-/* ══════════ CALIDAD DE DATOS ══════════ */
-/* Misma regla que el validador: el stock del Corte 3 es el stock final del día.
-   Stock esperado = SK oficial del último domingo (o el valor que el analista corrigió en el validador) − ventas reportadas en el Corte 3 desde ese día.
-   Si ese día hay SK oficial, se compara directo contra el oficial. Si la cuenta no tiene SK oficial cercano, se usa el último stock reportado (como antes). */
-function renderCal() {
-  const D = F.fecha, desde = sumaDias(D, -MAX_BASE - 1), sup = r => (r && (r.nomSup || r.sup)) || '—', kpm = (p, m) => norm(p) + '|' + norm(m);
-  const snap = new Map();   // cuenta → fecha → (pos|modelo → q)
-  (((window.OFICIAL_VIVO || {}).sk) || []).forEach(([f, a, p, m, q]) => { if (f > D || f < desde) return; const ca = norm(a); if (!snap.has(ca)) snap.set(ca, new Map()); const dm = snap.get(ca); if (!dm.has(f)) dm.set(f, new Map()); const mm = dm.get(f), k = kpm(p, m), x = mm.get(k); if (x) x.q += q; else mm.set(k, { q, mod: m }); });
-  const anc = new Map();    // cuenta|pos|modelo → [{f, q}] corregidos en el validador
-  const V = window.VALIDADO_VIVO;
-  if (V && Array.isArray(V.sk)) { const ck = V.cols_sk || [], g = (x, n) => x[ck.indexOf(n)];
-    V.sk.forEach(x => { if (g(x, 'fuente') !== 'corregido') return; const k = norm(g(x, 'account_vv')) + '|' + kpm(g(x, 'pos_vv'), g(x, 'group_model')); if (!anc.has(k)) anc.set(k, []); anc.get(k).push({ f: g(x, 'fecha'), q: num(g(x, 'qty')) }); }); }
-  const pos = new Map();   // posK → { fechas: Map fecha → Map modelo → {mod, sk, so} } (solo Corte 3 reportado)
-  VREP.forEach(r => {
-    if (r.corte !== 3 || r.fecha > D || r.fecha < desde || !geoOk(r)) return;
-    let n = pos.get(r.posK); if (!n) { n = { posK: r.posK, pos: r.pos, zone: r.zone, accVv: r.accVv, ca: norm(r.accVv), f: new Map() }; pos.set(r.posK, n); }
-    let fm = n.f.get(r.fecha); if (!fm) { fm = new Map(); n.f.set(r.fecha, fm); }
-    const k = norm(r.modelo), e = fm.get(k) || { mod: r.modelo, sk: 0, so: 0 }; e.sk = Math.max(e.sk, r.sk); e.so += r.so; fm.set(k, e);   // SK: uno por POS; SO: suma de promotores
-  });
-  const res = []; let nOk = 0, nPos = 0, nOf = 0;
-  pos.forEach(n => {
-    const hoy = n.f.get(D); if (!hoy) return;                                   // no cargó Corte 3 hoy: eso se ve en Seguimiento
-    nPos++;
-    const dm = snap.get(n.ca), exacto = !!(dm && dm.has(D));
-    let B = ''; if (dm) dm.forEach((_, f) => { if (f < D && f > B) B = f; });
-    const ofi = exacto || (B && (Date.parse(D) - Date.parse(B)) / 864e5 <= MAX_BASE);
-    let R = ''; if (!ofi) n.f.forEach((fm, f) => { if (f < D && f > R && f >= sumaDias(D, -7) && [...fm.values()].some(e => e.sk > 0)) R = f; });   // respaldo: último día con stock reportado
-    if (ofi) nOf++;
-    const ref = ofi ? dm.get(exacto ? D : B) : null;
-    const mods = new Map([...hoy.entries()].map(([k, e]) => [k, e.mod]));
-    if (ref) ref.forEach((x, k) => { const [p, m] = k.split('|'); if (x.q > 0 && p === norm(n.pos) && !mods.has(m)) mods.set(m, x.mod); });
-    if (!ofi && R) n.f.get(R).forEach((e, k) => { if (e.sk > 0 && !mods.has(k)) mods.set(k, e.mod); });
-    mods.forEach((mod, k) => {
-      const h = hoy.get(k), rep = h ? h.sk : 0;
-      let base = '', ini = 0, tipo = '';
-      if (ofi) { base = exacto ? D : B; ini = (ref.get(norm(n.pos) + '|' + k) || {}).q || 0; tipo = 'oficial';
-        if (!exacto) { const a = (anc.get(n.ca + '|' + norm(n.pos) + '|' + k) || []).filter(a => a.f > B && a.f < D).sort((x, y) => y.f.localeCompare(x.f))[0]; if (a) { base = a.f; ini = a.q; tipo = 'corregido'; } } }
-      else if (R) { base = R; ini = (n.f.get(R).get(k) || {}).sk || 0; tipo = 'reportado'; }
-      let vend = 0; if (!exacto) n.f.forEach((fm, f) => { if (base ? (f > base && f <= D) : f === D) { const e = fm.get(k); if (e) vend += e.so; } });
-      if (!ini && !rep && !vend) return;
-      const raw = exacto ? ini : ini - vend, esp = Math.max(0, raw), dif = rep - esp;
-      let est, ord;
-      if (!base) { est = ['Sin stock base (ni oficial ni días anteriores)', 'warn']; ord = 5; }
-      else if (Math.abs(dif) < 1e-9) { nOk++; return; }
-      else if (exacto) { est = dif > 0 ? ['Mayor al SK oficial', 'warn'] : (rep === 0 ? ['Sin stock reportado', 'bad'] : ['Menor al SK oficial', 'bad']); ord = dif > 0 ? 3 : 1; }
-      else if (dif > 0) { est = rep > ini || raw < 0 ? ['Posible ingreso de mercadería (validar)', 'warn'] : (rep === ini ? ['No descontó las ventas (mismo stock que la base)', 'bad'] : ['No descontó todas las ventas', 'bad']); ord = rep > ini || raw < 0 ? 3 : 2; }
-      else { est = rep === 0 ? ['Reportó 0 pero debería quedar stock', 'bad'] : ['Menor al esperado', 'bad']; ord = rep === 0 ? 1 : 2; }
-      res.push({ n, mod, base, tipo, exacto, ini, vend, esp, rep, dif, est, ord });
-    });
-  });
-  res.sort((a, b) => a.ord - b.ord || Math.abs(b.dif) - Math.abs(a.dif) || a.n.pos.localeCompare(b.n.pos, 'es'));
-  const obs = res.filter(x => x.base).length, sinB = res.length - obs;
-  const tieneOf = !!((window.OFICIAL_VIVO || {}).sk || []).length;
-  $('cal-hint').innerHTML = `Revisión del Corte 3 del <b>${fCorta(D)}</b> (siempre lo reportado, aunque arriba esté en "Validados"). Respeta región, cuenta, zona y POS. El stock del Corte 3 es el <b>stock final del día</b> y es uno solo por POS y modelo. ` +
-    `<b>Stock esperado = SK oficial del último domingo − ventas reportadas desde ese día</b> (si el analista corrigió un valor en el validador, se parte de ese valor). Ejemplo: SK del domingo 10, el lunes venden 2 → 8; el martes venden 3 → 5. ` +
-    (tieneOf ? `Si la cuenta no tiene SK oficial en los últimos ${MAX_BASE} días, se usa el último stock reportado (hasta 7 días atrás).` : '<b>No se encontró oficial.js con SK</b>: se usa el último stock reportado (hasta 7 días atrás).');
-  $('q3-n').textContent = `· ${nPos} POS evaluados (${nOf} con SK oficial) · ${nOk} modelos cuadran · ${obs} observados` + (sinB ? ` · ${sinB} sin base` : '');
-  const col = c => c === 'bad' ? 'var(--bad)' : 'var(--warn)';
-  const tag = x => x.tipo === 'oficial' ? (x.exacto ? 'oficial hoy' : 'oficial') : x.tipo === 'corregido' ? 'corregido' : 'reportado';
-  $('t-q3').innerHTML = res.length ? res.slice(0, 500).map(x => `<tr><td>${esc(x.n.zone)}</td><td>${esc(sup(COBMAP.get(x.n.posK)))}</td><td>${esc(x.n.accVv)}</td><td>${esc(x.n.pos)}</td><td>${esc(x.mod)}</td><td class="n">${x.base ? fmt(x.ini) + ` <small style="color:var(--muted)">${fCorta(x.base).slice(0, 5)} · ${tag(x)}</small>` : '—'}</td><td class="n">${x.exacto ? '—' : fmt(x.vend)}</td><td class="n">${x.base ? fmt(x.esp) : '—'}</td><td class="n"><b>${fmt(x.rep)}</b></td><td class="n">${x.base ? sg(x.dif) : '—'}</td><td style="color:${col(x.est[1])};font-weight:700">${x.est[0]}</td></tr>`).join('') + (res.length > 500 ? `<tr><td colspan="11" style="text-align:center;color:var(--muted)">… y ${res.length - 500} más (filtra por región, zona o POS)</td></tr>` : '')
-    : '<tr><td colspan="11" style="text-align:center;color:var(--good);font-weight:700;padding:16px">El stock cuadra en todos los POS evaluados ✓</td></tr>';
-}
-
-/* ── Calidad de datos · SO entre cortes ──
-   Solo se valida el Corte 2 contra el Corte 1 (los cortes son acumulados por promotor).
-   Se revisa por POS × promotor × modelo: si el Corte 2 tiene MENOS ventas que el Corte 1 se observa; igual o más, no.
-   Si el promotor no cargó el Corte 2, no se valida. El SO del Corte 3 ya no se valida: lo enviado se toma como correcto. */
-let CALTAB = 'sk';
-function irCal(c) { CALTAB = c; document.querySelectorAll('#p-cal .stab').forEach(b => b.classList.toggle('on', b.dataset.c === c)); $('cal-sk').style.display = c === 'sk' ? '' : 'none'; $('cal-so').style.display = c === 'so' ? '' : 'none'; render(); }
+/* ══════════ CALIDAD DE DATOS ══════════
+   SO entre cortes: Corte 2 contra Corte 1 y Corte 3 contra Corte 2 (los cortes son acumulados por promotor).
+   Se revisa por POS × promotor × modelo: si el corte siguiente tiene MENOS ventas que el anterior se observa; igual o más, no.
+   Si el promotor no cargó el corte siguiente en ese POS, no se valida. */
+let CALTAB = '12';
+function irCal(c) { CALTAB = c; document.querySelectorAll('#p-cal .stab').forEach(b => b.classList.toggle('on', b.dataset.c === c)); render(); }
 function renderCalSo() {
+  const A = +CALTAB[0], B = +CALTAB[1];   // corte anterior y corte siguiente
   const D = F.fecha, sup = r => (r && (r.nomSup || r.sup)) || '—';
-  const dia = VREP.filter(r => r.fecha === D && (r.corte === 1 || r.corte === 2) && geoOk(r) && proOkV(r));
   const cortesPro = new Map(), m = new Map();
   VREP.forEach(r => { if (r.fecha !== D) return; const kp = r.posK + '|' + r.proK; if (!cortesPro.has(kp)) cortesPro.set(kp, new Set()); cortesPro.get(kp).add(r.corte); });
-  dia.forEach(r => {
+  VREP.filter(r => r.fecha === D && (r.corte === A || r.corte === B) && geoOk(r) && proOkV(r) && (!F.modelo || r.modelo === F.modelo)).forEach(r => {
     if (!r.proK) return;
     const k = r.posK + '|' + r.proK + '|' + norm(r.modelo);
-    const x = m.get(k) || { posK: r.posK, pos: r.pos, zone: r.zone, accVv: r.accVv, pro: r.pro, proK: r.proK, mod: r.modelo, c: [null, null, null] };
-    x.c[r.corte] = (x.c[r.corte] || 0) + r.so; m.set(k, x);
+    const x = m.get(k) || { posK: r.posK, pos: r.pos, zone: r.zone, accVv: r.accVv, pro: r.pro, proK: r.proK, mod: r.modelo, a: null, b: null };
+    if (r.corte === A) x.a = (x.a || 0) + r.so; else x.b = (x.b || 0) + r.so;
+    m.set(k, x);
   });
   const res = []; let nRev = 0;
   m.forEach(x => {
-    const c1 = x.c[1] || 0; if (!c1) return;                                   // sin venta en el Corte 1: nada que comparar
-    if (!cortesPro.get(x.posK + '|' + x.proK).has(2)) return;                  // no cargó el Corte 2: no se valida
+    if (!x.a) return;                                                          // sin venta en el corte anterior: nada que comparar
+    if (!cortesPro.get(x.posK + '|' + x.proK).has(B)) return;                  // no cargó el corte siguiente: no se valida
     nRev++;
-    const c2 = x.c[2] || 0;
-    if (c2 < c1) res.push({ x, obs: x.c[2] === null ? `En el Corte 2 no aparece la venta del Corte 1 (${fmt(c1)})` : `El Corte 2 (${fmt(c2)}) tiene menos que el Corte 1 (${fmt(c1)})` });
+    if ((x.b || 0) < x.a) res.push({ x, obs: x.b === null ? `En el Corte ${B} no aparece la venta del Corte ${A} (${fmt(x.a)})` : `El Corte ${B} (${fmt(x.b)}) tiene menos que el Corte ${A} (${fmt(x.a)})` });
   });
-  res.sort((a, b) => a.x.zone.localeCompare(b.x.zone, 'es') || a.x.pos.localeCompare(b.x.pos, 'es') || a.x.mod.localeCompare(b.x.mod, 'es'));
-  $('calso-hint').innerHTML = `Revisión del <b>${fCorta(D)}</b> (siempre lo reportado). Solo se valida el <b>Corte 2 contra el Corte 1</b>: como los cortes son acumulados por promotor, en el Corte 2 debe estar como mínimo lo que cargó en el Corte 1. <b>Menos ventas se observa; igual o más, no.</b> Si el promotor aún no cargó el Corte 2, no se valida. El SO del <b>Corte 3 no se valida</b>: lo enviado se toma como correcto. Se revisa por POS × promotor × modelo y respeta región, cuenta, zona, POS y promotor.`;
-  $('qs-n').textContent = `· ${nRev} promotor × modelo comparados (venta en Corte 1 y Corte 2 cargado) · ${res.length} observados`;
+  res.sort((p, q) => p.x.zone.localeCompare(q.x.zone, 'es') || p.x.pos.localeCompare(q.x.pos, 'es') || p.x.mod.localeCompare(q.x.mod, 'es'));
+  $('calso-hint').innerHTML = `Revisión del <b>${fCorta(D)}</b> (siempre lo reportado). Se compara el <b>Corte ${B} contra el Corte ${A}</b>: como los cortes son acumulados por promotor, en el Corte ${B} debe estar como mínimo lo que cargó en el Corte ${A}. <b>Menos ventas se observa; igual o más, no.</b> Si el promotor aún no cargó el Corte ${B}, no se valida. Se revisa por POS × promotor × modelo y respeta los filtros de arriba, menos el de corte.`;
+  $('qs-t').textContent = `SO Corte ${B} vs Corte ${A}`; $('qs-a').textContent = 'Corte ' + A; $('qs-b').textContent = 'Corte ' + B;
+  $('qs-n').textContent = `· ${nRev} promotor × modelo comparados (venta en Corte ${A} y Corte ${B} cargado) · ${res.length} observados`;
   const c = v => v === null ? '<span style="color:var(--muted)">—</span>' : fmt(v);
-  $('t-qs').innerHTML = res.length ? res.slice(0, 500).map(({ x, obs }) => `<tr><td>${esc(x.zone)}</td><td>${esc(sup(COBMAP.get(x.posK)))}</td><td>${esc(x.accVv)}</td><td>${esc(x.pos)}</td><td style="white-space:nowrap">${esc(x.pro)}</td><td>${esc(x.mod)}</td><td class="n">${c(x.c[1])}</td><td class="n"><b>${c(x.c[2])}</b></td><td style="color:var(--bad);font-weight:700">${esc(obs)}</td></tr>`).join('') + (res.length > 500 ? `<tr><td colspan="9" style="text-align:center;color:var(--muted)">… y ${res.length - 500} más (filtra por región, zona o POS)</td></tr>` : '')
-    : '<tr><td colspan="9" style="text-align:center;color:var(--good);font-weight:700;padding:16px">El Corte 2 mantiene las ventas del Corte 1 ✓</td></tr>';
+  const vacio = nRev ? `<td colspan="9" style="text-align:center;color:var(--good);font-weight:700;padding:16px">El Corte ${B} mantiene las ventas del Corte ${A} ✓</td>` : `<td colspan="9" style="text-align:center;color:var(--muted);padding:16px">Aún no hay nada que comparar entre el Corte ${A} y el Corte ${B}.</td>`;
+  $('t-qs').innerHTML = res.length ? res.slice(0, 500).map(({ x, obs }) => `<tr><td>${esc(x.zone)}</td><td>${esc(sup(COBMAP.get(x.posK)))}</td><td>${esc(x.accVv)}</td><td>${esc(x.pos)}</td><td style="white-space:nowrap">${esc(x.pro)}</td><td>${esc(x.mod)}</td><td class="n">${c(x.a)}</td><td class="n"><b>${c(x.b)}</b></td><td style="color:var(--bad);font-weight:700">${esc(obs)}</td></tr>`).join('') + (res.length > 500 ? `<tr><td colspan="9" style="text-align:center;color:var(--muted)">… y ${res.length - 500} más (filtra por región, zona o POS)</td></tr>` : '')
+    : `<tr>${vacio}</tr>`;
 }
 
 /* ══════════ ACCESOS (solo analista y especialista) ══════════ */
