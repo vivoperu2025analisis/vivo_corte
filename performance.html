@@ -99,6 +99,7 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
     <button class="tab" data-t="diario" onclick="irTab('diario')">Detalle diario</button>
     <button class="tab" data-t="promotor" onclick="irTab('promotor')">Detalle por promotor</button>
     <button class="tab" data-t="bd" id="tab-bd" onclick="irTab('bd')" style="display:none">BD</button>
+    <button class="tab" data-t="acc" id="tab-acc" onclick="irTab('acc')" style="display:none">Accesos</button>
   </div>
 </div>
 
@@ -170,6 +171,22 @@ td.z { color:#c3c9e6; } td.sk { color:var(--good); }
     <p class="hint">Las columnas <b>DNI1 / DNI2</b> necesitan la <b>tabla de códigos</b> (DNI → user_vw) que descargas en el panel del analista (pestaña BD → "Tabla de códigos") o la plantilla t_user. Se lee solo en este navegador y no se publica; si no la cargas, esas columnas salen vacías. <b>User1 / User2</b> = nombre del promotor (primer apellido y primer nombre) · <b>account</b> = grupo de account_int (ENTEL, CLARO, RETAIL, OM) · <b>channel</b> = Tpf / Claro / Retail / OM (como en el tg_month).</p>
     <div class="sec">Vista previa — hoja Reporte (primeras 30 filas)</div>
     <div class="tw" style="max-height:420px"><table id="t-bd"></table></div>
+  </div>
+  <!-- ═══ ACCESOS (solo analistas y especialistas) ═══ -->
+  <div class="pane" id="p-acc">
+    <p class="hint">Quién ingresó con su código. Se cuenta un ingreso al poner el código y uno por día si recarga la página con la sesión abierta. No usa los filtros de arriba, solo los de aquí.</p>
+    <div class="filters">
+      <div class="field"><label>Página</label><select id="a-pag"><option value="performance">Performance</option><option value="otra">Otras (Cortes / Validador)</option><option value="previo">Antes de separar por página</option><option value="">Todas</option></select></div>
+      <div class="field"><label>Periodo</label><select id="a-per"><option value="hoy">Hoy</option><option value="7">Últimos 7 días</option><option value="mes" selected>Este mes</option><option value="">Todo</option></select></div>
+      <div class="field"><label>Usuario</label><select id="a-usu"><option value="">Todos</option></select></div>
+      <div class="fstatus" id="a-estado"></div>
+    </div>
+    <div id="a-aviso"></div>
+    <div class="kpis" id="a-kpis"></div>
+    <div class="sec">Por usuario</div>
+    <div class="tw"><table id="t-acu"></table></div>
+    <div class="sec">Detalle de ingresos</div>
+    <div class="tw"><table id="t-acd"></table></div>
   </div>
   <div class="pane" id="p-promotor">
     <p class="hint">Venta del mes separada por promotor: una fila por promotor × POS con su SO (repartido por promotor en validado.js), su meta (TG) en ese POS, A/R y proyección; los promotores con más de un POS llevan una fila de total. "Sin promotor" = venta del POS que no tiene promotor asignado. Usa la fecha y los filtros de arriba.</p>
@@ -360,27 +377,32 @@ let ACTUALIZANDO = false;
 async function actualizar(silencioso) {
   if (ACTUALIZANDO || !PIN) return; ACTUALIZANDO = true;
   const b = $('btn-act'); if (!silencioso) { b.disabled = true; b.textContent = 'Actualizando…'; }
-  try { await recargarJs(JS_RECARGA); await cargar(false); }
+  try { await recargarJs(JS_RECARGA); await cargar(false); if ($('p-acc').classList.contains('on')) await cargarAccesos(); }
   finally { ACTUALIZANDO = false; b.disabled = false; b.textContent = 'Actualizar'; }
 }
 
 /* ══════════ ACCESO Y CARGA ══════════ */
+let ENTRANDO = false;   // evita registrar dos ingresos por doble Enter o doble clic
 async function entrar(guardado) {
+  if (ENTRANDO) return;
   const p = guardado || $('pin').value.trim();
   if (!p) { $('gate-err').textContent = 'Ingresá el código.'; return; }
   PIN = p; $('gate-err').textContent = 'Verificando…';
-  cargar(true);
+  ENTRANDO = true;
+  try { await cargar(true); } finally { ENTRANDO = false; }
 }
+/* día del último ingreso ya registrado en esta sesión: recargar la página el mismo día no cuenta como otro ingreso */
+const ingresoDia = () => { try { return sessionStorage.getItem('vivo_perf_ing') || ''; } catch (e) { return ''; } };
 async function cargar(primera) {
   if (!prepararCobertura()) { mostrarGate('No encontré datos.js (cobertura). Avisá al analista.'); return; }
   try {
-    const res = await fetch(APPS_URL + '?pin=' + encodeURIComponent(PIN) + (primera === true ? '&ev=ingreso' : '') + '&t=' + Date.now());
+    const res = await fetch(APPS_URL + '?pin=' + encodeURIComponent(PIN) + (primera === true && ingresoDia() !== hoyLima() ? '&ev=ingreso&pag=performance' : '') + '&t=' + Date.now());
     const j = await res.json();
     if (!j.ok) { if (primera === true || /PIN/.test(j.error || '')) { limpiar(); mostrarGate(j.error || 'Código no válido.'); } else $('upd').textContent = j.error || 'No se pudo actualizar'; return; }
-    try { sessionStorage.setItem('vivo_perf_pin', PIN); } catch (e) {}
+    try { sessionStorage.setItem('vivo_perf_pin', PIN); if (primera === true) sessionStorage.setItem('vivo_perf_ing', hoyLima()); } catch (e) {}
     ES_BD = /analista|especialista/.test(norm(j.puesto || ''));
-    $('tab-bd').style.display = ES_BD ? '' : 'none';
-    if (!ES_BD && document.querySelector('.tab.on').dataset.t === 'bd') irTab('graf');
+    $('tab-bd').style.display = $('tab-acc').style.display = ES_BD ? '' : 'none';
+    if (!ES_BD && ['bd', 'acc'].includes(document.querySelector('.tab.on').dataset.t)) irTab('graf');
     prepararVentas(j.campos, j.rows);
     $('gate').style.display = 'none'; $('app').style.display = 'block'; $('tabs').style.display = 'flex'; $('btn-act').style.display = ''; $('btn-salir').style.display = '';
     $('dot').classList.remove('off');
@@ -396,10 +418,10 @@ async function cargar(primera) {
 }
 /* por defecto: el último día con SO (sin pasar de hoy) */
 function fechaInicial() { const hoy = hoyLima(), f = SO.map(r => r.fecha).filter(x => x <= hoy).sort().pop(); return f || hoy; }
-function limpiar() { PIN = ''; try { sessionStorage.removeItem('vivo_perf_pin'); } catch (e) {} }
+function limpiar() { PIN = ''; try { sessionStorage.removeItem('vivo_perf_pin'); sessionStorage.removeItem('vivo_perf_ing'); } catch (e) {} }
 function mostrarGate(msg) { $('app').style.display = 'none'; $('tabs').style.display = 'none'; $('btn-act').style.display = 'none'; $('btn-salir').style.display = 'none'; $('gate').style.display = 'block'; $('gate-err').textContent = msg || ''; $('pin').value = ''; }
-function salir() { limpiar(); ES_BD = false; DNI_MAP = new Map(); $('tab-bd').style.display = 'none'; irTab('graf'); if (timer) { clearInterval(timer); timer = null; } SO = []; SK = []; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; mostrarGate(''); $('pin').focus(); }
-function irTab(t) { if (t === 'bd' && !ES_BD) t = 'graf'; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); if (t === 'graf' && VISTA) renderGraf(VISTA); }
+function salir() { limpiar(); ES_BD = false; DNI_MAP = new Map(); ACC = []; $('t-acu').innerHTML = $('t-acd').innerHTML = $('a-kpis').innerHTML = ''; $('tab-bd').style.display = $('tab-acc').style.display = 'none'; irTab('graf'); if (timer) { clearInterval(timer); timer = null; } SO = []; SK = []; $('dot').classList.add('off'); $('upd').textContent = 'Sin datos'; mostrarGate(''); $('pin').focus(); }
+function irTab(t) { if ((t === 'bd' || t === 'acc') && !ES_BD) t = 'graf'; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); if (t === 'graf' && VISTA) renderGraf(VISTA); if (t === 'acc') cargarAccesos(); }
 
 /* ══════════ FILTROS ══════════ */
 const F = {};
@@ -738,10 +760,47 @@ function exportarBD() {
 <Table>${cab(H_DIA)}${filas(dia, T_DIA)}</Table>
 </Worksheet>
 </Workbook>`;
-  const url = URL.createObjectURL(new Blob(['﻿', xml], { type: 'application/vnd.ms-excel' }));
+  const url = URL.createObjectURL(new Blob(['', xml], { type: 'application/vnd.ms-excel' }));
   const a = document.createElement('a'); a.href = url; a.download = `reporte_mensual_vivo_${C.D}.xls`; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
+
+/* ══════════ ACCESOS (solo analistas y especialistas; el Apps Script también valida el puesto) ══════════
+   Cada fila: fecha_hora, nombre, area, evento, puesto, pagina. pagina vacía = ingreso anterior a separar por página. */
+let ACC = [];
+const PAG_ACC = { performance: 'Performance', otra: 'Cortes / Validador', previo: 'Sin dato' };
+async function cargarAccesos() {
+  if (!ES_BD || !PIN) return;
+  const pin = PIN; $('a-estado').textContent = 'Cargando…';
+  try {
+    const j = await (await fetch(APPS_URL + '?pin=' + encodeURIComponent(pin) + '&accion=accesos&t=' + Date.now())).json();
+    if (pin !== PIN) return;   // salió o cambió de usuario mientras cargaba
+    if (!j.ok) { $('a-estado').textContent = j.error || 'No se pudieron leer los accesos.'; return; }
+    const F6 = j.accesos || [];
+    ACC = F6.filter(r => r[0]).map(r => ({ f: String(r[0]), nom: r[1] || '(sin nombre)', puesto: r[4] || '', pag: r[5] || 'previo' })).sort((a, b) => b.f.localeCompare(a.f));
+    $('a-aviso').innerHTML = F6.length && F6[0].length < 6 ? '<div class="fuente warn"><b>Falta publicar la nueva versión del Apps Script.</b> Mientras tanto no se puede saber a qué página entró cada persona.</div>' : '';
+    $('a-estado').textContent = 'Leído a las ' + new Date().toLocaleTimeString('es-PE', { timeZone: TZ });
+    opts($('a-usu'), [...new Set(ACC.map(r => r.nom))].sort((a, b) => a.localeCompare(b, 'es')), 'Todos');
+    renderAccesos();
+  } catch (e) { console.error(e); if (pin === PIN) $('a-estado').textContent = 'Sin conexión: no se pudieron leer los accesos.'; }
+}
+function renderAccesos() {
+  const hoy = hoyLima(), per = $('a-per').value, pag = $('a-pag').value, usu = $('a-usu').value;
+  const desde = per === 'hoy' ? hoy : per === '7' ? sumaDias(hoy, -6) : per === 'mes' ? hoy.slice(0, 8) + '01' : '';
+  const L = ACC.filter(r => r.f.slice(0, 10) >= desde && (!pag || r.pag === pag) && (!usu || r.nom === usu));
+  const m = new Map();
+  L.forEach(r => { let x = m.get(r.nom); if (!x) m.set(r.nom, x = { nom: r.nom, puesto: r.puesto, n: 0, dias: new Set(), ult: r.f }); x.n++; x.dias.add(r.f.slice(0, 10)); });
+  const U = [...m.values()].sort((a, b) => b.ult.localeCompare(a.ult));
+  const kp = (v, l, c) => `<div class="kpi ${c || ''}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  $('a-kpis').innerHTML = kp(U.length, 'Usuarios que ingresaron', 'so') + kp(L.length, 'Ingresos') + kp(new Set(L.filter(r => r.f.slice(0, 10) === hoy).map(r => r.nom)).size, 'Usuarios hoy');
+  const hora = f => fCorta(f.slice(0, 10)) + ' ' + f.slice(11, 16), vacio = n => `<tr><td colspan="${n}" style="text-align:center;color:var(--muted);padding:16px">Sin ingresos con estos filtros.</td></tr>`;
+  $('t-acu').innerHTML = '<thead><tr><th>Usuario</th><th>Puesto</th><th class="n">Ingresos</th><th class="n">Días que entró</th><th>Último ingreso</th></tr></thead><tbody>' +
+    (U.map(x => `<tr><td><b>${esc(x.nom)}</b></td><td>${esc(x.puesto) || '—'}</td><td class="n">${x.n}</td><td class="n">${x.dias.size}</td><td>${esc(hora(x.ult))}</td></tr>`).join('') || vacio(5)) + '</tbody>';
+  $('t-acd').innerHTML = '<thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Puesto</th><th>Página</th></tr></thead><tbody>' +
+    (L.slice(0, 500).map(r => `<tr><td>${esc(hora(r.f))}</td><td><b>${esc(r.nom)}</b></td><td>${esc(r.puesto) || '—'}</td><td>${esc(PAG_ACC[r.pag] || r.pag)}</td></tr>`).join('') || vacio(4)) +
+    (L.length > 500 ? `<tr><td colspan="4" class="small">… y ${L.length - 500} más (usa los filtros)</td></tr>` : '') + '</tbody>';
+}
+['a-pag', 'a-per', 'a-usu'].forEach(id => $(id).addEventListener('change', renderAccesos));
 
 /* ══════════ EXCEL ══════════ */
 function exportar() {
